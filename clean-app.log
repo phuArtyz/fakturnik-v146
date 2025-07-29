@@ -91331,3 +91331,19 @@ ARTYZ SPÓ
 2025-07-30 01:06:40,607 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
 2025-07-30 01:06:40,608 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/3, 50 faktur z 123 dla admin
 2025-07-30 01:06:40,614 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "GET /api/v2/invoices?per_page=50&page=1 HTTP/1.1" 200 -
+2025-07-30 01:08:45,606 - blueprints.tabela_zaawansowana - INFO - 📊 Zaawansowana tabela - user: admin, role: admin
+2025-07-30 01:08:45,622 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "GET /tabela/ HTTP/1.1" 200 -
+2025-07-30 01:08:45,668 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-30 01:08:45,671 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.1[0m" 304 -
+2025-07-30 01:08:45,673 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "[36mGET /static/js/tabela_zaawansowana.js?v=1.4.2 HTTP/1.1[0m" 304 -
+2025-07-30 01:08:45,676 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-07-30 01:08:45,692 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-07-30 01:08:45,697 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "GET /api/v2/field-options HTTP/1.1" 200 -
+2025-07-30 01:08:45,705 - services.database_service - INFO - 📊 Retrieved 123 invoices for user admin
+2025-07-30 01:08:45,707 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-30 01:08:45,707 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/3, 50 faktur z 123 dla admin
+2025-07-30 01:08:45,710 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:08:45] "GET /api/v2/invoices?per_page=50&page=1 HTTP/1.1" 200 -
+2025-07-30 01:09:04,452 - services.database_service - INFO - 📊 Retrieved 15 invoices for user admin
+2025-07-30 01:09:04,453 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/1, 15 faktur z 15 dla admin
+2025-07-30 01:09:04,455 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:09:04] "GET /api/v2/invoices?per_page=300&page=1&status_platnosci=Do+opłacenia HTTP/1.1" 200 -
+2025-07-30 01:10:14,146 - __main__ - INFO - 🧹 Cleanup cycle 1/168 completed

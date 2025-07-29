@@ -613,22 +613,39 @@
             const thead = document.getElementById('tableHead');
             const tbody = document.getElementById('tableBody');
             
-            // Apply preset filters if they exist
-            if (presetFilters && Object.keys(presetFilters).length > 0) {
-                // Clear existing column filters that might conflict
-                columnFilters = {};
-                
-                // Apply preset filters to columnFilters
-                Object.keys(presetFilters).forEach(filterKey => {
-                    if (filterKey !== '_overdue' && filterKey !== '_high_value') { // Skip special filters
-                        columnFilters[filterKey] = presetFilters[filterKey];
-                    }
-                });
-                
-                console.log('🔧 Applied preset filters:', presetFilters);
+            // Handle filters based on preset type
+            if (preset.startsWith('custom_')) {
+                // For custom views, we handle filters differently (in applyUserView)
+                // Don't change filters here
             } else {
-                // For regular presets without filters, ensure clean state
-                // but don't clear columnFilters if user has manually set them
+                // For built-in presets, handle filters
+                if (presetFilters && Object.keys(presetFilters).length > 0) {
+                    // Clear existing filters and apply preset filters
+                    columnFilters = {};
+                    
+                    // Apply preset filters to columnFilters
+                    Object.keys(presetFilters).forEach(filterKey => {
+                        if (filterKey !== '_overdue' && filterKey !== '_high_value') { // Skip special filters
+                            columnFilters[filterKey] = presetFilters[filterKey];
+                        }
+                    });
+                    
+                    console.log('🔧 Applied preset filters:', presetFilters);
+                } else {
+                    // For regular presets without filters, clear all filters
+                    columnFilters = {};
+                    
+                    // Clear search and date filters too
+                    const searchInput = document.getElementById('globalSearch');
+                    const dateFrom = document.getElementById('dateFrom');
+                    const dateTo = document.getElementById('dateTo');
+                    
+                    if (searchInput) searchInput.value = '';
+                    if (dateFrom) dateFrom.value = '2025-01-01';
+                    if (dateTo) dateTo.value = '2025-07-28';
+                    
+                    console.log('🧹 Cleared all filters for preset without filters');
+                }
             }
             
             // Check if required elements exist
@@ -1024,6 +1041,8 @@
                 } else {
                     // Standard preset
                     renderTable(selectedValue);
+                    // Apply filters after rendering (important for clearing filters)
+                    applyAllFilters();
                     // Update active button style if needed
                     document.querySelectorAll('.preset-btn').forEach(btn => {
                         btn.classList.toggle('active', btn.dataset.preset === selectedValue);
