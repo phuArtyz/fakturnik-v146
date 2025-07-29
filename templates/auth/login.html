@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Logowanie</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth_style.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <!-- Logo -->
+            <div class="logo-container">
+                <img src="{{ url_for('static', filename='logo_artyz_white.svg') }}" alt="Artyz Logo" class="logo">
+                <h1 class="app-name">Fakturnik</h1>
+            </div>
+            
+            <!-- Login Form -->
+            <form method="POST" action="{{ url_for('auth.login') }}" class="login-form">
+                <h2>Zaloguj się</h2>
+                
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                <div class="form-group">
+                    <label for="username">Nazwa użytkownika</label>
+                    <input type="text" 
+                           id="username" 
+                           name="username" 
+                           class="form-control" 
+                           required 
+                           autofocus
+                           placeholder="Wpisz nazwę użytkownika">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Hasło</label>
+                    <input type="password" 
+                           id="password" 
+                           name="password" 
+                           class="form-control" 
+                           required
+                           placeholder="Wpisz hasło">
+                </div>
+                
+                <button type="submit" class="btn-login">
+                    Zaloguj
+                </button>
+                
+                <div class="login-footer">
+                    <p class="hint">Pierwsze logowanie? <a href="{{ url_for('auth.register') }}" style="color: #AFD117;">Utwórz konto ajenta</a></p>
+                </div>
+            </form>
+        </div>
+        
+        <div class="login-info">
+            <p>© 2025 Artyz - System Analizy Faktur v1.2</p>
+        </div>
+    </div>
+</body>
+</html>

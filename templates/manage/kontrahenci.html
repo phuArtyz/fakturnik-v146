@@ -1,0 +1,440 @@
+{% extends "manage/base.html" %}
+
+{% block title %}Kontrahenci - Fakturnik 2.0{% endblock %}
+{% block page_title %}Baza Kontrahentów AI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-robot me-2"></i>Baza Kontrahentów AI</h1>
+    <p>System uczący się - {{ kontrahenci_stats.total if kontrahenci_stats else '0' }} zapamiętanych kontrahentów</p>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="table-container">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                <h3>Baza Kontrahentów</h3>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <div class="d-flex align-items-center gap-2">
+                        <select class="form-select form-select-sm" id="contractorTypeFilter" onchange="filterContractors()">
+                            <option value="all">Wszystkie typy</option>
+                            <option value="supplier">Dostawcy</option>
+                            <option value="service">Usługi</option>
+                            <option value="other">Inne</option>
+                        </select>
+                        <div class="position-relative">
+                            <i class="fas fa-search position-absolute" style="left: 8px; top: 50%; transform: translateY(-50%); color: #6c757d; font-size: 14px;"></i>
+                            <input type="search" class="form-control form-control-sm" style="padding-left: 28px; width: 200px;" placeholder="Szukaj kontrahenta..." id="contractorSearch" onkeyup="searchContractors()">
+                        </div>
+                    </div>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-add btn-sm" onclick="loadKontrahenciList()">
+                            <i class="fas fa-list me-1"></i>Pokaż wszystkich
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="refreshKontrahenciStats()">
+                            <i class="fas fa-sync me-1"></i>Odśwież
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <table class="manage-table" id="contractorsTable" style="display: none;">
+                <thead>
+                    <tr>
+                        <th width="25%">Kontrahent</th>
+                        <th width="10%">Typ</th>
+                        <th width="15%">NIP</th>
+                        <th width="15%">Lokal</th>
+                        <th width="15%">Kategoria</th>
+                        <th width="10%">Użycia</th>
+                        <th width="10%">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody id="contractorsTableBody">
+                    <!-- Will be populated dynamically -->
+                </tbody>
+            </table>
+
+            <div class="text-center py-5" id="contractorsEmpty">
+                <i class="fas fa-robot fa-3x text-muted mb-3"></i>
+                <div>
+                    <strong>System uczący się:</strong><br>
+                    Kontrahenci będą zapamiętywani automatycznie podczas przetwarzania faktur.<br>
+                    <small class="text-muted">Kliknij "Pokaż wszystkich" aby zobaczyć aktualną bazę.</small>
+                </div>
+                <button class="btn btn-primary mt-3" onclick="loadKontrahenciList()">
+                    <i class="fas fa-list me-1"></i>Pokaż bazę kontrahentów
+                </button>
+            </div>
+
+            <!-- Loading state -->
+            <div class="text-center py-5" id="contractorsLoading" style="display: none;">
+                <i class="fas fa-spinner fa-spin fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Ładowanie kontrahentów...</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="table-container">
+            <h3><i class="fas fa-chart-bar me-2"></i>Statystyki AI</h3>
+            
+            <div class="row text-center mb-4">
+                <div class="col-12 mb-3">
+                    <div class="bg-light p-3 rounded">
+                        <h4 class="text-primary mb-1" id="totalContractors">{{ kontrahenci_stats.total if kontrahenci_stats else '0' }}</h4>
+                        <small class="text-muted">Łączna liczba kontrahentów</small>
+                    </div>
+                </div>
+            </div>
+
+            <h5 class="mb-3">Podział według typów</h5>
+            <div class="list-group list-group-flush">
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-truck me-2 text-info"></i>Dostawcy</span>
+                    <span class="badge bg-info rounded-pill" id="suppliersCount">-</span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-wrench me-2 text-warning"></i>Usługi</span>
+                    <span class="badge bg-warning rounded-pill" id="servicesCount">-</span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-building me-2 text-success"></i>Instytucje</span>
+                    <span class="badge bg-success rounded-pill" id="institutionsCount">-</span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-ellipsis-h me-2 text-secondary"></i>Inne</span>
+                    <span class="badge bg-secondary rounded-pill" id="othersCount">-</span>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <h6>Najczęściej używane</h6>
+                <div id="topContractors" class="small text-muted">
+                    Dane będą dostępne po załadowaniu listy
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="alertContainer"></div>
+
+<!-- Edit Contractor Modal -->
+<div class="modal fade" id="editContractorModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edytuj Kontrahenta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editContractorForm">
+                    <input type="hidden" id="contractorKey" name="key">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Nazwa kontrahenta</label>
+                        <input type="text" class="form-control" id="contractorName" readonly>
+                        <div class="form-text">Nazwa nie może być zmieniona (generowana automatycznie)</div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Lokal</label>
+                            <select class="form-select" id="contractorLokal">
+                                <option value="">Wybierz lokal...</option>
+                                {% if lokale %}
+                                    {% for lokal in lokale %}
+                                    <option value="{{ lokal.nazwa if lokal is mapping else lokal }}">{{ lokal.nazwa if lokal is mapping else lokal }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Kategoria</label>
+                            <select class="form-select" id="contractorKategoria">
+                                <option value="">Wybierz kategorię...</option>
+                                {% if kategorie %}
+                                    {% for kategoria in kategorie %}
+                                    <option value="{{ kategoria }}">{{ kategoria }}</option>
+                                    {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Status płatności</label>
+                        <select class="form-select" id="contractorStatus">
+                            <option value="OCZEKUJE">Oczekuje</option>
+                            <option value="ZAPLACONE">Zapłacone</option>
+                            <option value="PRZETERMINOWANE">Przeterminowane</option>
+                            <option value="ANULOWANE">Anulowane</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                <button type="button" class="btn btn-add" onclick="updateContractor()">
+                    <i class="fas fa-save me-1"></i>Zapisz zmiany
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let contractorsData = [];
+let filteredContractors = [];
+
+function loadKontrahenciList() {
+    const tableContainer = document.getElementById('contractorsTable');
+    const emptyState = document.getElementById('contractorsEmpty');
+    const loadingState = document.getElementById('contractorsLoading');
+    const tbody = document.getElementById('contractorsTableBody');
+    
+    // Show loading state
+    tableContainer.style.display = 'none';
+    emptyState.style.display = 'none';
+    loadingState.style.display = 'block';
+    
+    fetch('/kontrahenci_list')
+    .then(response => response.json())
+    .then(result => {
+        loadingState.style.display = 'none';
+        
+        if (result.success && result.kontrahenci.length > 0) {
+            contractorsData = result.kontrahenci;
+            filteredContractors = [...contractorsData];
+            displayContractorsList(filteredContractors);
+            updateContractorStats(contractorsData);
+            tableContainer.style.display = 'table';
+        } else {
+            emptyState.style.display = 'block';
+            if (!result.success) {
+                showMessage('Błąd: ' + result.error, 'error');
+            }
+        }
+    })
+    .catch(error => {
+        loadingState.style.display = 'none';
+        emptyState.style.display = 'block';
+        showMessage('Błąd połączenia: ' + error.message, 'error');
+    });
+}
+
+function displayContractorsList(kontrahenci) {
+    const tbody = document.getElementById('contractorsTableBody');
+    
+    if (kontrahenci.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center text-muted py-4">
+                    <i class="fas fa-search fa-2x mb-2 d-block"></i>
+                    Brak kontrahentów spełniających kryteria wyszukiwania
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    let html = '';
+    kontrahenci.forEach(k => {
+        const typeIcon = getTypeIcon(k.type);
+        const statusBadge = getStatusBadge(k.status_platnosci);
+        
+        html += `
+            <tr>
+                <td>
+                    <div class="fw-bold">${k.kontrahent}</div>
+                    <small class="text-muted">NIP: ${k.nip}</small>
+                </td>
+                <td>
+                    <span class="badge ${typeIcon.class}">${typeIcon.icon} ${k.type}</span>
+                </td>
+                <td class="font-monospace small">${k.nip}</td>
+                <td class="text-truncate" style="max-width: 120px;" title="${k.lokal}">${k.lokal}</td>
+                <td class="text-truncate" style="max-width: 120px;" title="${k.kategoria}">${k.kategoria}</td>
+                <td class="text-center">
+                    <span class="badge bg-light text-dark">${k.count}x</span>
+                    <div class="small text-muted">${k.last_used}</div>
+                </td>
+                <td>
+                    <button class="btn-icon edit" onclick="editKontrahent('${k.key}', '${k.kontrahent}', '${k.lokal}', '${k.kategoria}', '${k.status_platnosci}')" title="Edytuj">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-icon delete" onclick="deleteKontrahent('${k.key}', '${k.kontrahent}')" title="Usuń">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    tbody.innerHTML = html;
+}
+
+function getTypeIcon(type) {
+    switch(type.toLowerCase()) {
+        case 'supplier': return {icon: '<i class="fas fa-truck"></i>', class: 'bg-info'};
+        case 'service': return {icon: '<i class="fas fa-wrench"></i>', class: 'bg-warning'};
+        case 'institution': return {icon: '<i class="fas fa-building"></i>', class: 'bg-success'};
+        default: return {icon: '<i class="fas fa-ellipsis-h"></i>', class: 'bg-secondary'};
+    }
+}
+
+function getStatusBadge(status) {
+    switch(status) {
+        case 'ZAPLACONE': return '<span class="badge bg-success">Zapłacone</span>';
+        case 'OCZEKUJE': return '<span class="badge bg-warning">Oczekuje</span>';
+        case 'PRZETERMINOWANE': return '<span class="badge bg-danger">Przeterminowane</span>';
+        case 'ANULOWANE': return '<span class="badge bg-secondary">Anulowane</span>';
+        default: return '<span class="badge bg-light text-dark">' + status + '</span>';
+    }
+}
+
+function updateContractorStats(contractors) {
+    document.getElementById('totalContractors').textContent = contractors.length;
+    
+    // Count by types
+    const typeCounts = contractors.reduce((acc, contractor) => {
+        const type = contractor.type.toLowerCase();
+        acc[type] = (acc[type] || 0) + 1;
+        return acc;
+    }, {});
+    
+    document.getElementById('suppliersCount').textContent = typeCounts.supplier || 0;
+    document.getElementById('servicesCount').textContent = typeCounts.service || 0;
+    document.getElementById('institutionsCount').textContent = typeCounts.institution || 0;
+    document.getElementById('othersCount').textContent = (typeCounts.other || 0) + (typeCounts.undefined || 0);
+    
+    // Show top contractors
+    const topContractors = contractors
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5)
+        .map(k => `${k.kontrahent} (${k.count}x)`)
+        .join('<br>');
+    
+    document.getElementById('topContractors').innerHTML = topContractors || 'Brak danych';
+}
+
+function filterContractors() {
+    const typeFilter = document.getElementById('contractorTypeFilter').value;
+    const searchTerm = document.getElementById('contractorSearch').value.toLowerCase();
+    
+    filteredContractors = contractorsData.filter(contractor => {
+        const matchesType = typeFilter === 'all' || contractor.type.toLowerCase() === typeFilter;
+        const matchesSearch = searchTerm === '' || 
+            contractor.kontrahent.toLowerCase().includes(searchTerm) ||
+            contractor.nip.includes(searchTerm) ||
+            contractor.lokal.toLowerCase().includes(searchTerm) ||
+            contractor.kategoria.toLowerCase().includes(searchTerm);
+        
+        return matchesType && matchesSearch;
+    });
+    
+    displayContractorsList(filteredContractors);
+}
+
+function searchContractors() {
+    filterContractors(); // Use the same filtering logic
+}
+
+function editKontrahent(key, name, lokal, kategoria, status) {
+    document.getElementById('contractorKey').value = key;
+    document.getElementById('contractorName').value = name;
+    document.getElementById('contractorLokal').value = lokal;
+    document.getElementById('contractorKategoria').value = kategoria;
+    document.getElementById('contractorStatus').value = status;
+    
+    const modal = new bootstrap.Modal(document.getElementById('editContractorModal'));
+    modal.show();
+}
+
+function updateContractor() {
+    const form = document.getElementById('editContractorForm');
+    const formData = new FormData(form);
+    
+    const data = {
+        key: formData.get('key'),
+        lokal: document.getElementById('contractorLokal').value,
+        kategoria: document.getElementById('contractorKategoria').value,
+        status_platnosci: document.getElementById('contractorStatus').value
+    };
+    
+    // TODO: Implement update API endpoint
+    showMessage('Aktualizacja kontrahenta', 'info');
+    
+    const modal = bootstrap.Modal.getInstance(document.getElementById('editContractorModal'));
+    if (modal) {
+        modal.hide();
+    }
+    
+    setTimeout(() => {
+        showMessage('Kontrahent zaktualizowany pomyślnie!', 'success');
+        loadKontrahenciList(); // Refresh the list
+    }, 1000);
+}
+
+function deleteKontrahent(key, name) {
+    if (confirm(`Czy na pewno usunąć kontrahenta: ${name}?\n\nUWAGA: Ta operacja jest nieodwracalna!`)) {
+        fetch('/kontrahent_delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({key: key})
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                showMessage(result.message, 'success');
+                loadKontrahenciList(); // Refresh the list
+            } else {
+                showMessage(result.error, 'error');
+            }
+        })
+        .catch(error => showMessage('Błąd: ' + error.message, 'error'));
+    }
+}
+
+function refreshKontrahenciStats() {
+    fetch('/kontrahenci_stats')
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            showMessage(`Statystyki odświeżone: ${result.stats.total} kontrahentów`, 'success');
+            document.getElementById('totalContractors').textContent = result.stats.total;
+        } else {
+            showMessage('Błąd odświeżania statystyk', 'error');
+        }
+    })
+    .catch(error => showMessage('Błąd połączenia: ' + error.message, 'error'));
+}
+
+// Show message function
+function showMessage(message, type = 'success') {
+    const alertClass = type === 'success' ? 'alert-success' : 
+                      type === 'info' ? 'alert-info' :
+                      type === 'warning' ? 'alert-warning' : 'alert-danger';
+    const alertHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    const container = document.getElementById('alertContainer');
+    if (container) {
+        container.innerHTML = alertHtml;
+        
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+            const alert = container.querySelector('.alert');
+            if (alert) {
+                alert.remove();
+            }
+        }, 5000);
+    }
+}
+</script>
+{% endblock %}

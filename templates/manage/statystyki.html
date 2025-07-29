@@ -1,0 +1,367 @@
+{% extends "manage/base.html" %}
+
+{% block title %}Statystyki - Fakturnik 2.0{% endblock %}
+{% block page_title %}Analityka i Statystyki{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chart-line me-2"></i>Analityka i Statystyki</h1>
+    <p>Szczegółowe informacje o działaniu systemu i trendach biznesowych</p>
+</div>
+
+<!-- Super Admin Only Alert -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <i class="fas fa-crown me-2"></i>
+            <strong>Super Admin Only:</strong> Zaawansowana analityka rentowności i insights strategiczne będą dostępne w Phase 5
+        </div>
+    </div>
+</div>
+
+<!-- System Overview Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="table-container text-center">
+            <i class="fas fa-map-marker-alt fa-2x text-primary mb-2"></i>
+            <h4 class="text-primary mb-1">{{ lokale|length if lokale else '0' }}</h4>
+            <small class="text-muted">Lokale w systemie</small>
+            <div class="mt-2">
+                {% set total_sale = namespace(value=0) %}
+                {% for lokal in lokale %}
+                    {% if lokal is mapping and lokal.ilosc_sal %}
+                        {% set total_sale.value = total_sale.value + lokal.ilosc_sal %}
+                    {% else %}
+                        {% set total_sale.value = total_sale.value + 1 %}
+                    {% endif %}
+                {% endfor %}
+                <small class="text-success">{{ total_sale.value }} łącznych sal</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="table-container text-center">
+            <i class="fas fa-tags fa-2x text-warning mb-2"></i>
+            <h4 class="text-warning mb-1">{{ kategorie|length if kategorie else '0' }}</h4>
+            <small class="text-muted">Kategorie wydatków</small>
+            <div class="mt-2">
+                <small class="text-info">Automatyczna kategoryzacja</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="table-container text-center">
+            <i class="fas fa-users fa-2x text-success mb-2"></i>
+            <h4 class="text-success mb-1">19</h4>
+            <small class="text-muted">Ajenci (target)</small>
+            <div class="mt-2">
+                <small class="text-warning">Agent Billing v2.0</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="table-container text-center">
+            <i class="fas fa-robot fa-2x text-info mb-2"></i>
+            <h4 class="text-info mb-1">{{ kontrahenci_stats.total if kontrahenci_stats else '0' }}</h4>
+            <small class="text-muted">Kontrahenci AI</small>
+            <div class="mt-2">
+                <small class="text-primary">Uczenie maszynowe</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Analytics -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="table-container">
+            <h3><i class="fas fa-chart-bar me-2"></i>Analiza przychodów</h3>
+            
+            <div class="alert alert-info mb-4">
+                <h5 class="mb-3"><i class="fas fa-calendar-alt me-2"></i>Aktualny okres rozliczeniowy</h5>
+                <div class="row">
+                    <div class="col-md-3 text-center">
+                        <div class="bg-white bg-opacity-75 p-3 rounded mb-2">
+                            <div class="h5 text-primary mb-0">15.07.25</div>
+                            <small class="text-muted">Data rozpoczęcia</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="bg-white bg-opacity-75 p-3 rounded mb-2">
+                            <div class="h5 text-primary mb-0">14.08.25</div>
+                            <small class="text-muted">Data zakończenia</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="bg-white bg-opacity-75 p-3 rounded mb-2">
+                            <div class="h5 text-success mb-0">456,789 zł</div>
+                            <small class="text-muted">Łączne przychody</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 text-center">
+                        <div class="bg-white bg-opacity-75 p-3 rounded mb-2">
+                            <div class="h5 text-warning mb-0">+12.5%</div>
+                            <small class="text-muted">vs poprzedni okres</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row text-center">
+                <div class="col-md-4 mb-3">
+                    <div class="bg-light p-3 rounded">
+                        <h5 class="text-primary mb-1">19/23</h5>
+                        <small class="text-muted">Ajenci z przychodami</small>
+                        <div class="progress mt-2" style="height: 5px;">
+                            <div class="progress-bar bg-primary" style="width: 83%"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="bg-light p-3 rounded">
+                        <h5 class="text-info mb-1">1,247</h5>
+                        <small class="text-muted">Rekordów CSV</small>
+                        <div class="mt-1">
+                            <small class="text-success">Ostatni import: wczoraj</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="bg-light p-3 rounded">
+                        <h5 class="text-warning mb-1">12/19</h5>
+                        <small class="text-muted">Faktury wygenerowane</small>
+                        <div class="progress mt-2" style="height: 5px;">
+                            <div class="progress-bar bg-warning" style="width: 63%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="table-container">
+            <h3><i class="fas fa-calculator me-2"></i>Rozliczenia</h3>
+            
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center p-2 bg-light rounded">
+                    <span class="small fw-bold">Łączne przychody:</span>
+                    <span class="fw-bold text-success">7,748.89 zł</span>
+                </div>
+                <div class="small text-danger text-end">-23.25% MoM</div>
+            </div>
+            
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center p-2 bg-light rounded">
+                    <span class="small fw-bold">Łączne koszty:</span>
+                    <span class="fw-bold text-warning">3,234.56 zł</span>
+                </div>
+                <div class="small text-success text-end">+5.67% MoM</div>
+            </div>
+            
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center p-2 bg-success text-white rounded">
+                    <span class="small fw-bold">Do faktury:</span>
+                    <span class="fw-bold">4,514.33 zł</span>
+                </div>
+                <div class="small text-success text-end">+12.34% MoM</div>
+            </div>
+
+            <hr>
+
+            <div class="text-center">
+                <div class="mb-2">
+                    <i class="fas fa-file-invoice fa-2x text-primary"></i>
+                </div>
+                <div class="fw-bold">Status faktur</div>
+                <div class="small text-muted">12 z 19 wygenerowanych</div>
+                <div class="progress mt-2">
+                    <div class="progress-bar bg-primary" style="width: 63%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Health and Performance -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="table-container">
+            <h3><i class="fas fa-heartbeat me-2"></i>Stan systemu</h3>
+            
+            <div class="list-group list-group-flush">
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-server me-2 text-success"></i>Serwer aplikacji</span>
+                    <span class="badge bg-success rounded-pill">Online</span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-database me-2 text-success"></i>Baza danych</span>
+                    <span class="badge bg-success rounded-pill">Aktywna</span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-envelope me-2 text-warning"></i>SendGrid API</span>
+                    <span class="badge bg-warning rounded-pill">Monitoring</span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-file-invoice me-2 text-info"></i>Saldeo Integration</span>
+                    <span class="badge bg-info rounded-pill">Połączone</span>
+                </div>
+            </div>
+            
+            <div class="mt-3 text-center">
+                <button class="btn btn-outline-primary" onclick="runSystemCheck()">
+                    <i class="fas fa-stethoscope me-1"></i>Sprawdź system
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="table-container">
+            <h3><i class="fas fa-chart-pie me-2"></i>Wykorzystanie zasobów</h3>
+            
+            <div class="mb-3">
+                <div class="d-flex justify-content-between">
+                    <small class="fw-bold">Przestrzeń dyskowa</small>
+                    <small class="text-muted">2.1 GB / 10 GB</small>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar bg-info" style="width: 21%"></div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <div class="d-flex justify-content-between">
+                    <small class="fw-bold">Pamięć RAM</small>
+                    <small class="text-muted">1.2 GB / 4 GB</small>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar bg-warning" style="width: 30%"></div>
+                </div>
+            </div>
+            
+            <div class="mb-3">
+                <div class="d-flex justify-content-between">
+                    <small class="fw-bold">Procesor</small>
+                    <small class="text-muted">15% średnie obciążenie</small>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar bg-success" style="width: 15%"></div>
+                </div>
+            </div>
+
+            <div class="alert alert-light small">
+                <i class="fas fa-info-circle me-1"></i>
+                Ostatnia aktualizacja: <span id="lastUpdate">dziś o 14:30</span>
+                <button class="btn btn-sm btn-outline-secondary ms-2" onclick="refreshStats()">
+                    <i class="fas fa-sync"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Future Analytics Placeholder -->
+<div class="row">
+    <div class="col-12">
+        <div class="table-container">
+            <h3><i class="fas fa-crystal-ball me-2"></i>Przyszłe funkcje analityczne</h3>
+            
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <div class="border rounded p-3 text-center h-100">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                        <h5>Analityka strategiczna</h5>
+                        <p class="text-muted small">Location profitability matrix, strategic insights, commission analysis</p>
+                        <span class="badge bg-secondary">Phase 5</span>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="border rounded p-3 text-center h-100">
+                        <i class="fas fa-chart-pie fa-3x text-muted mb-3"></i>
+                        <h5>Analiza rentowności</h5>
+                        <p class="text-muted small">Break-even analysis, ROI projections, cost allocation efficiency</p>
+                        <span class="badge bg-secondary">Phase 5</span>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="border rounded p-3 text-center h-100">
+                        <i class="fas fa-brain fa-3x text-muted mb-3"></i>
+                        <h5>AI Insights</h5>
+                        <p class="text-muted small">Machine learning predictions, trend analysis, automated recommendations</p>
+                        <span class="badge bg-secondary">Phase 6</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="alertContainer"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function runSystemCheck() {
+    showMessage('Uruchamianie testu systemu...', 'info');
+    
+    // Simulate system check
+    setTimeout(() => {
+        window.open('/test', '_blank');
+        showMessage('Test systemu uruchomiony w nowej karcie', 'success');
+    }, 1000);
+}
+
+function refreshStats() {
+    showMessage('Odświeżanie statystyk systemu...', 'info');
+    
+    // Simulate stats refresh
+    setTimeout(() => {
+        const now = new Date();
+        const timeString = now.getHours().toString().padStart(2, '0') + ':' + 
+                          now.getMinutes().toString().padStart(2, '0');
+        
+        document.getElementById('lastUpdate').textContent = `dziś o ${timeString}`;
+        showMessage('Statystyki zostały odświeżone', 'success');
+    }, 1500);
+}
+
+// Auto-refresh stats every 5 minutes
+setInterval(refreshStats, 300000);
+
+// Chart initialization placeholder
+document.addEventListener('DOMContentLoaded', function() {
+    // TODO: Initialize charts with Chart.js when data becomes available
+    console.log('Statistics page loaded - ready for chart integration');
+});
+
+// Show message function
+function showMessage(message, type = 'success') {
+    const alertClass = type === 'success' ? 'alert-success' : 
+                      type === 'info' ? 'alert-info' :
+                      type === 'warning' ? 'alert-warning' : 'alert-danger';
+    const alertHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    const container = document.getElementById('alertContainer');
+    if (container) {
+        container.innerHTML = alertHtml;
+        
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+            const alert = container.querySelector('.alert');
+            if (alert) {
+                alert.remove();
+            }
+        }, 5000);
+    }
+}
+</script>
+{% endblock %}

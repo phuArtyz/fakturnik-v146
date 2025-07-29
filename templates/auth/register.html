@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Rejestracja ajenta</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='auth/auth_style.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <!-- Logo -->
+            <div class="logo-container">
+                <img src="{{ url_for('static', filename='logo_artyz_white.svg') }}" alt="Artyz Logo" class="logo">
+                <h1 class="app-name">Fakturnik</h1>
+            </div>
+            
+            <!-- Registration Form -->
+            <form method="POST" action="{{ url_for('auth.register') }}" class="login-form">
+                <h2>Rejestracja ajenta</h2>
+                <p style="color: #6c757d; font-size: 14px; margin-bottom: 20px;">
+                    Utwórz konto używając swojego adresu email z systemu ajentów
+                </p>
+                
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                <div class="form-group">
+                    <label for="email">Adres email</label>
+                    <input type="email" 
+                           id="email" 
+                           name="email" 
+                           class="form-control" 
+                           required 
+                           autofocus
+                           placeholder="twoj.email@firma.pl"
+                           value="{{ request.form.get('email', '') }}">
+                    <small style="color: #6c757d;">Musi być to email z systemu ajentów</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Hasło</label>
+                    <input type="password" 
+                           id="password" 
+                           name="password" 
+                           class="form-control" 
+                           required
+                           minlength="6"
+                           placeholder="Minimum 6 znaków">
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirm_password">Potwierdź hasło</label>
+                    <input type="password" 
+                           id="confirm_password" 
+                           name="confirm_password" 
+                           class="form-control" 
+                           required
+                           placeholder="Wpisz hasło ponownie">
+                </div>
+                
+                <button type="submit" class="btn btn-primary">
+                    🚀 Utwórz konto
+                </button>
+                
+                <div class="form-footer">
+                    <p>Masz już konto? <a href="{{ url_for('auth.login') }}">Zaloguj się</a></p>
+                    <hr>
+                    <small style="color: #6c757d;">
+                        💡 <strong>Dla ajentów:</strong> Konto zostanie utworzone automatycznie po weryfikacji adresu email w systemie.<br>
+                        📧 <strong>Problemy?</strong> Skontaktuj się z administratorem systemu.
+                    </small>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // Password confirmation validation
+        document.getElementById('confirm_password').addEventListener('input', function() {
+            const password = document.getElementById('password').value;
+            const confirmPassword = this.value;
+            
+            if (password !== confirmPassword) {
+                this.setCustomValidity('Hasła nie są identyczne');
+            } else {
+                this.setCustomValidity('');
+            }
+        });
+        
+        // Password strength indicator
+        document.getElementById('password').addEventListener('input', function() {
+            const strength = this.value.length >= 6 ? 'strong' : 'weak';
+            // Could add visual feedback here
+        });
+    </script>
+</body>
+</html>

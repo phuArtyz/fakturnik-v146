@@ -1,0 +1,752 @@
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:06:40,161 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:06:40,765 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:06:40,766 - __main__ - INFO - ✅ Google Drive initialized successfully
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 Settings: Próba załadowania SystemMemory...
+🎯 SystemMemory: Inicjalizacja z plikiem /opt/faktury-app/system_memory.json
+🆕 SystemMemory: Tworzenie nowej pamięci systemu...
+⚠️ SystemMemory: Nie można zapisać pliku: [Errno 13] Permission denied: '/opt/faktury-app/system_memory.json'
+✅ SystemMemory: Załadowano 10 kategorii
+✅ Settings: SystemMemory załadowany - 10 kategorii
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+ * Serving Flask app 'app'
+ * Debug mode: on
+2025-07-21 21:06:40,823 - werkzeug - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5002
+2025-07-21 21:06:40,824 - werkzeug - INFO - [33mPress CTRL+C to quit[0m
+2025-07-21 21:06:40,824 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:06:41,463 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:06:42,191 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:06:42,192 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:06:42,239 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:06:42,251 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:06:44,974 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:06:46,418 - services.google_sheets - INFO - 🔢 Następny LP: 25-00043
+2025-07-21 21:06:46,424 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:06:46] "GET /test HTTP/1.1" 200 -
+2025-07-21 21:06:49,848 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:06:49] "GET /manage/config_status HTTP/1.1" 200 -
+2025-07-21 21:08:34,179 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:08:34] "GET / HTTP/1.1" 200 -
+2025-07-21 21:08:34,220 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:08:34] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:08:34,221 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:08:34] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:08:34,222 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:08:34] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:08:34,274 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:08:34] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:08:34,308 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:08:34] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:08:39,054 - blueprints.main - INFO - 📄 Zapisuję plik do: /var/folders/kc/n5gnsghs64z51fkdgmv0tps40000gn/T/upload_1753124919_Piata_Pora_Roku.pdf
+2025-07-21 21:08:39,056 - blueprints.main - INFO - 📄 Plik zapisany, rozmiar: 381989 bytes
+2025-07-21 21:08:39,056 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:08:39] "POST /upload_progress HTTP/1.1" 200 -
+2025-07-21 21:08:39,262 - blueprints.main - INFO - 📄 Rozpoczynam przetwarzanie: /var/folders/kc/n5gnsghs64z51fkdgmv0tps40000gn/T/upload_1753124919_Piata_Pora_Roku.pdf
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 Settings: Próba załadowania SystemMemory...
+🎯 SystemMemory: Inicjalizacja z plikiem /opt/faktury-app/system_memory.json
+🆕 SystemMemory: Tworzenie nowej pamięci systemu...
+⚠️ SystemMemory: Nie można zapisać pliku: [Errno 13] Permission denied: '/opt/faktury-app/system_memory.json'
+✅ SystemMemory: Załadowano 10 kategorii
+✅ Settings: SystemMemory załadowany - 10 kategorii
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:08:42,271 - processors.invoice_processor - INFO - 📄 === ROZPOCZYNAM PRZETWARZANIE: Piata_Pora_Roku.pdf ===
+2025-07-21 21:08:42,272 - processors.invoice_processor - INFO - 📌 Przetwarzam: Piata_Pora_Roku.pdf
+2025-07-21 21:08:42,272 - services.google_ai - INFO - 🔥 Google Document AI...
+2025-07-21 21:08:48,682 - services.google_ai - INFO - ✅ Google AI: 809 znaków, 6 entities
+2025-07-21 21:08:48,693 - services.google_ai - WARNING - 🚫 ODRZUCAM - to NASZ NIP: 9552406035
+2025-07-21 21:08:48,694 - services.google_ai - INFO - ✅ NIP sprzedawcy OK: 9551631184
+2025-07-21 21:08:48,694 - services.google_ai - INFO - ✅ NIP przez regex: 9551631184
+2025-07-21 21:08:48,697 - utils.text_utils - INFO - 🏦 Szukam numeru konta bankowego...
+2025-07-21 21:08:48,698 - utils.text_utils - INFO - ✅ Znaleziono polskie konto: PL19114020040000310281533645
+2025-07-21 21:08:48,698 - services.google_ai - INFO - Końcowe dane - Kontrahent: Piąta Pora Roku, NIP: 9551631184, Brutto: 3500.0
+2025-07-21 21:08:48,698 - processors.pdf_processor - INFO - ✅ Google Doc AI: 809 znaków z PDF
+2025-07-21 21:08:48,698 - processors.pdf_processor - INFO - 🔍 DEBUG - Pierwsze 200 znaków: FAKTURA NR
+Szczecin, 20.06.2025
+miejscowość, data
+01/06/2025
+Termin płatności
+27.06.2025
+Forma płatności
+Przelew bankowy
+Data dokonania/zakończenia dostawy, wykonania usługi
+14.06.2025
+NABYWCA
+SPRZEDA...
+2025-07-21 21:08:48,699 - processors.invoice_processor - INFO - 🔧 NIE paragon - znaleziono termin płatności
+2025-07-21 21:08:48,699 - processors.invoice_processor - INFO - 📄 Wykryty typ dokumentu: Faktura
+2025-07-21 21:08:48,699 - processors.invoice_processor - INFO - 🔍 Sprawdzam czy to rachunek kadrowy...
+2025-07-21 21:08:48,699 - processors.payroll_processor - INFO - 💰 === ROZPOCZYNAM ANALIZĘ RACHUNKU KADROWEGO ===
+2025-07-21 21:08:48,700 - processors.payroll_processor - INFO - 🎯 Payroll score: 0/12
+2025-07-21 21:08:48,700 - processors.payroll_processor - INFO - ❌ Nie rozpoznano jako rachunek kadrowy
+2025-07-21 21:08:48,700 - processors.payroll_processor - INFO - 🎯 Wykryty typ: None
+2025-07-21 21:08:48,700 - processors.payroll_processor - INFO - ❌ Nie rozpoznano typu rachunku kadrowego
+2025-07-21 21:08:48,700 - processors.invoice_processor - INFO - 💰 Payroll entries znalezione: 0
+2025-07-21 21:08:48,700 - processors.invoice_processor - INFO - 📄 Piata_Pora_Roku.pdf - faktura
+2025-07-21 21:08:48,700 - processors.invoice_processor - INFO - 🆕 Czy paragon: False
+2025-07-21 21:08:48,700 - processors.invoice_processor - INFO - 🔍 DEBUG - Google AI znalazł 6 pól
+2025-07-21 21:08:48,700 - processors.invoice_processor - INFO - 🔍 DEBUG - Google AI data: {'data_wystawienia': '2025-06-20', 'brutto': 3500.0, 'termin_platnosci': '2025-06-27', 'kontrahent': 'Piąta Pora Roku', 'nip': '9551631184', 'numer_konta': 'PL19114020040000310281533645'}
+2025-07-21 21:08:49,126 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 401 Unauthorized"
+2025-07-21 21:08:49,131 - services.openai_service - ERROR - ❌ Błąd OpenAI opisu: Error code: 401 - {'error': {'message': "You didn't provide an API key. You need to provide your API key in an Authorization header using Bearer auth (i.e. Authorization: Bearer YOUR_KEY), or as the password field (with blank username) if you're accessing the API from your browser and are prompted for a username and password. You can obtain an API key from https://platform.openai.com/account/api-keys.", 'type': 'invalid_request_error', 'param': None, 'code': None}}
+2025-07-21 21:08:49,131 - services.currency_service - INFO - 💱 Wykrywam walutę z tekstu...
+2025-07-21 21:08:49,133 - services.currency_service - INFO - 💱 Nie wykryto waluty obcej - domyślnie PLN
+2025-07-21 21:08:49,133 - processors.invoice_processor - INFO - 🎓 Wywołuję Universal Parser v1.4...
+2025-07-21 21:08:49,133 - services.universal_parser - INFO - 🗺️ Struktura dokumentu: header=10 linii, body=44 linii, footer=11 linii
+2025-07-21 21:08:49,145 - services.universal_parser - WARNING - Nie udało się zapisać pamięci parsera: [Errno 13] Permission denied: '/opt/faktury-app/parser_memory.json'
+2025-07-21 21:08:49,145 - services.universal_parser - INFO - 💾 Zapisano nowego kontrahenta do pamięci: Piąta Pora Roku
+2025-07-21 21:08:49,146 - services.universal_parser - INFO - 📊 Universal Parser v1.4 Result: {'typ': 'Faktura', 'numer': 'Szczecin, 20.06.2025', 'kontrahent': 'Piąta Pora Roku', 'nip': '9551631184', 'kwota_netto': 0, 'vat': 0, 'brutto': 8153.0, 'termin_platnosci': '27.06.2025', 'confidence': {'overall': 0.72, 'kontrahent': 0.6, 'numer': 1.0, 'kwoty': 0.95, 'termin_platnosci': 0.33}}
+2025-07-21 21:08:49,146 - services.universal_parser - INFO - 🎯 Poziomy pewności: {'overall': 0.72, 'kontrahent': 0.6, 'numer': 1.0, 'kwoty': 0.95, 'termin_platnosci': 0.33}
+2025-07-21 21:08:49,147 - processors.invoice_processor - INFO - 🎓 Universal Parser poprawia brutto: '3500.0' → '8153.0'
+2025-07-21 21:08:49,147 - processors.invoice_processor - INFO - 🎓 Universal Parser poprawia termin_platnosci: '2025-06-27' → '27.06.2025'
+2025-07-21 21:08:49,147 - processors.invoice_processor - INFO - 🎓 Universal Parser poprawia numer: 'None' → 'Szczecin, 20.06.2025'
+2025-07-21 21:08:49,147 - processors.invoice_processor - INFO - 🎓 Confidence levels: {'overall': 0.72, 'kontrahent': 0.6, 'numer': 1.0, 'kwoty': 0.95, 'termin_platnosci': 0.33}
+2025-07-21 21:08:49,147 - processors.invoice_processor - INFO - 🔍 DEBUG SUGESTIE - PRZED: NIP='9551631184', Kontrahent='Piąta Pora Roku'
+2025-07-21 21:08:49,147 - utils.text_utils - INFO - 📚 Brak pliku bazy kontrahentów - tworzę pusty
+2025-07-21 21:08:49,147 - utils.text_utils - INFO - 📚 Brak sugestii dla kontrahenta: 'Piąta Pora Roku' (klucz: nip_9551631184)
+2025-07-21 21:08:49,147 - processors.invoice_processor - INFO - 🔍 DEBUG SUGESTIE - PO: wynik=None
+2025-07-21 21:08:49,147 - processors.invoice_processor - INFO - 📚 Brak sugestii dla kontrahenta: 'Piąta Pora Roku'
+2025-07-21 21:08:49,226 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:08:50,655 - services.google_sheets - INFO - 🔢 Następny LP: 25-00043
+2025-07-21 21:08:50,656 - processors.invoice_processor - INFO - 🔧 Ustawiono kategorię (brak sugestii): Do ustalenia
+2025-07-21 21:08:50,656 - processors.invoice_processor - INFO - 🔧 Ustawiono lokal (brak sugestii): Do ustalenia
+2025-07-21 21:08:50,657 - processors.invoice_processor - INFO - 🔧 Ustawiono status (brak sugestii): Nieopłacona
+2025-07-21 21:08:50,657 - processors.invoice_processor - INFO - 🔍 Sprawdzam duplikaty dla: Piąta Pora Roku, 8153.0 PLN
+2025-07-21 21:08:50,657 - services.google_sheets - INFO - 🔍 === SPRAWDZANIE DUPLIKATÓW ===
+2025-07-21 21:08:50,657 - services.google_sheets - INFO - 🔍 Szukam: Piąta Pora Roku | 8153.0 PLN | 2025-06-20 | Nr faktury: Do uzupełnienia | NIP: None
+2025-07-21 21:08:50,761 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:08:50,789 - services.google_sheets - INFO - 📊 Pobieram dane z Google Sheets...
+2025-07-21 21:08:51,888 - services.google_sheets - INFO - 🔍 Znaleziono 0 potencjalnych duplikatów
+2025-07-21 21:08:51,888 - processors.invoice_processor - INFO - 🔍 Sprawdzam proforma match dla kontrahenta: Piąta Pora Roku
+2025-07-21 21:08:51,888 - services.google_sheets - INFO - 🔍 === DETECT PROFORMA MATCH ===
+2025-07-21 21:08:51,888 - services.google_sheets - INFO - 🔍 Szukam proformy dla: Piąta Pora Roku, 8153.0 PLN, data: 2025-06-20
+2025-07-21 21:08:51,888 - services.google_sheets - INFO - 🔍 STRATEGIA: ETAP 1 (tekst) → ETAP 2 (kontrahent+kwota+faktura PO proformie 0-60dni) → FALLBACK (kontrahent+kwota)
+2025-07-21 21:08:51,888 - services.google_sheets - INFO - 🔍 Fragment tekstu (pierwsze 500 znaków):
+FAKTURA NR
+Szczecin, 20.06.2025
+miejscowość, data
+01/06/2025
+Termin płatności
+27.06.2025
+Forma płatności
+Przelew bankowy
+Data dokonania/zakończenia dostawy, wykonania usługi
+14.06.2025
+NABYWCA
+SPRZEDAWCA
+Piąta Pora Roku
+Ewa Opiela
+UI. Miodowa 191
+71-497 Szczecin
+NIP: 9551631184
+Artyz sp. z o. o.
+Ul. Mieszka | 62
+71-011 Szczecin
+NIP: 955-24-06-035
+mBank 19 1140 2004 0000 3102 8153 3645
+Bank, nr konta
+Wartość jednostkowa Wartość towaru / usługi
+L.p.
+Nazwa
+towaru / usługi
+Podstawa
+prawna
+zwolnienia
+2025-07-21 21:08:51,889 - services.google_sheets - INFO - 🔍 Test pattern 0: do proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)
+2025-07-21 21:08:51,890 - services.google_sheets - INFO - ❌ Pattern 0 nie pasuje
+2025-07-21 21:08:51,890 - services.google_sheets - INFO - 🔍 Test pattern 1: proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)
+2025-07-21 21:08:51,891 - services.google_sheets - INFO - ❌ Pattern 1 nie pasuje
+2025-07-21 21:08:51,891 - services.google_sheets - INFO - 🔍 Test pattern 2: podstawie proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)
+2025-07-21 21:08:51,891 - services.google_sheets - INFO - ❌ Pattern 2 nie pasuje
+2025-07-21 21:08:51,891 - services.google_sheets - INFO - 🔍 Test pattern 3: do faktury proforma[\s]*([0-9\-\/]+)
+2025-07-21 21:08:51,892 - services.google_sheets - INFO - ❌ Pattern 3 nie pasuje
+2025-07-21 21:08:51,892 - services.google_sheets - INFO - 🔍 Test pattern 4: w związku z proformą[\s]*([0-9\-\/]+)
+2025-07-21 21:08:51,892 - services.google_sheets - INFO - ❌ Pattern 4 nie pasuje
+2025-07-21 21:08:51,892 - services.google_sheets - INFO - 🔍 Test pattern 5: wystawiona na podstawie.*?proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)
+2025-07-21 21:08:51,893 - services.google_sheets - INFO - ❌ Pattern 5 nie pasuje
+2025-07-21 21:08:51,893 - services.google_sheets - INFO - 🔍 Test pattern 6: na podstawie.*?proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)
+2025-07-21 21:08:51,893 - services.google_sheets - INFO - ❌ Pattern 6 nie pasuje
+2025-07-21 21:08:51,893 - services.google_sheets - INFO - 🔍 Test pattern 7: faktury.*?proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)
+2025-07-21 21:08:51,894 - services.google_sheets - INFO - ❌ Pattern 7 nie pasuje
+2025-07-21 21:08:51,894 - services.google_sheets - INFO - 🔍 Test pattern 8: z proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)
+2025-07-21 21:08:51,895 - services.google_sheets - INFO - ❌ Pattern 8 nie pasuje
+2025-07-21 21:08:51,895 - services.google_sheets - INFO - 🔍 Test pattern 9: proform[yaeyą][\s]+([0-9\-\/]+)
+2025-07-21 21:08:51,895 - services.google_sheets - INFO - ❌ Pattern 9 nie pasuje
+2025-07-21 21:08:51,895 - services.google_sheets - INFO - ❌ Nie znaleziono odniesienia do proformy w tekście
+2025-07-21 21:08:51,978 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:08:51,979 - services.google_sheets - INFO - 🔍 Szukam proform w Google Sheets...
+2025-07-21 21:08:53,015 - services.google_sheets - INFO - 📄 Pobrano 999 wierszy z Google Sheets
+2025-07-21 21:08:53,016 - services.google_sheets - INFO - ✅ ZNALEZIONO PROFORMĘ: 25-00041 | Kugaru Sp. z o. o. | 6036.84 PLN
+2025-07-21 21:08:53,016 - services.google_sheets - INFO - 📄 Proforma 1: LP=25-00041 | Numer=FS 28/7/2025 | Kugaru Sp. z o. o. | 6036.84 PLN | Status: Nieopłacona
+2025-07-21 21:08:53,016 - services.google_sheets - INFO - ✅ ZNALEZIONO PROFORMĘ: 25-00040 | Bitmat Sp. z O.O. | 0 PLN
+2025-07-21 21:08:53,016 - services.google_sheets - INFO - 📄 Proforma 2: LP=25-00040 | Numer=64/DZ/07/2025 | Bitmat Sp. z O.O. | 0 PLN | Status: Opłacona
+2025-07-21 21:08:53,020 - services.google_sheets - INFO - 📄 Przeszukano 2 proform, nie znaleziono pasującej
+2025-07-21 21:08:53,020 - services.google_sheets - INFO - ❌ === PROFORMA MATCH RESULT: Brak ===
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO - 💾 ARCHIWIZACJA PRZENIESIONA DO SAVE_V105
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO -   - Kontrahent: 'Piąta Pora Roku'
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO -   - LP: '25-00043'
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO -   - Brutto: 8153.0
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO - 🔍 DEBUG - FINALNE DANE DO FRONTENDU:
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO -   - Termin płatności: 27.06.2025
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO -   - NIP: 9551631184
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO -   - Kontrahent: Piąta Pora Roku
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO -   - Brutto: 8153.0
+2025-07-21 21:08:53,020 - processors.invoice_processor - INFO -   - Proforma match: None
+2025-07-21 21:08:53,524 - blueprints.main - INFO - 📄 Przetwarzanie zakończone: True
+2025-07-21 21:08:54,328 - blueprints.main - INFO - 📎 Dodano temp_filename do result: /var/folders/kc/n5gnsghs64z51fkdgmv0tps40000gn/T/upload_1753124919_Piata_Pora_Roku.pdf ✅
+2025-07-21 21:08:54,631 - blueprints.main - INFO - 📤 Zwracam wynik z temp_files: ['/var/folders/kc/n5gnsghs64z51fkdgmv0tps40000gn/T/upload_1753124919_Piata_Pora_Roku.pdf']
+2025-07-21 21:08:54,631 - blueprints.main - INFO - 📤 Preview file: /var/folders/kc/n5gnsghs64z51fkdgmv0tps40000gn/T/upload_1753124919_Piata_Pora_Roku.pdf
+2025-07-21 21:08:54,654 - blueprints.main - INFO - 🔍 Preview request dla: upload_1753124919_Piata_Pora_Roku.pdf
+2025-07-21 21:08:54,654 - blueprints.main - INFO - 🔍 Sprawdzam bezpośrednią ścieżkę: /tmp/upload_1753124919_Piata_Pora_Roku.pdf
+2025-07-21 21:08:54,655 - blueprints.main - INFO - 🔍 Sprawdzam uploads path: uploads/upload_1753124919_Piata_Pora_Roku.pdf
+2025-07-21 21:08:55,058 - blueprints.main - INFO - ✅ Znaleziono przez glob: /var/folders/kc/n5gnsghs64z51fkdgmv0tps40000gn/T/upload_1753124919_Piata_Pora_Roku.pdf
+2025-07-21 21:08:55,059 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:08:55] "GET /preview/upload_1753124919_Piata_Pora_Roku.pdf HTTP/1.1" 200 -
+2025-07-21 21:13:58,975 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:13:58] "[32mGET /manage HTTP/1.1[0m" 308 -
+2025-07-21 21:13:58,979 - utils.text_utils - INFO - 📚 Brak pliku bazy kontrahentów - tworzę pusty
+2025-07-21 21:13:59,000 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:13:59] "GET /manage/ HTTP/1.1" 200 -
+2025-07-21 21:13:59,035 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:13:59] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:24:38,820 - utils.text_utils - INFO - 📚 Brak pliku bazy kontrahentów - tworzę pusty
+2025-07-21 21:24:38,824 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:24:38] "GET /manage/ HTTP/1.1" 200 -
+2025-07-21 21:24:43,646 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:24:43] "GET /manage/kategorie HTTP/1.1" 200 -
+2025-07-21 21:28:17,503 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:17] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:17,533 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:17] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:17,538 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:17] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:17,540 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:17] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:17,613 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:17] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:19,461 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:19,481 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,483 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,484 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,492 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:19,499 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,596 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:19,611 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,612 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,613 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,621 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:19,624 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,743 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:19,756 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,760 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,760 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,797 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:19,797 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,879 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:19,894 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,894 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,894 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:19,903 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:19,906 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:19] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,030 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:20,046 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,047 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,048 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,054 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:20,059 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,160 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:20,172 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,177 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,177 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,184 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:20,188 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,293 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:20,305 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,307 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,309 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,317 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:20,321 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,430 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:20,442 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,442 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,444 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,452 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:20,458 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,666 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:20,678 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,679 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,681 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,690 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:20,698 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,814 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:20,831 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,831 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,832 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,840 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:20,842 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,943 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:20,958 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,959 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,959 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:20,969 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:20,973 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:20] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,043 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:21,054 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,057 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,058 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,065 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:21,071 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,179 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:21,192 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,195 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,196 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,203 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:21,209 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,294 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "GET / HTTP/1.1" 200 -
+2025-07-21 21:28:21,308 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,308 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,309 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:21,318 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[33mGET /api/learning_stats HTTP/1.1[0m" 404 -
+2025-07-21 21:28:21,321 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:21] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:28:24,027 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:24] "[33mGET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1[0m" 404 -
+2025-07-21 21:28:24,027 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:28:24] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:29:17,714 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/blueprints/main.py', reloading
+2025-07-21 21:29:19,850 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:29:20,829 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:29:21,563 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:29:21,563 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:29:21,597 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:29:21,605 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:29:21,644 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:29:21] "GET /api/learning_stats HTTP/1.1" 200 -
+2025-07-21 21:34:15,219 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/blueprints/main.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 Settings: Próba załadowania SystemMemory...
+🎯 SystemMemory: Inicjalizacja z plikiem /opt/faktury-app/system_memory.json
+🆕 SystemMemory: Tworzenie nowej pamięci systemu...
+⚠️ SystemMemory: Nie można zapisać pliku: [Errno 13] Permission denied: '/opt/faktury-app/system_memory.json'
+✅ SystemMemory: Załadowano 10 kategorii
+✅ Settings: SystemMemory załadowany - 10 kategorii
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:34:17,331 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:34:18,185 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:34:18,872 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:34:18,873 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:34:18,905 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:34:18,914 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:34:27,314 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/blueprints/main.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 Settings: Próba załadowania SystemMemory...
+🎯 SystemMemory: Inicjalizacja z plikiem /opt/faktury-app/system_memory.json
+🆕 SystemMemory: Tworzenie nowej pamięci systemu...
+⚠️ SystemMemory: Nie można zapisać pliku: [Errno 13] Permission denied: '/opt/faktury-app/system_memory.json'
+✅ SystemMemory: Załadowano 10 kategorii
+✅ Settings: SystemMemory załadowany - 10 kategorii
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:34:29,405 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:34:30,212 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:34:30,901 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:34:30,901 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:34:30,940 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:34:30,950 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:34:44,605 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/blueprints/manage.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 Settings: Próba załadowania SystemMemory...
+🎯 SystemMemory: Inicjalizacja z plikiem /opt/faktury-app/system_memory.json
+🆕 SystemMemory: Tworzenie nowej pamięci systemu...
+⚠️ SystemMemory: Nie można zapisać pliku: [Errno 13] Permission denied: '/opt/faktury-app/system_memory.json'
+✅ SystemMemory: Załadowano 10 kategorii
+✅ Settings: SystemMemory załadowany - 10 kategorii
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:34:46,690 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:34:47,588 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:34:48,264 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:34:48,265 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:34:48,311 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:34:48,322 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:34:54,773 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/services/system_memory.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 Settings: Próba załadowania SystemMemory...
+🎯 SystemMemory: Inicjalizacja z plikiem /opt/faktury-app/system_memory.json
+🆕 SystemMemory: Tworzenie nowej pamięci systemu...
+⚠️ SystemMemory: Nie można zapisać pliku: [Errno 13] Permission denied: '/opt/faktury-app/system_memory.json'
+✅ SystemMemory: Załadowano 10 kategorii
+✅ Settings: SystemMemory załadowany - 10 kategorii
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:34:56,866 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:34:57,683 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:34:58,265 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:34:58,265 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:34:58,318 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:34:58,328 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:34:59,165 - blueprints.main - ERROR - ❌ Błąd pobierania statystyk uczenia: cannot import name 'system_memory' from 'services.system_memory' (/Users/mafinus/Documents/fakturnik-clean/services/system_memory.py)
+2025-07-21 21:34:59,166 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:34:59] "[35m[1mGET /api/learning_stats HTTP/1.1[0m" 500 -
+2025-07-21 21:35:11,061 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/services/system_memory.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 Settings: Próba załadowania SystemMemory...
+🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
+✅ SystemMemory: Załadowano 11 kategorii
+⚠️ Settings: Nie mogę załadować SystemMemory: 'statusy_platnosci'
+🔍 Traceback:
+Traceback (most recent call last):
+  File "/Users/mafinus/Documents/fakturnik-clean/config/settings.py", line 62, in <module>
+    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+KeyError: 'statusy_platnosci'
+
+🔄 Używam hardcoded wartości...
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:35:13,155 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:35:13,952 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:35:14,648 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:35:14,648 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:35:14,690 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:35:14,699 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:35:14,738 - blueprints.main - ERROR - ❌ Błąd pobierania statystyk uczenia: 'SystemMemory' object has no attribute 'data'
+2025-07-21 21:35:14,738 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:35:14] "[35m[1mGET /api/learning_stats HTTP/1.1[0m" 500 -
+2025-07-21 21:35:21,070 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/services/unified_learning.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
+✅ SystemMemory: Załadowano 11 kategorii
+🎯 Settings: Próba załadowania SystemMemory...
+⚠️ Settings: Nie mogę załadować SystemMemory: 'statusy_platnosci'
+🔍 Traceback:
+Traceback (most recent call last):
+  File "/Users/mafinus/Documents/fakturnik-clean/config/settings.py", line 62, in <module>
+    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+KeyError: 'statusy_platnosci'
+
+🔄 Używam hardcoded wartości...
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:35:23,161 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:35:23,954 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:35:24,783 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:35:24,783 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:35:24,805 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:35:24,812 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:35:32,260 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/services/unified_learning.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
+✅ SystemMemory: Załadowano 11 kategorii
+🎯 Settings: Próba załadowania SystemMemory...
+⚠️ Settings: Nie mogę załadować SystemMemory: 'statusy_platnosci'
+🔍 Traceback:
+Traceback (most recent call last):
+  File "/Users/mafinus/Documents/fakturnik-clean/config/settings.py", line 62, in <module>
+    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+KeyError: 'statusy_platnosci'
+
+🔄 Używam hardcoded wartości...
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:35:34,364 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:35:35,076 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:35:35,808 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:35:35,809 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:35:35,851 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:35:35,860 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:35:40,158 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/services/unified_learning.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
+✅ SystemMemory: Załadowano 11 kategorii
+🎯 Settings: Próba załadowania SystemMemory...
+⚠️ Settings: Nie mogę załadować SystemMemory: 'statusy_platnosci'
+🔍 Traceback:
+Traceback (most recent call last):
+  File "/Users/mafinus/Documents/fakturnik-clean/config/settings.py", line 62, in <module>
+    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+KeyError: 'statusy_platnosci'
+
+🔄 Używam hardcoded wartości...
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:35:42,246 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:35:42,947 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:35:43,657 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:35:43,658 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:35:43,695 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:35:43,704 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:35:51,862 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:35:51] "GET /api/learning_stats HTTP/1.1" 200 -
+2025-07-21 21:35:55,820 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:35:55] "GET /manage/kontrahenci/list HTTP/1.1" 200 -
+2025-07-21 21:37:41,401 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:37:41] "GET / HTTP/1.1" 200 -
+2025-07-21 21:37:41,436 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:37:41] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:37:41,440 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:37:41] "[36mGET /static/script.js?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:37:41,442 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:37:41] "[36mGET /static/style.css?v=1.2.002 HTTP/1.1[0m" 304 -
+2025-07-21 21:37:41,493 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:37:41] "GET /api/learning_stats HTTP/1.1" 200 -
+2025-07-21 21:37:43,870 - utils.text_utils - INFO - 📚 Brak pliku bazy kontrahentów - tworzę pusty
+2025-07-21 21:37:43,877 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:37:43] "GET /manage/ HTTP/1.1" 200 -
+2025-07-21 21:37:43,902 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:37:43] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-21 21:38:01,494 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:01] "GET /manage/kategorie HTTP/1.1" 200 -
+2025-07-21 21:38:01,519 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:01] "GET /static/css/simple-sidebar.css?v=20250720-manage HTTP/1.1" 200 -
+2025-07-21 21:38:14,190 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:14] "[33mPOST /manage/api/kategorie HTTP/1.1[0m" 404 -
+2025-07-21 21:38:17,712 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:17] "[33mGET /manage/ajenci HTTP/1.1[0m" 404 -
+2025-07-21 21:38:17,760 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:17] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2025-07-21 21:38:20,866 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:20] "[33mGET /manage/lokale HTTP/1.1[0m" 404 -
+2025-07-21 21:38:23,499 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:23] "GET /manage/kategorie HTTP/1.1" 200 -
+2025-07-21 21:38:23,520 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:23] "[36mGET /static/css/simple-sidebar.css?v=20250720-manage HTTP/1.1[0m" 304 -
+2025-07-21 21:38:27,662 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:27] "[33mGET /manage/agenci HTTP/1.1[0m" 404 -
+2025-07-21 21:38:32,876 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:38:32] "[33mGET /manage/statystyki HTTP/1.1[0m" 404 -
+2025-07-21 21:39:24,462 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:39:24] "[33mGET /manage/dashboard HTTP/1.1[0m" 404 -
+2025-07-21 21:39:27,128 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:39:27] "GET /manage/kategorie HTTP/1.1" 200 -
+2025-07-21 21:39:27,145 - werkzeug - INFO - 127.0.0.1 - - [21/Jul/2025 21:39:27] "[36mGET /static/css/simple-sidebar.css?v=20250720-manage HTTP/1.1[0m" 304 -
+2025-07-21 21:40:09,108 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/blueprints/manage.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
+✅ SystemMemory: Załadowano 11 kategorii
+🎯 Settings: Próba załadowania SystemMemory...
+⚠️ Settings: Nie mogę załadować SystemMemory: 'statusy_platnosci'
+🔍 Traceback:
+Traceback (most recent call last):
+  File "/Users/mafinus/Documents/fakturnik-clean/config/settings.py", line 62, in <module>
+    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+KeyError: 'statusy_platnosci'
+
+🔄 Używam hardcoded wartości...
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:40:11,202 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-21 21:40:12,058 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-21 21:40:13,454 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-21 21:40:13,454 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-07-21 21:40:13,499 - werkzeug - WARNING -  * Debugger is active!
+2025-07-21 21:40:13,509 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-07-21 21:40:14,618 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/fakturnik-clean/blueprints/manage.py', reloading
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
+✅ SystemMemory: Załadowano 11 kategorii
+🎯 Settings: Próba załadowania SystemMemory...
+⚠️ Settings: Nie mogę załadować SystemMemory: 'statusy_platnosci'
+🔍 Traceback:
+Traceback (most recent call last):
+  File "/Users/mafinus/Documents/fakturnik-clean/config/settings.py", line 62, in <module>
+    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+KeyError: 'statusy_platnosci'
+
+🔄 Używam hardcoded wartości...
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5002 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+2025-07-21 21:40:16,725 - werkzeug - INFO -  * Restarting with stat
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
+✅ SystemMemory: Załadowano 11 kategorii
+🎯 Settings: Próba załadowania SystemMemory...
+⚠️ Settings: Nie mogę załadować SystemMemory: 'statusy_platnosci'
+🔍 Traceback:
+Traceback (most recent call last):
+  File "/Users/mafinus/Documents/fakturnik-clean/config/settings.py", line 62, in <module>
+    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+KeyError: 'statusy_platnosci'
+
+🔄 Używam hardcoded wartości...
+Traceback (most recent call last):
+  File "/Users/mafinus/Documents/fakturnik-clean/app.py", line 27, in <module>
+    from blueprints.manage import manage_bp
+  File "/Users/mafinus/Documents/fakturnik-clean/blueprints/manage.py", line 115
+    kategorie=KATEGORIE,
+IndentationError: unexpected indent

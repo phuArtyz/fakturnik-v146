@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik v1.2 by artyz</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=1.2.002">
+</head>
+<body>
+    <div class="container">
+        <div class="header" id="mainHeader">
+            <h1>📄 Fakturnik <img src="{{ url_for('static', filename='logo_artyz_white.svg') }}" alt="by artyz" style="height: 1.2em; vertical-align: middle; margin-left: 10px; margin-bottom: 3px;"> <span class="version-badge">v1.2</span></h1>
+            <p>System Analizy Faktur • Google Workspace • Auto-sugestie • Clean Architecture v1.2</p>
+            <div class="features-badge">
+                🧠 Pamięć kontrahentów | 🤖 Auto-sugestie | 🔄 Proforma→VAT | 🔍 Wykrywanie duplikatów
+            </div>
+            <div class="nav-links">
+                <a href="https://docs.google.com/spreadsheets/d/1DWhiwdK9DpfHvTMohf6FpazLCy7RYhJagxzqAFt0CxE" target="_blank" class="sheets-link">📊 Google Sheets</a>
+                <a href="/manage">⚙️ Zarządzanie</a>
+                <a href="/test">🧪 Test systemu</a>
+                <a href="https://drive.google.com/drive/folders/1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM" target="_blank">📁 Google Drive</a>
+            </div>
+        </div>
+
+        <!-- SEKCJA UPLOAD -->
+        <div class="upload-section" id="uploadSection">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">Przeciągnij dokumenty tutaj</div>
+                <div class="upload-subtext">Faktury, rachunki, zdjęcia faktur (JPG, PNG, HEIC) - system automatycznie rozpozna typ</div>
+                
+                <div class="upload-options">
+                    <button class="btn" id="singleUploadBtn">
+                        <span>📄</span> Jeden dokument
+                    </button>
+                    <button class="btn btn-secondary" id="multipleUploadBtn">
+                        <span>📁</span> Wiele plików
+                    </button>
+                    <button class="btn btn-secondary" id="zipUploadBtn">
+                        <span>🗜️</span> Archiwum ZIP
+                    </button>
+                </div>
+                
+                <div class="loading-overlay" id="loadingOverlay">
+                    <div class="spinner"></div>
+                    <div class="loading-text" id="loadingText">Analizuję dokumenty...</div>
+                </div>
+            </div>
+            
+            <input type="file" id="singleFileInput" class="file-input" accept=".pdf,.jpg,.jpeg,.png,.heic" />
+            <input type="file" id="multipleFileInput" class="file-input" accept=".pdf,.jpg,.jpeg,.png,.heic" multiple />
+            <input type="file" id="zipFileInput" class="file-input" accept=".zip" />
+
+            <div id="errorMessage"></div>
+        </div>
+
+        <!-- SEKCJA FORMULARZ FAKTURA v1.05 -->
+        <div class="split-container">
+            <div class="form-wrapper">
+                <div class="form-section" id="formSection">
+                    <div class="form-header">
+                        <h2>📝 Edytuj dane faktury</h2>
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <div class="lp-display" id="lpDisplay">LP: AUTO</div>
+                            <button type="button" class="preview-btn" id="togglePreviewBtn" title="Pokaż/ukryj podgląd">
+                                <span id="toggleIcon">👁️</span> Podgląd
+                            </button>
+                        </div>
+                    </div>
+            
+            <div id="successMessage"></div>
+            <div id="duplicatesAlert"></div>
+            <div id="proformaAlert"></div>
+
+            <form id="invoiceForm">
+                <!-- PIERWSZA SEKCJA: Podstawowe dane -->
+                <div class="form-grid">
+                    <div class="form-group col-3">
+                        <label for="typ">🏷️ Typ dokumentu:</label>
+                        <select id="typ" name="typ" required>
+                            <option value="Faktura" selected>📄 Faktura</option>
+                            <option value="Faktura uproszczona">🆕 Faktura uproszczona (paragon)</option>
+                            <option value="Proforma">📋 Proforma</option>
+                            <option value="Korekta">🔧 Korekta</option>
+                            <option value="Rachunek">💰 Rachunek</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="data_wystawienia">📅 Data wystawienia:</label>
+                        <input type="date" id="data_wystawienia" name="data_wystawienia" required>
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="status_platnosci">💸 Status płatności:</label>
+                        <select id="status_platnosci" name="status_platnosci" required>
+                            <option value="Nieopłacona" selected>🔴 Nieopłacona</option>
+                            <option value="Częściowo opłacona">🟡 Częściowo opłacona</option>
+                            <option value="Opłacona">🟢 Opłacona</option>
+                            <option value="Anulowana">🔴 Anulowana</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group col-3" id="terminPlatnosciGroup">
+                        <label for="termin_platnosci">⏰ Termin płatności:</label>
+                        <input type="date" id="termin_platnosci" name="termin_platnosci">
+                    </div>
+
+                </div>
+
+                <!-- DRUGA SEKCJA: Kontrahent, numer faktury, NIP -->
+                <div class="form-grid">
+                    <div class="form-group col-6">
+                        <label for="kontrahent">🏪 Kontrahent:</label>
+                        <input type="text" id="kontrahent" name="kontrahent" required placeholder="Nazwa firmy lub osoby">
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="numer_faktury">🔢 Numer faktury:</label>
+                        <input type="text" id="numer_faktury" name="numer_faktury" required placeholder="FAK/001/2024">
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="nip">🏢 NIP kontrahenta:</label>
+                        <input type="text" id="nip" name="nip" pattern="[0-9]{10}" maxlength="10" placeholder="1234567890">
+                    </div>
+
+                    <div class="form-group col-5">
+                        <label for="przedmiot">📝 Przedmiot faktury:</label>
+                        <input type="text" id="przedmiot" name="przedmiot" placeholder="Opis usług lub towarów...">
+                    </div>
+
+                    <div class="form-group col-2">
+                        <label for="kwota_netto">💰 Kwota netto (PLN):</label>
+                        <input type="number" id="kwota_netto" name="kwota_netto" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group col-2">
+                        <label for="vat">🧾 Kwota VAT (PLN):</label>
+                        <input type="number" id="vat" name="vat" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="brutto">💳 Kwota brutto (PLN):</label>
+                        <input type="number" id="brutto" name="brutto" step="0.01" min="0" placeholder="0.00">
+                    </div>
+                </div>
+
+                <!-- CZWARTA SEKCJA: Typ kosztu, Kategoria, Waluta -->
+                <div class="form-grid">
+                    <div class="form-group col-4">
+                        <label for="typ_kosztu">⚡ Typ kosztu:</label>
+                        <select id="typ_kosztu" name="typ_kosztu" required>
+                            <option value="Zmienny">⚡ Zmienny</option>
+                            <option value="Stały">🔒 Stały</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group col-4">
+                        <label for="kategoria">📂 Kategoria:</label>
+                        <select id="kategoria" name="kategoria" required>
+                            <option value="">Wybierz kategorię</option>
+                            {% for kategoria in kategorie %}
+                                <option value="{{ kategoria }}">{{ kategoria }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group col-4">
+                        <label for="waluta">💱 Waluta:</label>
+                        <select id="waluta" name="waluta" required>
+                            <option value="PLN" selected>🇵🇱 PLN (Polski złoty)</option>
+                            <option value="USD">🇺🇸 USD (Dolar amerykański)</option>
+                            <option value="EUR">🇪🇺 EUR (Euro)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- PIĄTA SEKCJA: Numer konta i Lokalizacja -->
+                <div class="form-grid">
+                    <div class="form-group col-6">
+                        <label for="numer_konta">🏦 Numer konta</label>
+                        <input type="text" id="numer_konta" name="numer_konta" maxlength="28" placeholder="PL12345678901234567890123456">
+                    </div>
+
+                    <div class="form-group col-6">
+                        <label for="lokal">📍 Lokalizacja</label>
+                        <select id="lokal" name="lokal" required>
+                            <option value="">Wybierz lokalizację</option>
+                            {% for lokal in lokale %}
+                                <option value="{{ lokal }}">{{ lokal }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- SZÓSTA SEKCJA: Kurs wymiany (ukryta domyślnie) -->
+                <div class="form-grid" id="exchange_rate_info" style="display: none;">
+                    <div class="form-group col-12">
+                        <label for="exchange_rate">📊 Kurs wymiany:</label>
+                        <div id="exchange_rate_display" style="padding: 12px; background: #f0f9ff; border: 2px solid #0ea5e9; border-radius: 8px; font-weight: bold; color: #0c4a6e;">
+                            <span id="exchange_rate_text">Pobieranie...</span>
+                        </div>
+                        <input type="hidden" id="exchange_rate" name="exchange_rate" value="1.0">
+                    </div>
+                </div>
+
+                <!-- Hidden fields -->
+                <input type="hidden" id="currency" name="currency" value="PLN">
+                <input type="hidden" id="temp_file_path" name="temp_file_path">
+                <input type="hidden" id="original_filename" name="original_filename">
+                
+                <!-- Original data for learning - NOWE! -->
+                <input type="hidden" id="original_kontrahent" name="original_kontrahent">
+                <input type="hidden" id="original_nip" name="original_nip">
+                <input type="hidden" id="original_kwota_netto" name="original_kwota_netto">
+                <input type="hidden" id="original_vat" name="original_vat">
+                <input type="hidden" id="original_brutto" name="original_brutto">
+                <input type="hidden" id="original_numer_faktury" name="original_numer_faktury">
+                <input type="hidden" id="original_data_wystawienia" name="original_data_wystawienia">
+                <input type="hidden" id="original_termin_platnosci" name="original_termin_platnosci">
+                <input type="hidden" id="original_typ" name="original_typ">
+                <input type="hidden" id="original_kategoria" name="original_kategoria">
+                <input type="hidden" id="original_lokal" name="original_lokal">
+                <input type="hidden" id="original_document_text" name="original_document_text">
+
+                <div class="form-group col-12">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="sendToSaldeo" name="send_to_saldeo" checked>
+                        <span>📧 Wyślij do Saldeo po zapisie</span>
+                    </label>
+                </div>
+
+                <div class="form-actions-with-info">
+                    <div class="drive-info-inline">
+                        📁 <strong>Google Drive:</strong> <span id="driveFileName">NOWY_KONTRAHENT_KWOTAzl.pdf</span>
+                        <small style="display: block; margin-top: 2px; color: #6b7280; font-size: 0.8em;">💡 "NOWY" → kolejny LP</small>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" id="resetBtn">
+                            <span>↩️</span> Nowa faktura
+                        </button>
+                        <button type="submit" class="btn" id="saveBtn">
+                            <span>💾</span> Zapisz do Google Sheets + Drive
+                        </button>
+                    </div>
+                </div>
+            </form>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- SEKCJA FORMULARZ RACHUNKÓW KADROWYCH 💰 -->
+        <div class="form-section" id="payrollFormSection">
+            <div class="form-header">
+                <h2>💰 Edytuj rachunek kadrowy</h2>
+                <div class="lp-display" id="payrollLpDisplay">LP: AUTO</div>
+            </div>
+            
+            <div class="drive-info">
+                📊 <strong>Status:</strong> Osoba <span id="payrollPersonIndex">1</span> z <span id="payrollPersonTotal">1</span>
+            </div>
+
+            <div id="payrollSuccessMessage"></div>
+            <div id="payrollErrorMessage"></div>
+
+            <form id="payrollForm">
+                <!-- PIERWSZA SEKCJA: Podstawowe dane -->
+                <div class="form-grid">
+                    <div class="form-group col-3">
+                        <label for="payroll_typ">🏷️ Typ dokumentu:</label>
+                        <select id="payroll_typ" name="typ" required>
+                            <option value="Rachunek" selected>💰 Rachunek</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="payroll_data_wystawienia">📅 Data wystawienia:</label>
+                        <input type="date" id="payroll_data_wystawienia" name="data_wystawienia" required>
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="payroll_termin_platnosci">⏰ Termin płatności:</label>
+                        <input type="date" id="payroll_termin_platnosci" name="termin_platnosci">
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="payroll_numer_faktury">🔢 Numer rachunku:</label>
+                        <input type="text" id="payroll_numer_faktury" name="numer_faktury" required placeholder="Rachunek nr 1">
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="payroll_status_platnosci">💸 Status płatności:</label>
+                        <select id="payroll_status_platnosci" name="status_platnosci" required>
+                            <option value="Nieopłacona" selected>🔴 Nieopłacona</option>
+                            <option value="Do opłacenia">🟡 Do opłacenia</option>
+                            <option value="Opłacona">🟢 Opłacona</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- DRUGA SEKCJA: Dane osoby -->
+                <div class="form-grid">
+                    <div class="form-group col-6">
+                        <label for="payroll_imie">👤 Imię:</label>
+                        <input type="text" id="payroll_imie" name="imie" required placeholder="Jan">
+                    </div>
+
+                    <div class="form-group col-6">
+                        <label for="payroll_nazwisko">👤 Nazwisko:</label>
+                        <input type="text" id="payroll_nazwisko" name="nazwisko" required placeholder="Kowalski">
+                    </div>
+
+                    <div class="form-group col-12">
+                        <label for="payroll_przedmiot">📝 Przedmiot rachunku:</label>
+                        <textarea id="payroll_przedmiot" name="przedmiot" placeholder="Wynagrodzenie za grudzień 2024..."></textarea>
+                    </div>
+                </div>
+
+                <!-- TRZECIA SEKCJA: Kwoty -->
+                <div class="form-grid">
+                    <div class="form-group col-4">
+                        <label for="payroll_kwota_netto">💰 Kwota netto:</label>
+                        <div class="currency-input">
+                            <input type="number" id="payroll_kwota_netto" name="kwota_netto" step="0.01" min="0" placeholder="0.00" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group col-4">
+                        <label for="payroll_vat">🧾 Kwota VAT:</label>
+                        <div class="currency-input">
+                            <input type="number" id="payroll_vat" name="vat" step="0.01" min="0" value="0" readonly>
+                        </div>
+                    </div>
+
+                    <div class="form-group col-4">
+                        <label for="payroll_brutto">💳 Kwota brutto:</label>
+                        <div class="currency-input">
+                            <input type="number" id="payroll_brutto" name="brutto" step="0.01" min="0" placeholder="0.00" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CZWARTA SEKCJA: Lokalizacja i konto -->
+                <div class="form-grid">
+                    <div class="form-group col-3">
+                        <label for="payroll_typ_kosztu">⚡ Typ kosztu:</label>
+                        <select id="payroll_typ_kosztu" name="typ_kosztu" required>
+                            <option value="Stały" selected>🔒 Stały</option>
+                            <option value="Zmienny">⚡ Zmienny</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group col-3">
+                        <label for="payroll_kategoria">📂 Kategoria:</label>
+                        <select id="payroll_kategoria" name="kategoria" required>
+                            <option value="Wynagrodzenia" selected>💰 Wynagrodzenia</option>
+                            {% for kategoria in kategorie %}
+                                {% if kategoria != 'Wynagrodzenia' %}
+                                    <option value="{{ kategoria }}">{{ kategoria }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group col-4">
+                        <label for="payroll_lokal">📍 Lokalizacja:</label>
+                        <select id="payroll_lokal" name="lokal" required>
+                            <option value="CENTRALA" selected>🏢 CENTRALA</option>
+                            {% for lokal in lokale %}
+                                {% if lokal != 'CENTRALA' %}
+                                    <option value="{{ lokal }}">{{ lokal }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group col-2">
+                        <label for="payroll_waluta">💱 Waluta:</label>
+                        <select id="payroll_waluta" name="waluta" required>
+                            <option value="PLN" selected>🇵🇱 PLN</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- PIĄTA SEKCJA: Numer konta -->
+                <div class="form-grid">
+                    <div class="form-group col-12">
+                        <label for="payroll_numer_konta">🏦 Numer konta:</label>
+                        <input type="text" id="payroll_numer_konta" name="numer_konta" maxlength="28" placeholder="PL12345678901234567890123456">
+                        <small style="color: #6b7280; margin-top: 5px; display: block;">💡 Zostanie automatycznie uzupełniony z bazy danych jeśli dostępny</small>
+                    </div>
+                </div>
+
+                <!-- Hidden fields -->
+                <input type="hidden" id="payroll_currency" name="currency" value="PLN">
+                <input type="hidden" id="payroll_exchange_rate" name="exchange_rate" value="1.0">
+                <input type="hidden" id="payroll_nip" name="nip" value="">
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="payrollResetBtn">
+                        <span>↩️</span> Anuluj
+                    </button>
+                    <button type="submit" class="btn" id="payrollSaveBtn">
+                        <span>💾</span> Zapisz rachunek
+                    </button>
+                    <button type="button" class="btn btn-success" id="payrollNextBtn" style="display: none;">
+                        <span>➡️</span> Następna osoba
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DUPLIKATÓW -->
+    <div class="modal-overlay" id="duplicatesModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>⚠️ Wykryto podobne faktury</h2>
+                <button class="close-btn" onclick="closeDuplicatesModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="duplicatesModalBody">
+                <!-- Dynamically generated content -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDuplicatesModal()" id="skipInvoiceBtn">❌ Pomiń tę fakturę</button>
+                <button class="btn btn-warning" id="ignoreDuplicatesBtn">✓ Dodaj mimo to</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PROFORMA REPLACEMENT -->
+    <div class="modal-overlay" id="proformaModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>🔄 Zastąpić proformę fakturą?</h2>
+                <button class="close-btn" onclick="closeProformaModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="proformaModalBody">
+                <!-- Dynamically generated content -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProformaModal()">Nie zastępuj</button>
+                <button class="btn btn-success" id="replaceProformaBtn">Zastąp proformę</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RACHUNKÓW KADROWYCH -->
+    <div class="modal-overlay" id="payrollModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>💰 Potwierdź wynagrodzenia</h2>
+                <button class="close-btn" onclick="closePayrollModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="payrollModalBody">
+                <!-- Dynamically generated content -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closePayrollModal()">Anuluj</button>
+                <button class="btn btn-success" id="confirmPayrollBtn">💾 Zapisz wynagrodzenia</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL PODGLĄDU (POZA KONTENEREM) -->
+    <div class="preview-panel hidden" id="previewPanel">
+        <div class="preview-header">
+            <span class="preview-title">📄 Podgląd dokumentu</span>
+            <div class="preview-controls">
+                <button class="preview-btn" id="zoomInBtn" title="Powiększ">🔍+</button>
+                <button class="preview-btn" id="zoomOutBtn" title="Pomniejsz">🔍-</button>
+                <button class="preview-btn" id="closePreviewBtn" title="Zamknij">✕</button>
+            </div>
+        </div>
+        <div style="background: #1f2937; padding: 5px 15px; font-size: 0.75em; color: #9ca3af; text-align: center; border-bottom: 1px solid #374151;">
+            💡 Przybliż (+/-) • Strzałki/WASD = przesuwanie • R = reset • Podwójne klik = reset
+        </div>
+        <div class="preview-content" id="previewContent">
+            <div style="color: #6b7280; text-align: center; padding: 20px;">
+                <p>📄 Brak dokumentu do wyświetlenia</p>
+                <p style="font-size: 0.9em; margin-top: 10px;">Prześlij fakturę aby zobaczyć podgląd</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAGNIFIER ELEMENT -->
+    <div class="magnifier" id="magnifier"></div>
+
+    <script src="{{ url_for('static', filename='script.js') }}?v=1.2.002"></script>
+</body>
+</html>

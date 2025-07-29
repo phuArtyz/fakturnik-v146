@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Drag & Drop</title>
+    <style>
+        .drop-area {
+            border: 2px dashed #ccc;
+            padding: 50px;
+            text-align: center;
+            margin: 20px;
+        }
+        .drop-area.dragover {
+            background: #f0f0f0;
+            border-color: #000;
+        }
+    </style>
+</head>
+<body>
+    <h1>Test Drag & Drop</h1>
+    <div class="drop-area" id="dropArea">
+        <p>Przeciągnij plik tutaj</p>
+        <button id="testBtn">Kliknij mnie</button>
+    </div>
+    <div id="result"></div>
+
+    <script>
+        const dropArea = document.getElementById('dropArea');
+        const testBtn = document.getElementById('testBtn');
+        const result = document.getElementById('result');
+
+        console.log('Test script loaded');
+
+        testBtn.addEventListener('click', () => {
+            console.log('Button clicked!');
+            result.textContent = 'Button clicked at ' + new Date().toLocaleTimeString();
+        });
+
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.classList.add('dragover');
+            console.log('Dragover');
+        });
+
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.classList.remove('dragover');
+            console.log('Dragleave');
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            console.log('Dropped files:', files.length);
+            result.textContent = 'Dropped ' + files.length + ' files';
+        });
+    </script>
+</body>
+</html>

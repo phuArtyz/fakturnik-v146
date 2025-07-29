@@ -1,0 +1,252 @@
+{% extends "manage/base.html" %}
+
+{% block title %}Dashboard - Fakturnik 2.0{% endblock %}
+{% block page_title %}Panel Zarządzania{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-tachometer-alt me-2"></i>Panel Zarządzania</h1>
+    <p>Przegląd systemu i szybkie akcje zarządzania</p>
+</div>
+
+<div class="row">
+    <!-- System Status -->
+    <div class="col-md-6 mb-4">
+        <div class="table-container">
+            <div class="d-flex align-items-center mb-3">
+                <i class="fas fa-info-circle me-2 text-primary"></i>
+                <h3>Status systemu</h3>
+            </div>
+            <p class="text-muted mb-3">Informacje o działaniu systemu i konfiguracji</p>
+            
+            <div class="bg-light p-3 rounded mb-3">
+                <strong>Fakturnik v1.12 + Agent Billing v2.0</strong><br>
+                <small class="text-muted">SendGrid + Saldeo Integration + Multi-Agent System</small>
+            </div>
+            
+            <button class="btn btn-primary" onclick="window.open('/test', '_blank')">
+                <i class="fas fa-stethoscope me-1"></i>Test systemu
+            </button>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="col-md-6 mb-4">
+        <div class="table-container">
+            <div class="d-flex align-items-center mb-3">
+                <i class="fas fa-chart-bar me-2 text-success"></i>
+                <h3>Statystyki</h3>
+            </div>
+            
+            <div class="row text-center">
+                <div class="col-6 mb-3">
+                    <div class="bg-light p-3 rounded">
+                        <h4 class="text-primary mb-1">{{ lokale|length if lokale else '0' }}</h4>
+                        <small class="text-muted">Lokale</small>
+                    </div>
+                </div>
+                <div class="col-6 mb-3">
+                    <div class="bg-light p-3 rounded">
+                        <h4 class="text-primary mb-1">{{ kategorie|length if kategorie else '0' }}</h4>
+                        <small class="text-muted">Kategorie</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="bg-light p-3 rounded">
+                        <h4 class="text-primary mb-1">19</h4>
+                        <small class="text-muted">Ajenci (target)</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="bg-light p-3 rounded">
+                        <h4 class="text-primary mb-1">{{ kontrahenci_stats.total if kontrahenci_stats else '0' }}</h4>
+                        <small class="text-muted">Kontrahenci AI</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Import Section -->
+<div class="row">
+    <div class="col-md-8 mb-4">
+        <div class="table-container">
+            <h3><i class="fas fa-file-import me-2 text-info"></i>Import przychodów CSV</h3>
+            
+            <!-- Current period status -->
+            <div class="alert alert-info mb-4">
+                <h5 class="mb-3"><i class="fas fa-chart-line me-2"></i>Aktualny okres: 15.07.25-14.08.25</h5>
+                <div class="row text-center">
+                    <div class="col-md-3 mb-2">
+                        <div class="bg-white bg-opacity-50 p-2 rounded">
+                            <div class="fw-bold">456,789 zł</div>
+                            <small>Łączne przychody</small>
+                            <div class="text-success small">+12.5% vs poprzedni</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="bg-white bg-opacity-50 p-2 rounded">
+                            <div class="fw-bold">19/23</div>
+                            <small>Ajenci z przychodami</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="bg-white bg-opacity-50 p-2 rounded">
+                            <div class="fw-bold">1,247</div>
+                            <small>Rekordów CSV</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="bg-white bg-opacity-50 p-2 rounded">
+                            <div class="fw-bold">12/19</div>
+                            <small>Faktury wygenerowane</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- CSV Upload -->
+            <div class="border border-2 border-dashed rounded p-4 text-center mb-3">
+                <input type="file" id="revenueCSV" accept=".csv" style="display: none;">
+                <label for="revenueCSV" class="btn btn-primary">
+                    <i class="fas fa-folder-open me-2"></i>Wybierz plik CSV z przychodami
+                </label>
+                <div class="mt-2">
+                    <small class="text-muted">Format: kolumny "ID firmy" i "Wartość netto" wymagane</small>
+                </div>
+            </div>
+            
+            <button onclick="processRevenueCSV()" class="btn btn-success">
+                <i class="fas fa-sync me-1"></i>Przetwórz CSV
+            </button>
+        </div>
+    </div>
+
+    <!-- Billing Summary -->
+    <div class="col-md-4 mb-4">
+        <div class="table-container">
+            <h3><i class="fas fa-calculator me-2 text-warning"></i>Rozliczenia</h3>
+            
+            <div class="mb-3">
+                <label class="form-label">
+                    <i class="fas fa-calendar me-1"></i>Okres rozliczeniowy:
+                </label>
+                <select class="form-select" id="billingPeriod">
+                    <option value="2025-08">15.07.25-14.08.25 (bieżący)</option>
+                    <option value="2025-07">15.06.25-14.07.25</option>
+                    <option value="2025-06">15.05.25-14.06.25</option>
+                </select>
+            </div>
+
+            <div class="row text-center mb-3">
+                <div class="col-12 mb-2">
+                    <div class="bg-light p-2 rounded">
+                        <div class="text-success fw-bold">7,748.89 zł</div>
+                        <small>Łączne przychody</small>
+                        <div class="text-danger small">-23.25%</div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="bg-light p-2 rounded">
+                        <div class="text-primary fw-bold">4,514.33 zł</div>
+                        <small>Do faktury</small>
+                        <div class="text-success small">+12.34%</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary" onclick="loadBillingData()">
+                    <i class="fas fa-chart-bar me-1"></i>Załaduj dane
+                </button>
+                <button class="btn btn-success" onclick="generateAllInvoices()">
+                    <i class="fas fa-file-invoice me-1"></i>Generuj faktury
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="table-container">
+            <h3><i class="fas fa-bolt me-2 text-warning"></i>Szybkie akcje</h3>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <a href="/manage/kategorie" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-tags d-block mb-2"></i>
+                        Zarządzaj Kategoriami
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="/manage/lokale" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-map-marker-alt d-block mb-2"></i>
+                        Zarządzaj Lokalami
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="/manage/ajenci" class="btn btn-outline-success w-100">
+                        <i class="fas fa-users d-block mb-2"></i>
+                        Zarządzaj Ajentami
+                    </a>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <a href="/manage/kontrahenci" class="btn btn-outline-info w-100">
+                        <i class="fas fa-address-book d-block mb-2"></i>
+                        Kontrahenci AI
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="alertContainer"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Revenue import functions
+function processRevenueCSV() {
+    showMessage('CSV revenue processing będzie dostępny w kolejnej implementacji', 'info');
+}
+
+// Billing functions
+function loadBillingData() {
+    const period = document.getElementById('billingPeriod').value;
+    showMessage(`Ładowanie danych rozliczeniowych dla okresu: ${period}`, 'info');
+}
+
+function generateAllInvoices() {
+    showMessage('Generowanie faktur będzie dostępne po implementacji systemu rozliczeń', 'info');
+}
+
+// Show message function (if not already defined in base)
+function showMessage(message, type = 'success') {
+    const alertClass = type === 'success' ? 'alert-success' : 
+                      type === 'info' ? 'alert-info' :
+                      type === 'warning' ? 'alert-warning' : 'alert-danger';
+    const alertHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    const container = document.getElementById('alertContainer');
+    if (container) {
+        container.innerHTML = alertHtml;
+        
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+            const alert = container.querySelector('.alert');
+            if (alert) {
+                alert.remove();
+            }
+        }, 5000);
+    }
+}
+</script>
+{% endblock %}

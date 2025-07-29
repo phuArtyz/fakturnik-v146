@@ -1,0 +1,458 @@
+<!-- 
+    FAKTURNIK 2.0 - MODULAR MANAGEMENT SYSTEM
+    This is the main router file that dispatches to appropriate components.
+    Original monolithic file split into modular components:
+    - templates/manage/base.html (shared layout and styles)
+    - templates/manage/dashboard.html (main overview)
+    - templates/manage/kategorie.html (categories management)
+    - templates/manage/lokale.html (locations management)
+    - templates/manage/ajenci.html (agents management with well-designed table)
+    - templates/manage/kontrahenci.html (contractors AI database)
+    - templates/manage/statystyki.html (analytics and system stats)
+-->
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik 2.0 - Zarządzanie (Modular)</title>
+    <!-- CACHE BUST: 2025-07-21-v2.0-modular -->
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .router-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .router-header {
+            background: linear-gradient(135deg, #143134 0%, #153235 100%);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .router-nav {
+            position: absolute;
+            top: 20px;
+            left: 30px;
+        }
+
+        .router-nav a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .router-nav a:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .router-header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .router-header p {
+            font-size: 1em;
+            opacity: 0.9;
+        }
+
+        /* ==================== ROUTER NAVIGATION ==================== */
+        .router-menu {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .menu-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            padding: 20px;
+            text-decoration: none;
+            color: #143134;
+            transition: all 0.3s ease;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            border-color: #AFD117;
+            color: #143134;
+            text-decoration: none;
+        }
+
+        .menu-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(175, 209, 23, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .menu-card:hover::before {
+            left: 100%;
+        }
+
+        .menu-icon {
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            display: block;
+            color: #143134;
+        }
+
+        .menu-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .menu-description {
+            font-size: 0.9em;
+            opacity: 0.8;
+            line-height: 1.4;
+        }
+
+        /* ==================== ROUTER INFO SECTION ==================== */
+        .router-info {
+            background: #e8f4f8;
+            border: 1px solid #bee5eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .version-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .version-card {
+            background: rgba(255,255,255,0.7);
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .version-card .version {
+            font-weight: bold;
+            color: #143134;
+        }
+
+        .version-card .feature {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* ==================== LEGACY NOTICE ==================== */
+        .legacy-notice {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .legacy-notice h4 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .legacy-notice p {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .component-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .component-item {
+            background: rgba(255,255,255,0.8);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .component-item .path {
+            font-family: monospace;
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .btn-router {
+            background: #143134;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-router:hover {
+            background: #AFD117;
+            color: white;
+            text-decoration: none;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stats-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+        }
+
+        .stats-card .value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #143134;
+        }
+
+        .stats-card .label {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* Preserve essential button styles from original */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .btn-primary {
+            background: #143134;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0d2528;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            color: white;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="router-container">
+        <div class="router-header">
+            <div class="router-nav">
+                <a href="/"><i class="fas fa-arrow-left"></i> Powrót</a>
+            </div>
+            <h1><i class="fas fa-cogs"></i> Fakturnik <img src="/static/logo_artyz_white.svg" alt="by artyz" style="height: 1.2em; vertical-align: middle; margin-left: 10px; margin-bottom: 3px;"> - Zarządzanie v2.0</h1>
+            <p>Modular Management System - Router</p>
+        </div>
+
+        <div class="legacy-notice">
+            <h4><i class="fas fa-info-circle"></i> System Zmodularyzowany</h4>
+            <p>Oryginalny 2259-liniowy plik manage.html został podzielony na komponenty modułowe dla łatwiejszego zarządzania i rozwoju.</p>
+            
+            <div class="component-list">
+                <div class="component-item">
+                    <strong>Dashboard</strong><br>
+                    <span class="path">templates/manage/dashboard.html</span>
+                </div>
+                <div class="component-item">
+                    <strong>Kategorie</strong><br>
+                    <span class="path">templates/manage/kategorie.html</span>
+                </div>
+                <div class="component-item">
+                    <strong>Lokale</strong><br>
+                    <span class="path">templates/manage/lokale.html</span>
+                </div>
+                <div class="component-item">
+                    <strong>Ajenci</strong><br>
+                    <span class="path">templates/manage/ajenci.html</span>
+                </div>
+                <div class="component-item">
+                    <strong>Kontrahenci</strong><br>
+                    <span class="path">templates/manage/kontrahenci.html</span>
+                </div>
+                <div class="component-item">
+                    <strong>Statystyki</strong><br>
+                    <span class="path">templates/manage/statystyki.html</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="router-info">
+            <h3><i class="fas fa-route"></i> Panel Zarządzania - Router</h3>
+            <p>Ten plik służy teraz jako router/dispatcher do poszczególnych komponentów zarządzania. Każdy komponent dziedziczy z <code>templates/manage/base.html</code> i zachowuje pełną funkcjonalność oryginalnego systemu.</p>
+            
+            <div class="version-info">
+                <div class="version-card">
+                    <div class="version">v1.12</div>
+                    <div class="feature">Core Fakturnik</div>
+                </div>
+                <div class="version-card">
+                    <div class="version">v2.0</div>
+                    <div class="feature">Agent Billing System</div>
+                </div>
+                <div class="version-card">
+                    <div class="version">Modular</div>
+                    <div class="feature">Component Architecture</div>
+                </div>
+                <div class="version-card">
+                    <div class="version">AI</div>
+                    <div class="feature">Smart Contractors</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="router-menu">
+            <a href="/manage/dashboard" class="menu-card">
+                <i class="fas fa-tachometer-alt menu-icon"></i>
+                <div class="menu-title">Dashboard</div>
+                <div class="menu-description">Przegląd systemu, import przychodów i szybkie akcje</div>
+            </a>
+            
+            <a href="/manage/kategorie" class="menu-card">
+                <i class="fas fa-tags menu-icon"></i>
+                <div class="menu-title">Kategorie</div>
+                <div class="menu-description">Zarządzanie kategoriami wydatków dla automatycznego przypisywania</div>
+            </a>
+            
+            <a href="/manage/lokale" class="menu-card">
+                <i class="fas fa-map-marker-alt menu-icon"></i>
+                <div class="menu-title">Lokale</div>
+                <div class="menu-description">Lista lokali z ilością sal do przypisywania kosztów</div>
+            </a>
+            
+            <a href="/manage/ajenci" class="menu-card">
+                <i class="fas fa-users menu-icon"></i>
+                <div class="menu-title">Ajenci</div>
+                <div class="menu-description">System Agent Billing v2.0 z zarządzaniem jednostkami biznesowymi</div>
+            </a>
+            
+            <a href="/manage/kontrahenci" class="menu-card">
+                <i class="fas fa-robot menu-icon"></i>
+                <div class="menu-title">Kontrahenci AI</div>
+                <div class="menu-description">Baza kontrahentów z systemem uczącym się</div>
+            </a>
+            
+            <a href="/manage/statystyki" class="menu-card">
+                <i class="fas fa-chart-line menu-icon"></i>
+                <div class="menu-title">Statystyki</div>
+                <div class="menu-description">Analityka, raporty systemowe i monitoring wydajności</div>
+            </a>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stats-card">
+                <div class="value">{{ lokale|length if lokale else '0' }}</div>
+                <div class="label">Lokale</div>
+            </div>
+            <div class="stats-card">
+                <div class="value">{{ kategorie|length if kategorie else '0' }}</div>
+                <div class="label">Kategorie</div>
+            </div>
+            <div class="stats-card">
+                <div class="value">19</div>
+                <div class="label">Ajenci (target)</div>
+            </div>
+            <div class="stats-card">
+                <div class="value">{{ kontrahenci_stats.total if kontrahenci_stats else '0' }}</div>
+                <div class="label">Kontrahenci AI</div>
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px;">
+            <a href="/test" target="_blank" class="btn btn-primary">
+                <i class="fas fa-stethoscope"></i> Test systemu
+            </a>
+            <a href="/health" target="_blank" class="btn btn-info">
+                <i class="fas fa-heartbeat"></i> Status zdrowia
+            </a>
+            <a href="/upload/" class="btn btn-success">
+                <i class="fas fa-cloud-upload-alt"></i> Upload faktur
+            </a>
+        </div>
+
+        <div style="margin-top: 40px; padding: 20px; background: #f8f9fa; border-radius: 8px; text-center; border: 1px solid #dee2e6;">
+            <h5><i class="fas fa-code-branch"></i> Architektura Modułowa</h5>
+            <p class="text-muted mb-3">Wszystkie funkcjonalności z oryginalnego manage.html zostały zachowane i przeniesione do odpowiednich komponentów.</p>
+            <div style="font-family: monospace; font-size: 0.85em; color: #666;">
+                Original: 2259 lines → Modular: 6 components + base template
+            </div>
+        </div>
+    </div>
+</body>
+</html>

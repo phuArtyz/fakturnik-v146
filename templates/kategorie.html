@@ -1,0 +1,409 @@
+{% extends "base.html" %}
+
+{% block title %}Fakturnik - Kategorie{% endblock %}
+{% block header_title %}📂 Kategorie{% endblock %}
+
+{% block header_actions %}
+<button class="google-btn" onclick="showAddModal()" style="background: #AFD117; color: white; border-color: #AFD117;">
+    <i class="fas fa-plus"></i> Dodaj kategorię
+</button>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.table-container {
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f8f9fa;
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #2d3436;
+    border-bottom: 2px solid #e9ecef;
+    font-size: 13px;
+}
+
+.data-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 13px;
+}
+
+.data-table tr:hover {
+    background: #f8f9fa;
+}
+
+.btn-action {
+    padding: 8px;
+    margin: 0 3px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    text-align: center;
+    line-height: 16px;
+}
+
+.btn-edit {
+    background: #007bff;
+    color: white;
+}
+
+.btn-edit:hover {
+    background: #0056b3;
+}
+
+.btn-delete {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #c82333;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 500px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #6c757d;
+}
+
+.modal form {
+    padding: 20px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 500;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-primary {
+    background: #AFD117;
+    color: white;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', loadCategories);
+
+function loadCategories() {
+    const tbody = document.getElementById('categoriesTableBody');
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="3" style="text-align: center; padding: 40px; color: #6c757d;">
+                <i class="fas fa-spinner fa-spin fa-2x" style="margin-bottom: 15px;"></i><br>
+                Ładowanie kategorii...
+            </td>
+        </tr>
+    `;
+    
+    fetch('/api/categories')
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="3" style="text-align: center; padding: 40px; color: #dc3545;">
+                            <i class="fas fa-exclamation-triangle fa-2x" style="margin-bottom: 15px;"></i><br>
+                            Błąd: ${data.error}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            if (data.categories.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 40px; color: #6c757d;">
+                            <i class="fas fa-tags fa-2x" style="margin-bottom: 15px; opacity: 0.3;"></i><br>
+                            Brak kategorii w systemie
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = data.categories.map((category, index) => {
+                const categoryName = typeof category === 'string' ? category : category.name;
+                const billingType = typeof category === 'string' ? 'Brak' : category.billingType;
+                const multiplier = typeof category === 'string' ? 1.0 : (category.multiplier || 1.0);
+                const billingTypeColor = billingType === 'Ajent' ? '#28a745' : 
+                                       billingType === 'Remont' ? '#ffc107' : '#6c757d';
+                
+                return `
+                <tr>
+                    <td><strong>${index + 1}</strong></td>
+                    <td>${categoryName}</td>
+                    <td style="text-align: center;">
+                        <span style="background: ${billingTypeColor}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 500;">
+                            ${billingType}
+                        </span>
+                    </td>
+                    <td style="text-align: center; font-weight: 600; color: ${multiplier > 1.0 ? '#dc3545' : '#28a745'};">
+                        ${multiplier.toFixed(2)}x
+                    </td>
+                    <td>
+                        <button class="btn-action btn-edit" onclick="editCategory('${categoryName}', '${billingType}', ${multiplier})" title="Edytuj kategorię">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-action btn-delete" onclick="deleteCategory('${categoryName}')" title="Usuń kategorię">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+        })
+        .catch(error => {
+            console.error('Error loading categories:', error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="3" style="text-align: center; padding: 40px; color: #dc3545;">
+                        <i class="fas fa-exclamation-triangle fa-2x" style="margin-bottom: 15px;"></i><br>
+                        Błąd połączenia z serwerem
+                    </td>
+                </tr>
+            `;
+        });
+}
+
+function showAddModal() {
+    document.getElementById('categoryName').value = '';
+    document.getElementById('originalCategoryName').value = '';
+    document.getElementById('modalTitle').textContent = 'Dodaj nową kategorię';
+    document.getElementById('submitBtn').textContent = 'Dodaj kategorię';
+    document.getElementById('addModal').style.display = 'flex';
+}
+
+function closeAddModal() {
+    document.getElementById('addModal').style.display = 'none';
+    document.getElementById('addForm').reset();
+}
+
+function editCategory(categoryName, billingType = 'Brak', multiplier = 1.0) {
+    document.getElementById('categoryName').value = categoryName;
+    document.getElementById('billingType').value = billingType;
+    document.getElementById('multiplier').value = multiplier.toFixed(2);
+    document.getElementById('originalCategoryName').value = categoryName;
+    document.getElementById('modalTitle').textContent = 'Edytuj kategorię';
+    document.getElementById('submitBtn').textContent = 'Zapisz zmiany';
+    document.getElementById('addModal').style.display = 'flex';
+}
+
+function updateMultiplierField() {
+    const billingType = document.getElementById('billingType').value;
+    const multiplierField = document.getElementById('multiplier');
+    
+    // Auto-set multipliers based on category type
+    if (billingType === 'Ajent') {
+        multiplierField.value = '1.00';
+    } else if (billingType === 'Remont') {
+        multiplierField.value = '1.00';
+    } else {
+        multiplierField.value = '1.00';
+    }
+}
+
+function deleteCategory(categoryName) {
+    if (confirm(`Czy na pewno chcesz usunąć kategorię "${categoryName}"?`)) {
+        fetch('/api/categories', {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ name: categoryName })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                loadCategories();
+            } else {
+                alert('Błąd: ' + data.error);
+            }
+        })
+        .catch(error => {
+            alert('Błąd połączenia z serwerem');
+        });
+    }
+}
+
+// Handle form submission
+document.getElementById('addForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const categoryName = formData.get('categoryName');
+    const billingType = formData.get('billingType');
+    const multiplier = parseFloat(formData.get('multiplier')) || 1.0;
+    const originalName = formData.get('originalCategoryName');
+    
+    const isEdit = originalName && originalName !== '';
+    const method = isEdit ? 'PUT' : 'POST';
+    const payload = isEdit ? 
+        { oldName: originalName, newName: categoryName, billingType: billingType, multiplier: multiplier } : 
+        { name: categoryName, billingType: billingType, multiplier: multiplier };
+    
+    fetch('/api/categories', {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeAddModal();
+            loadCategories();
+        } else {
+            alert('Błąd: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('Błąd połączenia z serwerem');
+    });
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <!-- Categories Table -->
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Lp.</th>
+                    <th>Nazwa kategorii</th>
+                    <th style="width: 120px;">Typ bilansu</th>
+                    <th style="width: 90px;">Mnożnik</th>
+                    <th style="width: 100px;">Akcje</th>
+                </tr>
+            </thead>
+            <tbody id="categoriesTableBody">
+                <!-- Categories will be loaded here via JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Add/Edit Category Modal -->
+    <div id="addModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Dodaj nową kategorię</h3>
+                <button class="modal-close" onclick="closeAddModal()">&times;</button>
+            </div>
+            <form id="addForm">
+                <input type="hidden" id="originalCategoryName" name="originalCategoryName">
+                <div class="form-group">
+                    <label for="categoryName">Nazwa kategorii:</label>
+                    <input type="text" id="categoryName" name="categoryName" required placeholder="np. Wyposażenie">
+                </div>
+                <div class="form-group">
+                    <label for="billingType">Typ bilansu:</label>
+                    <select id="billingType" name="billingType" required onchange="updateMultiplierField()">
+                        <option value="">Wybierz typ...</option>
+                        <option value="Ajent">Ajent (koszty miesięczne ajentów)</option>
+                        <option value="Remont">Remont (inwestycje lokalu)</option>
+                        <option value="Brak">Brak (poza bilansowaniem)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="multiplier">Mnożnik kosztów:</label>
+                    <input type="number" id="multiplier" name="multiplier" step="0.01" min="0.1" max="10" value="1.00" placeholder="np. 1.15">
+                    <small style="color: #6c757d;">Domyślnie 1.00 (bez zmiany). Czynsz franczyza: 1.15</small>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddModal()">Anuluj</button>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">Dodaj kategorię</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

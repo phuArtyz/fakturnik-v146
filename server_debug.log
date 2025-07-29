@@ -1,0 +1,32 @@
+/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
+  warnings.warn(
+⚠️ HEIC support not available - install pillow-heif
+2025-07-24 14:29:01,214 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-07-24 14:29:01,770 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-07-24 14:29:01,770 - __main__ - INFO - ✅ Google Drive initialized successfully
+⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
+🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
+🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
+✅ SystemMemory: Załadowano 13 kategorii
+🎯 Settings: Próba załadowania SystemMemory...
+✅ Settings: SystemMemory załadowany - 13 kategorii
+
+================================================================================
+🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+================================================================================
+📊 v1.2 MODULAR FEATURES:
+   🧩 Blueprint architecture (main + manage)
+   🧹 Clean separation of concerns
+   ✅ All previous fixes maintained
+   🔧 Upload, podgląd, duplikaty, proformy - działają
+   📧 SendGrid/Saldeo email integration
+   🧠 Inteligentna pamięć kontrahentów
+   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+================================================================================
+🌐 http://localhost:5007 (v1.2 Modular)
+✅ MODULAR SYSTEM READY!
+
+ * Serving Flask app 'app'
+ * Debug mode: on
+Address already in use
+Port 5007 is in use by another program. Either identify and stop that program, or start the server with a different port.

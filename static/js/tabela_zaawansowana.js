@@ -142,6 +142,17 @@
                 options.search = searchInput.value.trim();
             }
             
+            // Add special filters from current preset
+            if (typeof currentPreset !== 'undefined' && presets[currentPreset] && presets[currentPreset].filters) {
+                const presetFilters = presets[currentPreset].filters;
+                if (presetFilters._overdue === true) {
+                    options._overdue = true;
+                }
+                if (presetFilters._high_value === true) {
+                    options._high_value = true;
+                }
+            }
+            
             return options;
         }
         
@@ -345,6 +356,31 @@
                 width: '~1000px',
                 filters: {
                     weryfikacja: [true]
+                }
+            },
+            simple_unpaid: {
+                name: '📋 LP + Nieopłacone',
+                columns: ['lp', 'kontrahent', 'kwota_brutto', 'status_platnosci'],
+                width: '~500px',
+                filters: {
+                    status_platnosci: ['Nieopłacona']
+                }
+            },
+            invoices_only: {
+                name: '📄 Tylko Faktury',
+                columns: ['lp', 'typ', 'kontrahent', 'numer_faktury', 'kwota_brutto', 'status_platnosci', 'data_wystawienia'],
+                width: '~800px',
+                filters: {
+                    typ: ['Faktura']
+                }
+            },
+            high_value: {
+                name: '💎 Wysokie kwoty (>1000zł)',
+                columns: ['lp', 'kontrahent', 'kwota_brutto', 'status_platnosci', 'kategoria', 'data_wystawienia'],
+                width: '~800px',
+                filters: {
+                    // Ten filtr będzie obsłużony specjalnie w kodzie
+                    _high_value: true
                 }
             },
             google_sheets: {
@@ -584,7 +620,7 @@
                 
                 // Apply preset filters to columnFilters
                 Object.keys(presetFilters).forEach(filterKey => {
-                    if (filterKey !== '_overdue') { // Skip special filters
+                    if (filterKey !== '_overdue' && filterKey !== '_high_value') { // Skip special filters
                         columnFilters[filterKey] = presetFilters[filterKey];
                     }
                 });
@@ -732,6 +768,12 @@
                 if (options._overdue === true) {
                     params.append('_overdue', 'true');
                     console.log('⚠️ Overdue filter enabled');
+                }
+                
+                // Add special high value filter
+                if (options._high_value === true) {
+                    params.append('_high_value', 'true');
+                    console.log('💎 High value filter enabled');
                 }
                 
                 const url = `/api/v2/invoices?${params.toString()}`;
@@ -1298,17 +1340,21 @@
                 return;
             }
             
+            // Get current filters
+            const currentFilters = getCurrentActiveFilters();
+            
             // Save to localStorage
             const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
             savedViews[viewName] = {
                 name: viewName,
                 columns: [...customColumns],
+                filters: currentFilters,
                 created: new Date().toISOString()
             };
             localStorage.setItem('customViews', JSON.stringify(savedViews));
             
             alert(`💾 Widok "${viewName}" został zapisany!`);
-            console.log(`💾 Saved custom view: ${viewName}`, customColumns);
+            console.log(`💾 Saved custom view: ${viewName}`, customColumns, 'Filters:', currentFilters);
             
             // Update dropdown to include the new custom view
             updateViewSelectorDropdown();
@@ -1319,6 +1365,110 @@
         
         function resetViewBuilder() {
             initializeViewBuilder();
+        }
+        
+        // Get all currently active filters
+        function getCurrentActiveFilters() {
+            const filters = {};
+            
+            // Column filters
+            if (columnFilters && Object.keys(columnFilters).length > 0) {
+                filters.columnFilters = {...columnFilters};
+            }
+            
+            // Date filters
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            if (dateFrom && dateFrom.value && dateFrom.value !== '2025-01-01') {
+                filters.dateFrom = dateFrom.value;
+            }
+            if (dateTo && dateTo.value && dateTo.value !== '2025-07-28') {
+                filters.dateTo = dateTo.value;
+            }
+            
+            // Search filter
+            const searchInput = document.getElementById('globalSearch');
+            if (searchInput && searchInput.value.trim()) {
+                filters.search = searchInput.value.trim();
+            }
+            
+            // Special filters from preset
+            if (currentPreset && presets[currentPreset] && presets[currentPreset].filters) {
+                const presetFilters = presets[currentPreset].filters;
+                if (presetFilters._overdue) filters._overdue = true;
+                if (presetFilters._high_value) filters._high_value = true;
+            }
+            
+            return filters;
+        }
+        
+        // Display active filters in the modal
+        function showActiveFilters() {
+            const filtersList = document.getElementById('activeFiltersList');
+            if (!filtersList) return;
+            
+            const filters = getCurrentActiveFilters();
+            filtersList.innerHTML = '';
+            
+            let hasFilters = false;
+            
+            // Column filters
+            if (filters.columnFilters) {
+                Object.entries(filters.columnFilters).forEach(([column, values]) => {
+                    hasFilters = true;
+                    const filterTag = document.createElement('span');
+                    filterTag.style.cssText = 'background: #AFD117; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px;';
+                    
+                    // Format filter display
+                    let displayText = `${columnLabels[column] || column}: `;
+                    if (column === 'weryfikacja') {
+                        displayText += values.map(v => v ? '✅' : '❌').join(', ');
+                    } else {
+                        displayText += values.join(', ');
+                    }
+                    filterTag.textContent = displayText;
+                    filtersList.appendChild(filterTag);
+                });
+            }
+            
+            // Date filter
+            if (filters.dateFrom || filters.dateTo) {
+                hasFilters = true;
+                const dateTag = document.createElement('span');
+                dateTag.style.cssText = 'background: #3498db; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px;';
+                dateTag.textContent = `📅 ${filters.dateFrom || '...'} - ${filters.dateTo || '...'}`;
+                filtersList.appendChild(dateTag);
+            }
+            
+            // Search filter
+            if (filters.search) {
+                hasFilters = true;
+                const searchTag = document.createElement('span');
+                searchTag.style.cssText = 'background: #9b59b6; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px;';
+                searchTag.textContent = `🔍 "${filters.search}"`;
+                filtersList.appendChild(searchTag);
+            }
+            
+            // Special filters
+            if (filters._overdue) {
+                hasFilters = true;
+                const overdueTag = document.createElement('span');
+                overdueTag.style.cssText = 'background: #e74c3c; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px;';
+                overdueTag.textContent = '⚠️ Przeterminowane';
+                filtersList.appendChild(overdueTag);
+            }
+            
+            if (filters._high_value) {
+                hasFilters = true;
+                const highValueTag = document.createElement('span');
+                highValueTag.style.cssText = 'background: #f39c12; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px;';
+                highValueTag.textContent = '💎 >1000 PLN';
+                filtersList.appendChild(highValueTag);
+            }
+            
+            if (!hasFilters) {
+                filtersList.innerHTML = '<span style="color: #9ca3af; font-size: 12px;">Brak aktywnych filtrów</span>';
+            }
         }
         
         // Load user views for management
@@ -1358,20 +1508,60 @@
                 return;
             }
             
+            // Apply saved filters if they exist
+            if (view.filters) {
+                // Clear existing filters first
+                columnFilters = {};
+                
+                // Apply column filters
+                if (view.filters.columnFilters) {
+                    columnFilters = {...view.filters.columnFilters};
+                }
+                
+                // Apply date filters
+                if (view.filters.dateFrom) {
+                    const dateFrom = document.getElementById('dateFrom');
+                    if (dateFrom) dateFrom.value = view.filters.dateFrom;
+                }
+                if (view.filters.dateTo) {
+                    const dateTo = document.getElementById('dateTo');
+                    if (dateTo) dateTo.value = view.filters.dateTo;
+                }
+                
+                // Apply search filter
+                if (view.filters.search) {
+                    const searchInput = document.getElementById('globalSearch');
+                    if (searchInput) searchInput.value = view.filters.search;
+                }
+            } else {
+                // Clear filters if view has none
+                columnFilters = {};
+                const dateFrom = document.getElementById('dateFrom');
+                const dateTo = document.getElementById('dateTo');
+                const searchInput = document.getElementById('globalSearch');
+                if (dateFrom) dateFrom.value = '2025-01-01';
+                if (dateTo) dateTo.value = '2025-07-28';
+                if (searchInput) searchInput.value = '';
+            }
+            
             // Create the proper preset key
             const presetKey = `custom_${viewKey}`;
             
-            // Ensure preset exists in presets object
+            // Ensure preset exists in presets object with filters
             presets[presetKey] = {
                 name: `👤 ${view.name}`,
                 columns: view.columns,
-                width: 'auto'
+                width: 'auto',
+                filters: view.filters ? {...view.filters} : {}
             };
             
             // Apply the view using the correct preset key
             renderTable(presetKey);
             
-            console.log(`✅ Applied user view: ${view.name} (${presetKey})`);
+            // Reload data with filters
+            applyAllFilters();
+            
+            console.log(`✅ Applied user view: ${view.name} (${presetKey}) with filters:`, view.filters);
         }
         
         // Edit user view
@@ -1392,6 +1582,145 @@
             initializeViewBuilder();
             
             console.log(`✏️ Editing user view: ${view.name}`);
+        }
+        
+        // Toggle column config modal
+        function toggleColumnConfig() {
+            const modal = document.getElementById('columnConfig');
+            if (!modal) return;
+            
+            const isVisible = modal.style.display !== 'none';
+            modal.style.display = isVisible ? 'none' : 'block';
+            
+            if (!isVisible) {
+                // Update active filters display when opening modal
+                showActiveFilters();
+                // Update column list
+                updateColumnList();
+                // Update saved views list
+                updateSavedViewsList();
+            }
+        }
+        
+        // Update column list in modal
+        function updateColumnList() {
+            const columnsList = document.getElementById('columnsList');
+            if (!columnsList) return;
+            
+            const currentColumns = presets[currentPreset] ? presets[currentPreset].columns : [];
+            const allColumns = Object.keys(columnLabels);
+            
+            columnsList.innerHTML = '';
+            
+            allColumns.forEach(column => {
+                const isActive = currentColumns.includes(column);
+                const columnTag = document.createElement('span');
+                columnTag.className = 'column-tag' + (isActive ? ' active' : '');
+                columnTag.textContent = columnLabels[column] || column;
+                columnTag.onclick = () => toggleColumn(column);
+                columnTag.style.cssText = `
+                    display: inline-block;
+                    padding: 6px 12px;
+                    margin: 4px;
+                    background: ${isActive ? '#AFD117' : '#e9ecef'};
+                    color: ${isActive ? 'white' : '#6c757d'};
+                    border-radius: 4px;
+                    cursor: pointer;
+                    font-size: 12px;
+                    transition: all 0.2s;
+                `;
+                columnsList.appendChild(columnTag);
+            });
+            
+            // Update count
+            const columnCount = document.getElementById('columnCount');
+            if (columnCount) {
+                columnCount.textContent = `(${currentColumns.length}/${allColumns.length} widocznych)`;
+            }
+        }
+        
+        // Save view from config modal
+        function saveViewFromConfig() {
+            const viewNameInput = document.getElementById('viewNameInput');
+            if (!viewNameInput) return;
+            
+            const viewName = viewNameInput.value.trim();
+            if (!viewName) {
+                alert('⚠️ Podaj nazwę widoku!');
+                return;
+            }
+            
+            // Get current columns from preset
+            const currentColumns = presets[currentPreset] ? presets[currentPreset].columns : [];
+            if (currentColumns.length === 0) {
+                alert('⚠️ Wybierz przynajmniej jedną kolumnę!');
+                return;
+            }
+            
+            // Get current filters
+            const currentFilters = getCurrentActiveFilters();
+            
+            // Save to localStorage
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            savedViews[viewName] = {
+                name: viewName,
+                columns: [...currentColumns],
+                filters: currentFilters,
+                created: new Date().toISOString()
+            };
+            localStorage.setItem('customViews', JSON.stringify(savedViews));
+            
+            alert(`💾 Widok "${viewName}" został zapisany z filtrami!`);
+            console.log(`💾 Saved custom view from config: ${viewName}`, currentColumns, 'Filters:', currentFilters);
+            
+            // Clear input
+            viewNameInput.value = '';
+            
+            // Update dropdown to include the new custom view
+            updateViewSelectorDropdown();
+            
+            // Update saved views list in modal
+            updateSavedViewsList();
+        }
+        
+        // Update saved views list in modal
+        function updateSavedViewsList() {
+            const savedViewsList = document.getElementById('savedViewsList');
+            if (!savedViewsList) return;
+            
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            savedViewsList.innerHTML = '';
+            
+            if (Object.keys(savedViews).length === 0) {
+                savedViewsList.innerHTML = '<div style="color: #9ca3af; font-size: 12px; padding: 8px;">Brak zapisanych widoków</div>';
+                return;
+            }
+            
+            Object.entries(savedViews).forEach(([key, view]) => {
+                const viewItem = document.createElement('div');
+                viewItem.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 6px; background: #f8f9fa; margin-bottom: 4px; border-radius: 4px;';
+                
+                const viewInfo = document.createElement('div');
+                viewInfo.style.cssText = 'flex: 1;';
+                viewInfo.innerHTML = `
+                    <strong style="font-size: 12px;">${view.name}</strong>
+                    <span style="font-size: 11px; color: #6c757d; margin-left: 8px;">
+                        ${view.columns.length} kolumn
+                        ${view.filters && Object.keys(view.filters).length > 0 ? '• 🔍 Filtry' : ''}
+                    </span>
+                `;
+                
+                const actions = document.createElement('div');
+                actions.style.cssText = 'display: flex; gap: 4px;';
+                actions.innerHTML = `
+                    <button onclick="applyUserView('${key}')" style="padding: 2px 6px; font-size: 11px; background: #AFD117; color: white; border: none; border-radius: 3px; cursor: pointer;">Zastosuj</button>
+                    <button onclick="deleteUserView('${key}')" style="padding: 2px 6px; font-size: 11px; background: #e74c3c; color: white; border: none; border-radius: 3px; cursor: pointer;">Usuń</button>
+                `;
+                
+                viewItem.appendChild(viewInfo);
+                viewItem.appendChild(actions);
+                savedViewsList.appendChild(viewItem);
+            });
         }
         
         // Delete user view
@@ -1432,6 +1761,19 @@
             
             console.log(`🗑️ Deleted user view: ${view.name}`);
         }
+        
+        // Show all saved views
+        function showSavedViews() {
+            toggleColumnConfig();
+            updateSavedViewsList();
+        }
+        
+        // Make functions globally available
+        window.toggleColumnConfig = toggleColumnConfig;
+        window.saveViewFromConfig = saveViewFromConfig;
+        window.showSavedViews = showSavedViews;
+        window.applyUserView = applyUserView;
+        window.deleteUserView = deleteUserView;
         
         // Column filter functions
         function toggleColumnFilter(column, button) {

@@ -1,0 +1,653 @@
+{
+  "version": "1.10",
+  "last_updated": "2025-07-27T23:40:37.199498",
+  "business_data": {
+    "kategorie": [
+      {
+        "name": "Wyposażenie",
+        "billingType": "Remont",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Czynsz franczyza",
+        "billingType": "Ajent",
+        "multiplier": 1.15
+      },
+      {
+        "name": "Media",
+        "billingType": "Ajent",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Koszty centrala",
+        "billingType": "Brak",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Wynagrodzenia",
+        "billingType": "Brak",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Instrumenty",
+        "billingType": "Remont",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Akcesoria muzyczne",
+        "billingType": "Remont",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Instrumenty rytmika",
+        "billingType": "Brak",
+        "multiplier": 1.0
+      },
+      {
+        "name": "ZUS",
+        "billingType": "Brak",
+        "multiplier": 1.0
+      },
+      {
+        "name": "PIT",
+        "billingType": "Brak",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Inne",
+        "billingType": "Brak",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Bilansowe",
+        "billingType": "Ajent",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Prowizje",
+        "billingType": "Ajent",
+        "multiplier": 1.0
+      }
+    ],
+    "lokale": [
+      {
+        "nazwa": "CENTRALA",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Bydgoszcz, Huzarska 6a",
+        "sale": 2,
+        "notatki": "",
+        "updated_date": "2025-07-27T23:40:37.195179",
+        "created_date": "2025-07-27T23:40:37.195185"
+      },
+      {
+        "nazwa": "Bydgoszcz, Fordońska 199",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Katowice, Czerwińskiego 6",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Łódź, Wieniawskiego 40",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Łódź, Krzemieniecka 2",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Zgierz, Łódzka 13",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Poznań, Langiewicza 23",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Poznań, Piękna 51",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Poznań, Serbska 11",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Szczecin, Felczaka 20",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Szczecin, Miodowa 191",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Szczecin, Mieszka I 62",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Szczecin, Wierzyńskiego 7a",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Warszawa, Tarnowiecka 13",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Warszawa, Bacha 2",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Legionowo, Kościuszki 114",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Kraków, Pachońskiego 9",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Kraków, Os. Złotej Jesieni 7",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Gdańsk, Chrobrego 76",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Radom, Kazimierza Kelles-Krauza 34C",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Częstochowa, Obrońców Poczty Gdańskiej 8",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Zabrze, Wolności 197",
+        "sale": 1,
+        "notatki": ""
+      }
+    ],
+    "statusy_platnosci": [
+      "Nieopłacona",
+      "Opłacona",
+      "Częściowo opłacona",
+      "Przeterminowana"
+    ],
+    "typy_kosztow": [
+      "Stały",
+      "Zmienny"
+    ],
+    "typy_dokumentow": [
+      "Faktura",
+      "Faktura uproszczona",
+      "Rachunek",
+      "Proforma",
+      "Korekta",
+      "Rachunek kadrowy"
+    ]
+  },
+  "ajenci": [
+    {
+      "id": 101,
+      "firstName": "Adam",
+      "lastName": "Pęczyński",
+      "email": "adam.peczynski@artyz.pl",
+      "city": "Bydgoszcz",
+      "active": true,
+      "lokale": [
+        "Huzarska 6a, 85-345 Bydgoszcz"
+      ],
+      "businessUnits": [
+        {
+          "id": "b99060eb-cc0f-402d-be63-b1507ece3768",
+          "name": "Artyz Bydgoszcz Pęczyński Sp. z o.o.",
+          "nip": "",
+          "csvId": "19",
+          "lokal": "Huzarska 6a, 85-345 Bydgoszcz",
+          "roomCount": 2.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 102,
+      "firstName": "Magdalena",
+      "lastName": "Dylus",
+      "email": "magdalena.dylus@artyz.pl",
+      "city": "Katowice",
+      "active": true,
+      "lokale": [
+        "Czerwińskiego 6, 40-123 Katowice"
+      ],
+      "businessUnits": [
+        {
+          "id": "96810f66-0930-4724-aa85-c9597e1560a6",
+          "name": "Artyz Katowice Dylus Sp. z o.o.",
+          "nip": "",
+          "csvId": "23",
+          "lokal": "Czerwińskiego 6, 40-123 Katowice",
+          "roomCount": 5.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 103,
+      "firstName": "Klaudia",
+      "lastName": "Kosik",
+      "email": "klaudia.kosik@artyz.pl",
+      "city": "Łódź",
+      "active": true,
+      "lokale": [
+        "Wieniawskiego 40, 90-556 Łódź",
+        "Krzemieniecka 2, 94-030 Łódź"
+      ],
+      "businessUnits": [
+        {
+          "id": "668530af-5838-4546-993d-38290c863a8b",
+          "name": "Artyz Łódź Kosik Sp. z o.o.",
+          "nip": "",
+          "csvId": "12",
+          "lokal": "Łódź (Wieniawskiego + Krzemieniecka)",
+          "roomCount": 9.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 104,
+      "firstName": "Katarzyna",
+      "lastName": "Starosta",
+      "email": "katarzyna.starosta@artyz.pl",
+      "city": "Poznań",
+      "active": true,
+      "lokale": [
+        "Langiewicza 23, 61-502 Poznań"
+      ],
+      "businessUnits": [
+        {
+          "id": "1de75420-428a-4f8d-be54-edd5d26c1e70",
+          "name": "Artyz Poznań Starosta Sp. z o.o.",
+          "nip": "",
+          "csvId": "11",
+          "lokal": "Langiewicza 23, 61-502 Poznań",
+          "roomCount": 1.75
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 105,
+      "firstName": "Małgorzata",
+      "lastName": "Starosta",
+      "email": "małgorzata.starosta@artyz.pl",
+      "city": "Poznań",
+      "active": true,
+      "lokale": [
+        "Langiewicza 23, 61-502 Poznań"
+      ],
+      "businessUnits": [
+        {
+          "id": "cc076efa-9363-4291-b17f-a89ba3809e16",
+          "name": "Artyz Poznań Starosta Sp. z o.o.",
+          "nip": "",
+          "csvId": "30",
+          "lokal": "Langiewicza 23, 61-502 Poznań",
+          "roomCount": 1.75
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 106,
+      "firstName": "Aleksandra",
+      "lastName": "Wrotyńska",
+      "email": "aleksandra.wrotynska@artyz.pl",
+      "city": "Poznań",
+      "active": true,
+      "lokale": [
+        "Langiewicza 23, 61-502 Poznań"
+      ],
+      "businessUnits": [
+        {
+          "id": "1e898821-62cc-4628-aa12-970abbbaa8ec",
+          "name": "Artyz Poznań Wrotyńska Sp. z o.o.",
+          "nip": "",
+          "csvId": "20",
+          "lokal": "Langiewicza 23, 61-502 Poznań",
+          "roomCount": 3.5
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 107,
+      "firstName": "Marta",
+      "lastName": "Kijek",
+      "email": "marta.kijek@artyz.pl",
+      "city": "Poznań",
+      "active": true,
+      "lokale": [
+        "Piękna 51, 60-589 Poznań"
+      ],
+      "businessUnits": [
+        {
+          "id": "8d39c217-422f-4ce4-8f93-45c588490f02",
+          "name": "Artyz Poznań Kijek Sp. z o.o.",
+          "nip": "",
+          "csvId": "18",
+          "lokal": "Piękna 51, 60-589 Poznań",
+          "roomCount": 3.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 108,
+      "firstName": "Marta",
+      "lastName": "Gargała",
+      "email": "marta.gargala@artyz.pl",
+      "city": "Poznań",
+      "active": true,
+      "lokale": [
+        "Serbska 11, 61-696 Poznań"
+      ],
+      "businessUnits": [
+        {
+          "id": "2935c318-196b-4d5e-870e-f2589fd4e42e",
+          "name": "Artyz Poznań Gargała Sp. z o.o.",
+          "nip": "",
+          "csvId": "6",
+          "lokal": "Serbska 11, 61-696 Poznań",
+          "roomCount": 7.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 109,
+      "firstName": "Sara",
+      "lastName": "Kwiecień",
+      "email": "sara.kwiecien@artyz.pl",
+      "city": "Szczecin",
+      "active": true,
+      "lokale": [
+        "Felczaka 20, 71-417 Szczecin"
+      ],
+      "businessUnits": [
+        {
+          "id": "e00393fa-687d-47e2-a4e6-27a9797a7094",
+          "name": "Artyz Szczecin Kwiecień 1 Sp. z o.o.",
+          "nip": "",
+          "csvId": "15",
+          "lokal": "Felczaka 20, 71-417 Szczecin",
+          "roomCount": 1.5
+        },
+        {
+          "id": "e3504ec0-09cc-48dc-9a71-cac1ed761703",
+          "name": "Artyz Szczecin Kwiecień 2 Sp. z o.o.",
+          "nip": "",
+          "csvId": "29",
+          "lokal": "Felczaka 20, 71-417 Szczecin",
+          "roomCount": 1.5
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 110,
+      "firstName": "Krzysztof",
+      "lastName": "Opiela",
+      "email": "kropla@szczecin.home.pl",
+      "city": "Szczecin",
+      "active": true,
+      "lokale": [
+        "Miodowa 191, 71-497 Szczecin"
+      ],
+      "businessUnits": [
+        {
+          "id": "59575f2c-78c1-4358-8265-10b5d29f505c",
+          "name": "Artyz Szczecin Opiela 1 Sp. z o.o.",
+          "nip": "",
+          "csvId": "8",
+          "lokal": "Miodowa 191, 71-497 Szczecin",
+          "roomCount": 2.5
+        },
+        {
+          "id": "ce9c02bb-bf92-475a-bfde-26608bcf0863",
+          "name": "Artyz Szczecin Opiela 2 Sp. z o.o.",
+          "nip": "",
+          "csvId": "9",
+          "lokal": "Miodowa 191, 71-497 Szczecin",
+          "roomCount": 2.5
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 111,
+      "firstName": "Agata",
+      "lastName": "Porczak",
+      "email": "agata.porczak@artyz.pl",
+      "city": "Szczecin",
+      "active": true,
+      "lokale": [
+        "Mieszka I 62, 71-011 Szczecin"
+      ],
+      "businessUnits": [
+        {
+          "id": "0aa667d7-cf44-4203-ab48-bded2be3d052",
+          "name": "Artyz Szczecin Porczak Sp. z o.o.",
+          "nip": "",
+          "csvId": "24",
+          "lokal": "Mieszka I 62, 71-011 Szczecin",
+          "roomCount": 4.25
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 112,
+      "firstName": "Weronika",
+      "lastName": "Bury",
+      "email": "weronika.bury@artyz.pl",
+      "city": "Szczecin",
+      "active": true,
+      "lokale": [
+        "Mieszka I 62, 71-011 Szczecin"
+      ],
+      "businessUnits": [
+        {
+          "id": "22c7519c-8a33-4442-a46f-d48894bc1a42",
+          "name": "Artyz Szczecin Bury Sp. z o.o.",
+          "nip": "",
+          "csvId": "14",
+          "lokal": "Mieszka I 62, 71-011 Szczecin",
+          "roomCount": 3.25
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 113,
+      "firstName": "Aleksandra",
+      "lastName": "Łozińska",
+      "email": "aleksandra.lozinska@artyz.pl",
+      "city": "Szczecin",
+      "active": true,
+      "lokale": [
+        "Mieszka I 62, 71-011 Szczecin"
+      ],
+      "businessUnits": [
+        {
+          "id": "f8e32c9a-f623-478a-9aa5-4acfd269def4",
+          "name": "Artyz Szczecin Łozińska Sp. z o.o.",
+          "nip": "",
+          "csvId": "1",
+          "lokal": "Mieszka I 62, 71-011 Szczecin",
+          "roomCount": 3.25
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 114,
+      "firstName": "Piotr",
+      "lastName": "Sikora",
+      "email": "piotr.sikora@artyz.pl",
+      "city": "Szczecin",
+      "active": true,
+      "lokale": [
+        "Mieszka I 62, 71-011 Szczecin"
+      ],
+      "businessUnits": [
+        {
+          "id": "2381bbc2-4f92-48c0-8f4d-547104ce7d61",
+          "name": "Artyz Szczecin Sikora Sp. z o.o.",
+          "nip": "",
+          "csvId": "5",
+          "lokal": "Mieszka I 62, 71-011 Szczecin",
+          "roomCount": 3.25
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 115,
+      "firstName": "Alicja",
+      "lastName": "Podgórska - Baran",
+      "email": "alicja.podgorska.baran@artyz.pl",
+      "city": "Szczecin",
+      "active": true,
+      "lokale": [
+        "Wierzyńskiego 7a , 70-786 Szczecin"
+      ],
+      "businessUnits": [
+        {
+          "id": "047a7d3c-82d7-44d6-832f-df05cdf553ca",
+          "name": "Artyz Szczecin Podgórska - Baran Sp. z o.o.",
+          "nip": "",
+          "csvId": "16",
+          "lokal": "Wierzyńskiego 7a , 70-786 Szczecin",
+          "roomCount": 3.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 116,
+      "firstName": "Mateusz",
+      "lastName": "Głogowski",
+      "email": "mateusz.glogowski@artyz.pl",
+      "city": "Warszawa",
+      "active": true,
+      "lokale": [
+        "Tarnowiecka 13, 04-133 Warszawa"
+      ],
+      "businessUnits": [
+        {
+          "id": "371ff12a-e4e8-486d-8932-19078ec3bed8",
+          "name": "Artyz Warszawa Głogowski Sp. z o.o.",
+          "nip": "",
+          "csvId": "2",
+          "lokal": "Tarnowiecka 13, 04-133 Warszawa",
+          "roomCount": 7.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 117,
+      "firstName": "Julia",
+      "lastName": "Anuszewska",
+      "email": "julia.anuszewska@artyz.pl",
+      "city": "Warszawa",
+      "active": true,
+      "lokale": [
+        "Bacha 2, 02-743 Warszawa"
+      ],
+      "businessUnits": [
+        {
+          "id": "40a0b6f5-6719-4080-bb18-d170333ed0a7",
+          "name": "Artyz Warszawa Anuszewska Sp. z o.o.",
+          "nip": "",
+          "csvId": "27",
+          "lokal": "Bacha 2, 02-743 Warszawa",
+          "roomCount": 14.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 118,
+      "firstName": "Anna",
+      "lastName": "Pankowska vel Jankowska",
+      "email": "anna.pankowska@artyz.pl",
+      "city": "Legionowo",
+      "active": true,
+      "lokale": [
+        "Kościuszki 114, 05-120 Legionowo"
+      ],
+      "businessUnits": [
+        {
+          "id": "e770e5cb-e65e-43df-b8c3-63ac6cf2e1f0",
+          "name": "Artyz Legionowo Pankowska vel Jankowska Sp. z o.o.",
+          "nip": "",
+          "csvId": "26",
+          "lokal": "Kościuszki 114, 05-120 Legionowo",
+          "roomCount": 4.0
+        }
+      ],
+      "billingMode": "separate"
+    },
+    {
+      "id": 119,
+      "firstName": "Zuzanna",
+      "lastName": "Kosek-Giłka",
+      "email": "zuzanna.kosek.gilka@artyz.pl",
+      "city": "Kraków",
+      "active": true,
+      "lokale": [
+        "Pachońskiego 9, 31-223 Kraków"
+      ],
+      "businessUnits": [
+        {
+          "id": "f64a75bf-bbc8-4413-a365-2708f0080a82",
+          "name": "Artyz Kraków Kosek-Giłka Sp. z o.o.",
+          "nip": "",
+          "csvId": "28",
+          "lokal": "Pachońskiego 9, 31-223 Kraków",
+          "roomCount": 7.0
+        }
+      ],
+      "billingMode": "separate"
+    }
+  ],
+  "kontrahenci": {},
+  "statistics": {
+    "total_invoices": 0,
+    "last_lp": 0,
+    "total_contractors": 0
+  }
+}

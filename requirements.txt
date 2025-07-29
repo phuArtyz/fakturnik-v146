@@ -1,0 +1,39 @@
+# Fakturnik 2.0 - Clean Dependencies
+# Core framework
+Flask==3.1.1
+Werkzeug==3.1.1
+
+# Google Cloud integrations  
+google-cloud-documentai==2.23.0
+google-api-python-client==2.175.0
+google-auth==2.29.0
+google-auth-oauthlib==1.2.0
+gspread==5.12.4
+oauth2client==4.1.3
+
+# PDF and image processing
+PyPDF2==3.0.1
+Pillow==10.3.0
+python-magic==0.4.27
+
+# OpenAI integration
+openai==1.93.0
+
+# Email service
+sendgrid==6.11.0
+
+# HTTP requests
+requests==2.32.3
+
+# Date/time handling
+python-dateutil==2.9.0
+
+# Environment variables
+python-dotenv==1.0.1
+
+# Production server
+gunicorn==22.0.0
+
+# Development tools (optional)
+pytest==8.2.2
+black==24.4.2

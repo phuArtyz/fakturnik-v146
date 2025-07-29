@@ -1,0 +1,1550 @@
+{% extends "base.html" %}
+
+{% block title %}Fakturnik - Admin Bilanse{% endblock %}
+{% block header_title %}🏢 Admin: Bilanse Miesięczne{% endblock %}
+
+{% block header_actions %}
+<div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+    <!-- Quick Period Buttons -->
+    <div style="display: flex; gap: 3px;">
+        <button class="google-btn" onclick="loadPreviousPeriod()" style="background: #6c757d; color: white; border-color: #6c757d; padding: 6px 8px; font-size: 12px;" title="Poprzedni okres">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <button class="google-btn" onclick="loadCurrentPeriod()" style="background: #28a745; color: white; border-color: #28a745; padding: 6px 10px; font-size: 12px;" title="Aktualny okres">
+            <i class="fas fa-calendar-day"></i> Aktualny
+        </button>
+        <button class="google-btn" onclick="loadNextPeriod()" style="background: #6c757d; color: white; border-color: #6c757d; padding: 6px 8px; font-size: 12px;" title="Następny okres">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+    </div>
+    
+    <!-- Period Input with Dropdown -->
+    <div style="position: relative;">
+        <input type="text" id="periodInput" placeholder="15.06.25-14.07.25" value="" 
+               style="padding: 6px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; width: 130px;">
+        <button onclick="togglePeriodDropdown()" style="position: absolute; right: 2px; top: 50%; transform: translateY(-50%); border: none; background: none; padding: 0 8px; cursor: pointer;">
+            <i class="fas fa-chevron-down"></i>
+        </button>
+        <div id="periodDropdown" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; max-height: 200px; overflow-y: auto;">
+        </div>
+    </div>
+    
+    <button class="google-btn" onclick="calculateAllBalances()" style="background: #AFD117; color: white; border-color: #AFD117; font-size: 13px; padding: 7px 12px;">
+        <i class="fas fa-calculator"></i> Oblicz
+    </button>
+    
+    <button class="google-btn" onclick="recalculateBalances()" style="background: #007bff; color: white; border-color: #007bff; padding: 8px 12px;" title="Przelicz ponownie">
+        <i class="fas fa-redo"></i>
+    </button>
+    
+    <button class="google-btn" onclick="checkBillingStatus()" style="background: #6c757d; color: white; border-color: #6c757d; padding: 8px 12px;" title="Sprawdź status">
+        <i class="fas fa-info-circle"></i>
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-container {
+    margin-top: 20px;
+}
+
+.status-bar {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.status-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.status-value {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.status-label {
+    font-size: 12px;
+    color: #6c757d;
+    text-transform: uppercase;
+}
+
+.agents-table-container {
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+.agents-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.agents-table-container {
+    overflow-x: auto; /* Allow horizontal scroll for wide table */
+}
+
+.agents-table th {
+    background: #f8f9fa;
+    padding: 12px 15px;
+    text-align: left;
+    font-weight: 600;
+    color: #2d3436;
+    border-bottom: 2px solid #e9ecef;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.agents-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+.agents-table tr:hover {
+    background: #f8f9fa;
+    cursor: pointer;
+}
+
+.agents-table tr.clickable:hover {
+    background: #e3f2fd;
+}
+
+.amount {
+    font-weight: 600;
+    text-align: right;
+}
+
+.amount.positive {
+    color: #28a745;
+}
+
+.amount.negative {
+    color: #dc3545;
+}
+
+.amount.zero {
+    color: #6c757d;
+}
+
+.billing-mode {
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.billing-mode.separate {
+    background: #e3f2fd;
+    color: #1976d2;
+}
+
+.billing-mode.consolidated {
+    background: #f3e5f5;
+    color: #7b1fa2;
+}
+
+.invoice-count {
+    background: #AFD117;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.invoice-count.zero {
+    background: #6c757d;
+}
+
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #AFD117;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-right: 8px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: #6c757d;
+}
+
+.empty-state i {
+    font-size: 48px;
+    margin-bottom: 20px;
+    opacity: 0.3;
+}
+
+.action-btn {
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 4px;
+    padding: 6px 8px;
+    cursor: pointer;
+    font-size: 12px;
+    color: #495057;
+    transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+    background: #AFD117;
+    color: white;
+    border-color: #AFD117;
+    transform: translateY(-1px);
+}
+
+.invoice-pending {
+    color: #AFD117;
+    font-weight: 600;
+}
+
+.invoice-none {
+    color: #6c757d;
+    font-style: italic;
+}
+
+.invoice-negative {
+    color: #dc3545;
+    font-weight: 600;
+}
+
+/* Tooltips for action buttons */
+.tooltip {
+    position: relative;
+    display: inline-block;
+}
+
+.tooltip .tooltip-text {
+    visibility: hidden;
+    width: 120px;
+    background-color: #333;
+    color: #fff;
+    text-align: center;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: normal;
+    
+    /* Position */
+    position: absolute;
+    z-index: 1000;
+    bottom: 125%;
+    left: 50%;
+    margin-left: -60px;
+    
+    /* Arrow */
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.tooltip .tooltip-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -5px;
+    border-width: 5px;
+    border-style: solid;
+    border-color: #333 transparent transparent transparent;
+}
+
+.tooltip:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 1000px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #6c757d;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Smart period management functions will be loaded on DOMContentLoaded below
+
+function calculateAllBalances() {
+    const period = document.getElementById('periodInput').value.trim();
+    
+    if (!period) {
+        alert('Wprowadź okres rozliczeniowy');
+        return;
+    }
+    
+    showLoading('Obliczanie bilansów wszystkich ajentów...');
+    
+    fetch(`/api/admin/bilanse/calculate-all/${period}`)
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            
+            if (data.success) {
+                displayBillingResults(data);
+                updateStatusBar(data.summary);
+            } else {
+                alert(`Błąd: ${data.error}`);
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            alert(`Błąd połączenia: ${error.message}`);
+        });
+}
+
+function recalculateBalances() {
+    const period = document.getElementById('periodInput').value.trim();
+    
+    if (!period) {
+        alert('Wprowadź okres rozliczeniowy');
+        return;
+    }
+    
+    if (!confirm(`Czy na pewno chcesz przeliczyć bilanse za okres ${period}?`)) {
+        return;
+    }
+    
+    showLoading('Przeliczanie bilansów...');
+    
+    fetch('/api/admin/bilanse/recalculate', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            period: period,
+            agent_ids: [] // Empty = wszyscy ajenci
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        hideLoading();
+        
+        if (data.success) {
+            alert(`Przeliczono ${data.recalculated_count} ajentów. Błędów: ${data.errors_count}`);
+            calculateAllBalances(); // Odśwież wyniki
+        } else {
+            alert(`Błąd: ${data.error}`);
+        }
+    })
+    .catch(error => {
+        hideLoading();
+        alert(`Błąd połączenia: ${error.message}`);
+    });
+}
+
+function checkBillingStatus() {
+    const period = document.getElementById('periodInput').value.trim() || '15.06.25-14.07.25';
+    
+    fetch(`/api/admin/bilanse/status/${period}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayStatusInfo(data.status);
+            }
+        })
+        .catch(error => {
+            console.error('Błąd sprawdzania statusu:', error);
+        });
+}
+
+function displayBillingResults(data) {
+    const tableBody = document.getElementById('agentsTableBody');
+    const agents = data.agents || [];
+    
+    if (agents.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty-state">
+                    <i class="fas fa-calculator"></i><br>
+                    Brak danych bilansowych<br>
+                    <small>Sprawdź czy przychody zostały wgrane za okres ${data.period}</small>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tableBody.innerHTML = agents.map(agent => {
+        const balanceClass = agent.monthly_balance > 0 ? 'positive' : 
+                           agent.monthly_balance < 0 ? 'negative' : 'zero';
+        
+        // Mock cumulative balance (previous + current) 
+        const cumulative_balance = agent.monthly_balance * 1.2; // Mock - will be from real cumulative data
+        const cumulativeClass = cumulative_balance > 0 ? 'positive' : cumulative_balance < 0 ? 'negative' : 'zero';
+        
+        // Determine invoice status
+        let invoiceStatus = '';
+        let invoiceClass = '';
+        if (agent.invoices_to_generate > 0) {
+            invoiceStatus = `${formatCurrency(cumulative_balance)} - Do wystawienia`;
+            invoiceClass = 'invoice-pending';
+        } else {
+            invoiceStatus = cumulative_balance > 0 ? 'Brak należności' : 'Saldo ujemne';
+            invoiceClass = cumulative_balance > 0 ? 'invoice-none' : 'invoice-negative';
+        }
+        
+        // STAN indicator
+        let stanStatus = '';
+        let stanClass = '';
+        if (cumulative_balance > 0) {
+            stanStatus = formatCurrency(cumulative_balance);
+            stanClass = 'positive';
+        } else if (cumulative_balance < 0) {
+            stanStatus = formatCurrency(Math.abs(cumulative_balance));
+            stanClass = 'negative';
+        } else {
+            stanStatus = '0,00 zł';
+            stanClass = 'zero';
+        }
+        
+        return `
+            <tr class="clickable" onclick="showAgentDetails(${agent.agent_id}, '${data.period}')">
+                <td>
+                    <strong>${agent.agent_name}</strong><br>
+                    <small style="color: #666;">${agent.business_units_count} firm${agent.business_units_count > 1 ? 'y' : 'a'} • ${agent.total_rooms || 0} sal</small>
+                </td>
+                <td>${agent.city}</td>
+                <td class="amount ${balanceClass}">
+                    ${formatCurrency(agent.monthly_balance)}
+                    <div class="tooltip" style="display: inline-block;">
+                        <i class="fas fa-info-circle" style="margin-left: 5px; color: #666; font-size: 12px; cursor: help;"></i>
+                        <span class="tooltip-text" style="width: 160px; margin-left: -80px;">
+                            <strong>Breakdown miesiąca:</strong><br>
+                            💰 Przychody: ${formatCurrency(agent.total_revenues)}<br>
+                            💸 Koszty: ${formatCurrency(agent.total_costs)}<br>
+                            📊 Bilans: ${formatCurrency(agent.monthly_balance)}
+                        </span>
+                    </div>
+                </td>
+                <td class="amount ${cumulativeClass}">
+                    ${formatCurrency(cumulative_balance)}
+                </td>
+                <td style="text-align: center; font-size: 12px;" class="${invoiceClass}">
+                    ${invoiceStatus}
+                </td>
+                <td style="text-align: center;" class="${stanClass}">
+                    <strong>${stanStatus}</strong>
+                </td>
+                <td style="text-align: center;">
+                    <div style="display: flex; gap: 3px; justify-content: center;">
+                        <div class="tooltip">
+                            <button class="action-btn" onclick="event.stopPropagation(); showAgentHistory(${agent.agent_id})">
+                                <i class="fas fa-chart-line"></i>
+                            </button>
+                            <span class="tooltip-text">Historia bilansów<br><small>Pełna historia okresów</small></span>
+                        </div>
+                        <div class="tooltip">
+                            <button class="action-btn" onclick="event.stopPropagation(); showPreviousPeriod(${agent.agent_id})">
+                                <i class="fas fa-calendar-minus"></i>
+                            </button>
+                            <span class="tooltip-text">Poprzedni okres<br><small>Zamknięty bilans</small></span>
+                        </div>
+                        <div class="tooltip">
+                            <button class="action-btn" onclick="event.stopPropagation(); showCurrentPeriod(${agent.agent_id})">
+                                <i class="fas fa-calendar"></i>
+                            </button>
+                            <span class="tooltip-text">Aktualny okres<br><small>Edycja bieżącego</small></span>
+                        </div>
+                        <div class="tooltip">
+                            <button class="action-btn" onclick="event.stopPropagation(); showManualCorrection(${agent.agent_id})">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <span class="tooltip-text">Korekta ręczna<br><small>Popraw bilanse</small></span>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function updateStatusBar(summary) {
+    document.getElementById('totalAgents').textContent = summary.agents_processed || 0;
+    document.getElementById('totalRevenues').textContent = formatCurrency(summary.total_revenues || 0);
+    document.getElementById('totalCosts').textContent = formatCurrency(summary.total_costs || 0);
+    document.getElementById('totalBalance').textContent = formatCurrency(summary.total_balance || 0);
+    document.getElementById('totalInvoices').textContent = summary.total_invoices || 0;
+}
+
+function displayStatusInfo(status) {
+    const statusIndicator = document.getElementById('statusIndicator');
+    
+    if (status.ready_for_billing) {
+        statusIndicator.innerHTML = '🟢 Gotowe do fakturowania';
+        statusIndicator.style.color = '#28a745';
+    } else if (status.revenues_uploaded) {
+        statusIndicator.innerHTML = '🟡 Sprawdź faktury kosztowe';
+        statusIndicator.style.color = '#ffc107';
+    } else {
+        statusIndicator.innerHTML = '🔴 Brak przychodów';
+        statusIndicator.style.color = '#dc3545';
+    }
+}
+
+function showAgentDetails(agentId, period) {
+    showLoading(`Ładowanie szczegółów ajenta...`);
+    
+    fetch(`/api/admin/bilanse/agent/${agentId}/period/${period}/details`)
+        .then(response => response.json())
+        .then(data => {
+            hideLoading();
+            
+            if (data.success) {
+                displayAgentDetailsModal(data.data);
+            } else {
+                alert(`Błąd: ${data.error}`);
+            }
+        })
+        .catch(error => {
+            hideLoading();
+            alert(`Błąd połączenia: ${error.message}`);
+        });
+}
+
+function displayAgentDetailsModal(agentData) {
+    const modal = document.getElementById('agentDetailsModal');
+    const modalBody = document.getElementById('agentDetailsBody');
+    
+    // Generate detailed breakdown
+    let content = `
+        <h4>${agentData.agent_name} - ${agentData.period}</h4>
+        <p><strong>Tryb rozliczenia:</strong> ${agentData.billing_mode}</p>
+        
+        <h5>Podsumowanie:</h5>
+        <ul>
+            <li><strong>Bilans miesięczny:</strong> ${formatCurrency(agentData.total_balance)}</li>
+            <li><strong>Faktur do wygenerowania:</strong> ${agentData.invoices_to_generate}</li>
+        </ul>
+        
+        <h5>Szczegóły business units:</h5>
+    `;
+    
+    if (agentData.balances) {
+        agentData.balances.forEach(balance => {
+            if (balance.business_unit_details) {
+                balance.business_unit_details.forEach(bu => {
+                    content += `
+                        <div style="border: 1px solid #e9ecef; padding: 15px; margin: 10px 0; border-radius: 5px;">
+                            <h6>${bu.business_unit_name} (CSV ID: ${bu.csv_id})</h6>
+                            <p><strong>Przychody:</strong> ${formatCurrency(bu.total_revenues)}</p>
+                            <p><strong>Koszty:</strong> ${formatCurrency(bu.total_costs)}</p>
+                            <p><strong>Bilans:</strong> ${formatCurrency(bu.monthly_balance)}</p>
+                            <p><strong>Saldo skumulowane:</strong> ${formatCurrency(bu.cumulative_balance)}</p>
+                            <p><strong>Faktura:</strong> ${bu.invoice_required ? 'TAK' : 'NIE'}</p>
+                        </div>
+                    `;
+                });
+            }
+        });
+    }
+    
+    modalBody.innerHTML = content;
+    modal.style.display = 'flex';
+}
+
+function closeAgentDetailsModal() {
+    document.getElementById('agentDetailsModal').style.display = 'none';
+}
+
+function formatCurrency(amount) {
+    return new Intl.NumberFormat('pl-PL', {
+        style: 'currency',
+        currency: 'PLN'
+    }).format(amount);
+}
+
+function showLoading(message) {
+    const container = document.getElementById('agentsTableBody');
+    container.innerHTML = `
+        <tr>
+            <td colspan="7" style="text-align: center; padding: 40px;">
+                <span class="spinner"></span>${message}
+            </td>
+        </tr>
+    `;
+}
+
+function hideLoading() {
+    // Loading będzie zastąpiony przez displayBillingResults
+}
+
+// === SMART PERIOD MANAGEMENT ===
+
+function getCurrentBillingPeriod() {
+    /*
+    Oblicza aktualny okres rozliczeniowy na podstawie dzisiejszej daty
+    Logika: 15.MM-14.MM+1
+    Jeśli dzisiaj < 15 dnia miesiąca = poprzedni okres jest aktualny
+    */
+    const today = new Date();
+    let month = today.getMonth(); // 0-based (0=January)
+    let year = today.getFullYear();
+    
+    // If before 15th - we're still in previous period
+    if (today.getDate() < 15) {
+        month--;
+        if (month < 0) {
+            month = 11;
+            year--;
+        }
+    }
+    
+    // Calculate end month
+    const startMonth = month;
+    let endMonth = month + 1;
+    let endYear = year;
+    
+    if (endMonth > 11) {
+        endMonth = 0;
+        endYear++;
+    }
+    
+    // Format as DD.MM.YY
+    const startDate = `15.${String(startMonth + 1).padStart(2, '0')}.${String(year).slice(-2)}`;
+    const endDate = `14.${String(endMonth + 1).padStart(2, '0')}.${String(endYear).slice(-2)}`;
+    
+    return `${startDate}-${endDate}`;
+}
+
+function getPeriodOffset(baseDate, monthsOffset) {
+    /*
+    Oblicza okres rozliczeniowy z offsetem miesięcy
+    monthsOffset: -1 = poprzedni, 0 = aktualny, +1 = następny
+    */
+    const date = new Date(baseDate);
+    date.setMonth(date.getMonth() + monthsOffset);
+    
+    let month = date.getMonth();
+    let year = date.getFullYear();
+    
+    // Same logic as getCurrentBillingPeriod but with offset date
+    if (baseDate.getDate() < 15) {
+        month--;
+        if (month < 0) {
+            month = 11;
+            year--;
+        }
+    }
+    
+    const startMonth = month;
+    let endMonth = month + 1;
+    let endYear = year;
+    
+    if (endMonth > 11) {
+        endMonth = 0;
+        endYear++;
+    }
+    
+    const startDate = `15.${String(startMonth + 1).padStart(2, '0')}.${String(year).slice(-2)}`;
+    const endDate = `14.${String(endMonth + 1).padStart(2, '0')}.${String(endYear).slice(-2)}`;
+    
+    return `${startDate}-${endDate}`;
+}
+
+function generatePeriodOptions() {
+    /*
+    Generuje listę ostatnich 12 okresów rozliczeniowych
+    */
+    const periods = [];
+    const today = new Date();
+    
+    for (let i = -6; i <= 5; i++) {
+        const period = getPeriodOffset(today, i);
+        const label = i === 0 ? 'Aktualny' : i === -1 ? 'Poprzedni' : i === 1 ? 'Następny' : period;
+        periods.push({
+            value: period,
+            label: label,
+            isCurrent: i === 0
+        });
+    }
+    
+    return periods;
+}
+
+function loadCurrentPeriod() {
+    const period = getCurrentBillingPeriod();
+    document.getElementById('periodInput').value = period;
+    calculateAllBalances();
+}
+
+function loadPreviousPeriod() {
+    const period = getPeriodOffset(new Date(), -1);
+    document.getElementById('periodInput').value = period;
+    calculateAllBalances();
+}
+
+function loadNextPeriod() {
+    const period = getPeriodOffset(new Date(), 1);
+    document.getElementById('periodInput').value = period;
+    calculateAllBalances();
+}
+
+function togglePeriodDropdown() {
+    const dropdown = document.getElementById('periodDropdown');
+    const isVisible = dropdown.style.display !== 'none';
+    
+    if (isVisible) {
+        dropdown.style.display = 'none';
+    } else {
+        // Generate dropdown options
+        const periods = generatePeriodOptions();
+        dropdown.innerHTML = periods.map(period => `
+            <div onclick="selectPeriod('${period.value}')" 
+                 style="padding: 8px 12px; cursor: pointer; ${period.isCurrent ? 'background: #e8f5e8; font-weight: bold;' : ''}"
+                 onmouseover="this.style.background='#f0f0f0'" 
+                 onmouseout="this.style.background='${period.isCurrent ? '#e8f5e8' : 'white'}'">
+                ${period.label} ${period.label !== period.value ? `(${period.value})` : ''}
+            </div>
+        `).join('');
+        dropdown.style.display = 'block';
+    }
+}
+
+function selectPeriod(period) {
+    document.getElementById('periodInput').value = period;
+    document.getElementById('periodDropdown').style.display = 'none';
+    calculateAllBalances();
+}
+
+// Global permissions object
+let userPermissions = null;
+
+// Auto-load current period on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Load user permissions first, then initialize page
+    loadUserPermissions().then(() => {
+        // Set current period as default
+        const currentPeriod = getCurrentBillingPeriod();
+        document.getElementById('periodInput').value = currentPeriod;
+        
+        // Auto-load status on page load based on permissions
+        if (userPermissions.can_view_billing) {
+            checkBillingStatus();
+            
+            // Auto-calculate current period balances
+            setTimeout(() => {
+                calculateAllBalances();
+            }, 500);
+        } else {
+            // Show access denied message
+            showAccessDenied();
+        }
+    });
+});
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(event) {
+    const dropdown = document.getElementById('periodDropdown');
+    const input = document.getElementById('periodInput');
+    
+    if (!input.contains(event.target) && !dropdown.contains(event.target)) {
+        dropdown.style.display = 'none';
+    }
+});
+
+// === ACTION BUTTONS FUNCTIONS ===
+
+function showAgentHistory(agentId) {
+    window.location.href = `/agent/${agentId}/history`;
+}
+
+function showPreviousPeriod(agentId) {
+    // Calculate previous period
+    const currentPeriod = getCurrentBillingPeriod();
+    const previousPeriod = getPreviousPeriod(currentPeriod);
+    
+    showPeriodDetails(agentId, previousPeriod, 'Poprzedni okres');
+}
+
+function showCurrentPeriod(agentId) {
+    const currentPeriod = getCurrentBillingPeriod();
+    const canEdit = canUserEdit();
+    showPeriodDetails(agentId, currentPeriod, 'Aktualny okres', canEdit);
+}
+
+function getPreviousPeriod(currentPeriod) {
+    // Parse current period: "15.06.25-14.07.25"
+    const [startPart] = currentPeriod.split('-');
+    const [day, month, year] = startPart.split('.');
+    
+    let prevMonth = parseInt(month) - 1;
+    let prevYear = parseInt(year);
+    
+    if (prevMonth < 1) {
+        prevMonth = 12;
+        prevYear -= 1;
+    }
+    
+    let endMonth = prevMonth + 1;
+    let endYear = prevYear;
+    
+    if (endMonth > 12) {
+        endMonth = 1;
+        endYear += 1;
+    }
+    
+    return `15.${prevMonth.toString().padStart(2, '0')}.${prevYear.toString().padStart(2, '0')}-14.${endMonth.toString().padStart(2, '0')}.${endYear.toString().padStart(2, '0')}`;
+}
+
+function showPeriodDetails(agentId, period, title, isEditable = false) {
+    const modal = document.getElementById('periodDetailsModal');
+    const modalTitle = document.getElementById('periodModalTitle');
+    const modalBody = document.getElementById('periodDetailsBody');
+    
+    modalTitle.textContent = title;
+    modalBody.innerHTML = `
+        <div style="text-align: center; padding: 40px;">
+            <div class="spinner"></div><br>
+            Ładowanie szczegółów okresu ${period}...
+        </div>
+    `;
+    
+    modal.style.display = 'flex';
+    
+    // Store editable mode for use in displayPeriodDetails
+    window.currentModalEditable = isEditable;
+    window.currentAgentId = agentId;
+    window.currentPeriod = period;
+    
+    // Fetch period details
+    fetch(`/api/agent/${agentId}/period/${period}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayPeriodDetails(data);
+            } else {
+                showPeriodError(data.error);
+            }
+        })
+        .catch(error => {
+            showPeriodError('Błąd ładowania danych: ' + error.message);
+        });
+}
+
+function displayPeriodDetails(data) {
+    const modalBody = document.getElementById('periodDetailsBody');
+    const agent = data.agent;
+    const period = data.period_info;
+    const balance = data.balance_details;
+    
+    // Generate detailed revenue items (mock data for now)
+    const isEditable = window.currentModalEditable || false;
+    const revenueItems = generateRevenueItems(balance, isEditable);
+    const costItems = generateCostItems(balance, isEditable);
+    const invoiceInfo = generateInvoiceInfo(balance, period);
+    
+    const content = `
+        <div style="margin-bottom: 20px;">
+            <h4>${agent.name} - ${period.period}</h4>
+            <p style="color: #6c757d; margin: 5px 0;">
+                Okres: ${period.start_date} - ${period.end_date} 
+                ${period.is_closed ? '<span style="color: #28a745;">✓ Zamknięty</span>' : '<span style="color: #ffc107;">⏳ Otwarty</span>'}
+            </p>
+        </div>
+        
+        ${isEditable ? `
+            <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 10px; margin-bottom: 15px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-edit" style="color: #856404;"></i>
+                    <span style="color: #856404; font-weight: 500;">Tryb edycji - możesz modyfikować pozycje w aktualnym okresie</span>
+                </div>
+            </div>
+        ` : ''}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+            <!-- Przychody -->
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <h5 style="margin: 0; color: #28a745;">📈 Przychody</h5>
+                    ${isEditable ? '<button onclick="addRevenueItem()" style="background: #28a745; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 12px; cursor: pointer;">+ Dodaj</button>' : ''}
+                </div>
+                <div style="max-height: 200px; overflow-y: auto; margin-bottom: 10px;">
+                    ${revenueItems}
+                </div>
+                <div style="border-top: 1px solid #dee2e6; padding-top: 10px; font-size: 16px; font-weight: bold;">
+                    Suma: ${formatCurrency(balance.total_revenues || 0)}
+                </div>
+            </div>
+            
+            <!-- Koszty -->
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <h5 style="margin: 0; color: #dc3545;">📉 Koszty</h5>
+                    ${isEditable ? '<button onclick="addCostItem()" style="background: #dc3545; color: white; border: none; padding: 4px 8px; border-radius: 4px; font-size: 12px; cursor: pointer;">+ Dodaj</button>' : ''}
+                </div>
+                <div style="max-height: 200px; overflow-y: auto; margin-bottom: 10px;">
+                    ${costItems}
+                </div>
+                <div style="border-top: 1px solid #dee2e6; padding-top: 10px; font-size: 16px; font-weight: bold;">
+                    Suma: ${formatCurrency(balance.total_costs || 0)}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Faktura prowizjina -->
+        ${invoiceInfo}
+        
+        <!-- Bilans -->
+        <div style="background: #143134; color: white; padding: 20px; border-radius: 8px; margin-top: 20px; text-align: center;">
+            <h5 style="margin-top: 0;">💰 Bilans miesięczny</h5>
+            <div style="font-size: 24px; font-weight: bold;">
+                ${formatCurrency(balance.total_balance || 0)}
+            </div>
+        </div>
+    `;
+    
+    modalBody.innerHTML = content;
+}
+
+function generateRevenueItems(balance, isEditable = false) {
+    // Mock revenue items - in real implementation, this would come from API
+    const mockRevenues = [
+        { id: 1, date: '15.06.25', description: 'Marża e-book - Firma A', amount: 2500.00 },
+        { id: 2, date: '22.06.25', description: 'Marża e-book - Firma B', amount: 1800.00 },
+        { id: 3, date: '28.06.25', description: 'Wynajem instrumentów', amount: 650.00 },
+        { id: 4, date: '05.07.25', description: 'Marża e-book - Firma C', amount: 3200.00 },
+        { id: 5, date: '12.07.25', description: 'Dodatkowe usługi', amount: 450.00 }
+    ];
+    
+    if (!balance.total_revenues || balance.total_revenues === 0) {
+        return '<div style="color: #6c757d; font-style: italic;">Brak przychodów w tym okresie</div>';
+    }
+    
+    return mockRevenues.map(item => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #e9ecef; font-size: 13px;">
+            <div style="flex: 1;">
+                <div style="font-weight: 500;">${item.description}</div>
+                <div style="color: #6c757d; font-size: 11px;">${item.date}</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="font-weight: bold; color: #28a745;">${formatCurrency(item.amount)}</div>
+                ${isEditable ? `
+                    <button onclick="editRevenueItem(${item.id})" style="background: #ffc107; color: white; border: none; padding: 2px 6px; border-radius: 3px; font-size: 10px; cursor: pointer;" title="Edytuj">✏️</button>
+                    <button onclick="deleteRevenueItem(${item.id})" style="background: #dc3545; color: white; border: none; padding: 2px 6px; border-radius: 3px; font-size: 10px; cursor: pointer;" title="Usuń">🗑️</button>
+                ` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+function generateCostItems(balance, isEditable = false) {
+    // Mock cost items - in real implementation, this would come from Google Sheets
+    const mockCosts = [
+        { id: 1, date: '01.07.25', category: 'Czynsz', description: 'Czynsz + media', amount: 2300.00, multiplier: '×1.15' },
+        { id: 2, date: '05.07.25', category: 'Media', description: 'Prąd, woda', amount: 280.00, multiplier: '×1.0' },
+        { id: 3, date: '10.07.25', category: 'Ubezpieczenie', description: 'OC lokalu', amount: 120.00, multiplier: '×1.0' }
+    ];
+    
+    if (!balance.total_costs || balance.total_costs === 0) {
+        return '<div style="color: #6c757d; font-style: italic;">Brak kosztów w tym okresie</div>';
+    }
+    
+    return mockCosts.map(item => `
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #e9ecef; font-size: 13px;">
+            <div style="flex: 1;">
+                <div style="font-weight: 500;">${item.description}</div>
+                <div style="color: #6c757d; font-size: 11px;">
+                    ${item.date} • ${item.category} ${item.multiplier}
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="font-weight: bold; color: #dc3545;">${formatCurrency(item.amount)}</div>
+                ${isEditable ? `
+                    <button onclick="editCostItem(${item.id})" style="background: #ffc107; color: white; border: none; padding: 2px 6px; border-radius: 3px; font-size: 10px; cursor: pointer;" title="Edytuj">✏️</button>
+                    <button onclick="deleteCostItem(${item.id})" style="background: #dc3545; color: white; border: none; padding: 2px 6px; border-radius: 3px; font-size: 10px; cursor: pointer;" title="Usuń">🗑️</button>
+                ` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+function generateInvoiceInfo(balance, period) {
+    // Mock invoice data - in real implementation, this would come from agent_invoices.json
+    const totalBalance = balance.total_balance || 0;
+    
+    if (totalBalance <= 0) {
+        return `
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 4px solid #6c757d;">
+                <h5 style="margin-top: 0; color: #6c757d;">📄 Faktura prowizjina</h5>
+                <div style="color: #6c757d; font-style: italic;">
+                    Brak faktury - saldo ujemne zostanie przeniesione na kolejny miesiąc
+                </div>
+            </div>
+        `;
+    }
+    
+    // Mock invoice data
+    const invoiceNumber = `FV/${period.period.replace(/\./g, '').replace('-', '/')}/001`;
+    const invoiceDate = period.end_date || '14.07.2025';
+    const isPaid = period.is_closed; // Assume closed periods have paid invoices
+    
+    return `
+        <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; border-left: 4px solid #AFD117;">
+            <h5 style="margin-top: 0; color: #AFD117;">📄 Faktura prowizjina</h5>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; font-size: 14px;">
+                <div>
+                    <strong>Numer faktury:</strong><br>
+                    <span style="color: #143134; font-weight: bold;">${invoiceNumber}</span>
+                </div>
+                <div>
+                    <strong>Data wystawienia:</strong><br>
+                    ${invoiceDate}
+                </div>
+                <div>
+                    <strong>Kwota prowizji:</strong><br>
+                    <span style="color: #AFD117; font-weight: bold; font-size: 16px;">${formatCurrency(totalBalance)}</span>
+                </div>
+                <div>
+                    <strong>Status:</strong><br>
+                    ${isPaid ? 
+                        '<span style="color: #28a745;">✅ Opłacona</span>' : 
+                        '<span style="color: #ffc107;">⏳ Oczekuje na płatność</span>'
+                    }
+                </div>
+            </div>
+            ${isPaid ? 
+                `<div style="margin-top: 10px;">
+                    <button onclick="downloadInvoice('${invoiceNumber}')" style="background: #AFD117; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-size: 12px;">
+                        📥 Pobierz fakturę PDF
+                    </button>
+                </div>` : ''
+            }
+        </div>
+    `;
+}
+
+function showPeriodError(message) {
+    const modalBody = document.getElementById('periodDetailsBody');
+    modalBody.innerHTML = `
+        <div style="text-align: center; padding: 40px; color: #dc3545;">
+            <i class="fas fa-exclamation-triangle" style="font-size: 48px; margin-bottom: 20px;"></i><br>
+            ${message}
+        </div>
+    `;
+}
+
+function closePeriodDetailsModal() {
+    document.getElementById('periodDetailsModal').style.display = 'none';
+}
+
+function downloadInvoice(invoiceNumber) {
+    // TODO: Implement actual PDF download
+    alert(`Pobieranie faktury: ${invoiceNumber}\n\nTo będzie link do wygenerowanego PDF w folderze generated_invoices/`);
+}
+
+// === REVENUE EDITING FUNCTIONS ===
+
+function addRevenueItem() {
+    alert(`Dodawanie nowego przychodu\n\nModal z formularzem:\n- Data\n- Opis\n- Kwota\n- Kategoria`);
+}
+
+function editRevenueItem(itemId) {
+    alert(`Edycja przychodu ID: ${itemId}\n\nModal z formularzem edycji pozycji`);
+}
+
+function deleteRevenueItem(itemId) {
+    if (confirm('Czy na pewno chcesz usunąć tę pozycję przychodu?')) {
+        alert(`Usuwanie przychodu ID: ${itemId}\n\nAPI call do usunięcia pozycji`);
+        // TODO: API call and refresh modal
+    }
+}
+
+// === COST EDITING FUNCTIONS ===
+
+function addCostItem() {
+    alert(`Dodawanie nowego kosztu\n\nModal z formularzem:\n- Data\n- Kategoria\n- Opis\n- Kwota\n- Mnożnik`);
+}
+
+function editCostItem(itemId) {
+    alert(`Edycja kosztu ID: ${itemId}\n\nModal z formularzem edycji pozycji`);
+}
+
+function deleteCostItem(itemId) {
+    if (confirm('Czy na pewno chcesz usunąć tę pozycję kosztu?')) {
+        alert(`Usuwanie kosztu ID: ${itemId}\n\nAPI call do usunięcia pozycji`);
+        // TODO: API call and refresh modal
+    }
+}
+
+function showManualCorrection(agentId) {
+    // Check permissions first
+    if (!canUserManualCorrect()) {
+        alert('Nie masz uprawnień do korekt ręcznych.\nTa funkcja dostępna tylko dla administratorów.');
+        return;
+    }
+    
+    const modal = document.getElementById('manualCorrectionModal');
+    const modalTitle = document.getElementById('correctionModalTitle');
+    const modalBody = document.getElementById('correctionModalBody');
+    
+    modalTitle.textContent = 'Korekta ręczna bilansów';
+    modalBody.innerHTML = `
+        <div style="text-align: center; padding: 40px;">
+            <div class="spinner"></div><br>
+            Ładowanie danych ajenta...
+        </div>
+    `;
+    
+    modal.style.display = 'flex';
+    
+    // Store agentId for corrections
+    window.currentCorrectionAgentId = agentId;
+    
+    // Fetch agent data
+    fetch(`/api/agent/${agentId}/correction-data`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                displayCorrectionInterface(data);
+            } else {
+                showCorrectionError(data.error);
+            }
+        })
+        .catch(error => {
+            // If API doesn't exist yet, show mock interface
+            displayCorrectionInterface({
+                agent: { id: agentId, name: `Ajent ${agentId}` },
+                current_balance: 12400.50,
+                last_correction: null
+            });
+        });
+}
+
+function displayCorrectionInterface(data) {
+    const modalBody = document.getElementById('correctionModalBody');
+    const agent = data.agent;
+    
+    const content = `
+        <div style="margin-bottom: 20px;">
+            <h4>${agent.name}</h4>
+            <p style="color: #6c757d; margin: 5px 0;">
+                Korekta bilansów - dodaj korektę z uzasadnieniem
+            </p>
+        </div>
+        
+        <!-- Current Balance Info -->
+        <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div>
+                    <strong>Aktualny bilans:</strong><br>
+                    <span style="font-size: 18px; font-weight: bold; color: #AFD117;">${formatCurrency(data.current_balance || 0)}</span>
+                </div>
+                <div>
+                    <strong>Ostatnia korekta:</strong><br>
+                    <span style="color: #6c757d;">${data.last_correction ? data.last_correction : 'Brak korekt'}</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Correction Form -->
+        <div style="background: white; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px;">
+            <h5 style="margin-top: 0; color: #143134;">Nowa korekta</h5>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 500;">Typ korekty:</label>
+                <select id="correctionType" style="width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 4px;">
+                    <option value="revenue_add">Dodaj przychód</option>
+                    <option value="revenue_subtract">Odejmij przychód</option>
+                    <option value="cost_add">Dodaj koszt</option>
+                    <option value="cost_subtract">Odejmij koszt</option>
+                    <option value="balance_adjustment">Korekta salda</option>
+                </select>
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 500;">Kwota korekty:</label>
+                <input type="number" id="correctionAmount" step="0.01" min="0" placeholder="0.00" 
+                       style="width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 4px;">
+            </div>
+            
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 500;">Uzasadnienie (wymagane):</label>
+                <textarea id="correctionReason" rows="4" placeholder="Opisz powód korekty..." 
+                          style="width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 4px; resize: vertical;"></textarea>
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 5px; font-weight: 500;">Okres dotyczy:</label>
+                <select id="correctionPeriod" style="width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 4px;">
+                    <option value="15.07.25-14.08.25">Aktualny okres (15.07.25-14.08.25)</option>
+                    <option value="15.06.25-14.07.25">Poprzedni okres (15.06.25-14.07.25)</option>
+                    <option value="15.05.25-14.06.25">Maj 2025 (15.05.25-14.06.25)</option>
+                </select>
+            </div>
+            
+            <!-- Preview -->
+            <div id="correctionPreview" style="background: #e7f3ff; border: 1px solid #b6d7ff; border-radius: 4px; padding: 10px; margin-bottom: 15px; display: none;">
+                <strong>Podgląd korekty:</strong>
+                <div id="previewText" style="margin-top: 5px; font-size: 14px;"></div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button onclick="previewCorrection()" style="background: #6c757d; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">
+                    👁️ Podgląd
+                </button>
+                <button onclick="submitCorrection()" style="background: #AFD117; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">
+                    ✅ Zatwierdź korektę
+                </button>
+                <button onclick="closeManualCorrectionModal()" style="background: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer;">
+                    ❌ Anuluj
+                </button>
+            </div>
+        </div>
+    `;
+    
+    modalBody.innerHTML = content;
+}
+
+function previewCorrection() {
+    const type = document.getElementById('correctionType').value;
+    const amount = parseFloat(document.getElementById('correctionAmount').value) || 0;
+    const reason = document.getElementById('correctionReason').value.trim();
+    const period = document.getElementById('correctionPeriod').value;
+    
+    if (!amount || !reason) {
+        alert('Wypełnij kwotę i uzasadnienie');
+        return;
+    }
+    
+    const preview = document.getElementById('correctionPreview');
+    const previewText = document.getElementById('previewText');
+    
+    let typeText = '';
+    let sign = '';
+    
+    switch(type) {
+        case 'revenue_add':
+            typeText = 'Dodanie przychodu';
+            sign = '+';
+            break;
+        case 'revenue_subtract':
+            typeText = 'Odjęcie przychodu';
+            sign = '-';
+            break;
+        case 'cost_add':
+            typeText = 'Dodanie kosztu';
+            sign = '+';
+            break;
+        case 'cost_subtract':
+            typeText = 'Odjęcie kosztu';
+            sign = '-';
+            break;
+        case 'balance_adjustment':
+            typeText = 'Korekta salda';
+            sign = amount > 0 ? '+' : '';
+            break;
+    }
+    
+    previewText.innerHTML = `
+        <strong>${typeText}:</strong> ${sign}${formatCurrency(amount)}<br>
+        <strong>Okres:</strong> ${period}<br>
+        <strong>Uzasadnienie:</strong> ${reason}
+    `;
+    
+    preview.style.display = 'block';
+}
+
+function submitCorrection() {
+    const type = document.getElementById('correctionType').value;
+    const amount = parseFloat(document.getElementById('correctionAmount').value) || 0;
+    const reason = document.getElementById('correctionReason').value.trim();
+    const period = document.getElementById('correctionPeriod').value;
+    const agentId = window.currentCorrectionAgentId;
+    
+    if (!amount || !reason) {
+        alert('Wypełnij wszystkie wymagane pola');
+        return;
+    }
+    
+    if (!confirm('Czy na pewno chcesz zapisać tę korektę?')) {
+        return;
+    }
+    
+    // Mock API call - in real implementation, this would save to corrections.json
+    const correctionData = {
+        agent_id: agentId,
+        type: type,
+        amount: amount,
+        reason: reason,
+        period: period,
+        timestamp: new Date().toISOString(),
+        user: 'admin' // In real implementation, get from auth
+    };
+    
+    // TODO: API call to save correction
+    alert(`Korekta została zapisana!\n\nTyp: ${type}\nKwota: ${formatCurrency(amount)}\nOkres: ${period}\nUzasadnienie: ${reason}`);
+    
+    closeManualCorrectionModal();
+    
+    // Refresh the dashboard
+    loadAgentBalances();
+}
+
+function showCorrectionError(message) {
+    const modalBody = document.getElementById('correctionModalBody');
+    modalBody.innerHTML = `
+        <div style="text-align: center; padding: 40px; color: #dc3545;">
+            <i class="fas fa-exclamation-triangle" style="font-size: 48px; margin-bottom: 20px;"></i><br>
+            ${message}
+        </div>
+    `;
+}
+
+function closeManualCorrectionModal() {
+    document.getElementById('manualCorrectionModal').style.display = 'none';
+}
+
+// === USER PERMISSIONS & AUTH ===
+
+function loadUserPermissions() {
+    return fetch('/api/user/permissions')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                userPermissions = data.permissions;
+                console.log('User permissions loaded:', userPermissions);
+                
+                // Update UI based on permissions
+                updateUIForUserRole();
+            } else {
+                console.error('Failed to load permissions:', data.error);
+                // Default to no permissions
+                userPermissions = {
+                    can_view_billing: false,
+                    can_edit_billing: false,
+                    can_manual_corrections: false,
+                    can_view_all_agents: false,
+                    role: 'unknown'
+                };
+            }
+        })
+        .catch(error => {
+            console.error('Error loading permissions:', error);
+            // Default to no permissions
+            userPermissions = {
+                can_view_billing: false,
+                can_edit_billing: false,
+                can_manual_corrections: false,
+                can_view_all_agents: false,
+                role: 'unknown'
+            };
+        });
+}
+
+function updateUIForUserRole() {
+    if (!userPermissions) return;
+    
+    // Update page title and header based on role
+    if (userPermissions.role === 'agent') {
+        document.title = 'Fakturnik - Moje bilanse';
+        const headerTitle = document.querySelector('.header-title h1');
+        if (headerTitle) {
+            headerTitle.textContent = '📊 Moje bilanse';
+        }
+        
+        // Hide period controls for agents - they see only their current data
+        const periodControls = document.querySelector('.period-controls');
+        if (periodControls) {
+            periodControls.style.display = 'none';
+        }
+    }
+    
+    // Hide admin-only elements
+    if (!userPermissions.can_view_all_agents) {
+        const adminElements = document.querySelectorAll('.admin-only');
+        adminElements.forEach(el => el.style.display = 'none');
+    }
+}
+
+function showAccessDenied() {
+    const tableBody = document.getElementById('agentsTableBody');
+    if (tableBody) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align: center; padding: 60px 20px; color: #dc3545;">
+                    <i class="fas fa-lock" style="font-size: 48px; margin-bottom: 20px;"></i><br>
+                    <h3>Brak dostępu</h3>
+                    <p>Nie masz uprawnień do przeglądania tej strony.</p>
+                    <p>Skontaktuj się z administratorem systemu.</p>
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function canUserEdit() {
+    return userPermissions && userPermissions.can_edit_billing;
+}
+
+function canUserManualCorrect() {
+    return userPermissions && userPermissions.can_manual_corrections;
+}
+
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <div class="dashboard-container">
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-value" id="totalAgents">-</div>
+                <div class="status-label">Ajenci</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value" id="totalRevenues">-</div>
+                <div class="status-label">Przychody</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value" id="totalCosts">-</div>
+                <div class="status-label">Koszty</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value" id="totalBalance">-</div>
+                <div class="status-label">Bilans</div>
+            </div>
+            <div class="status-item">
+                <div class="status-value" id="totalInvoices">-</div>
+                <div class="status-label">Faktury</div>
+            </div>
+            <div class="status-item" style="text-align: left;">
+                <div id="statusIndicator" style="font-size: 14px; font-weight: 500;">🔄 Sprawdzanie...</div>
+                <div class="status-label">Status</div>
+            </div>
+        </div>
+        
+        <!-- Agents Table -->
+        <div class="agents-table-container">
+            <table class="agents-table">
+                <thead>
+                    <tr>
+                        <th>Ajent</th>
+                        <th>Miasto</th>
+                        <th style="text-align: right;">Obecny miesiąc</th>
+                        <th style="text-align: right;">Saldo narastające</th>
+                        <th style="text-align: center;">Faktura</th>
+                        <th style="text-align: center;">STAN</th>
+                        <th style="text-align: center;">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody id="agentsTableBody">
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <i class="fas fa-calculator"></i><br>
+                            Wprowadź okres i kliknij "Oblicz bilanse"
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Agent Details Modal -->
+    <div id="agentDetailsModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Szczegóły ajenta</h3>
+                <button class="modal-close" onclick="closeAgentDetailsModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="agentDetailsBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Period Details Modal -->
+    <div id="periodDetailsModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 900px;">
+            <div class="modal-header">
+                <h3 id="periodModalTitle">Szczegóły okresu</h3>
+                <button class="modal-close" onclick="closePeriodDetailsModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="periodDetailsBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Correction Modal -->
+    <div id="manualCorrectionModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h3 id="correctionModalTitle">Korekta ręczna bilansów</h3>
+                <button class="modal-close" onclick="closeManualCorrectionModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="correctionModalBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

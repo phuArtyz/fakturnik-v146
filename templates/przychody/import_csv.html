@@ -1,0 +1,396 @@
+{% extends "base.html" %}
+
+{% block title %}💰 Import CSV - Przychody{% endblock %}
+
+{% block header_title %}💰 Import CSV - Przychody{% endblock %}
+
+{% block header_actions %}
+<div class="period-selector">
+    <label for="period-dropdown" style="margin-right: 10px; font-size: 13px;">Okres:</label>
+    <select id="period-dropdown" onchange="loadPeriodData()" style="padding: 5px 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;">
+        <option value="">Wybierz okres...</option>
+        <option value="15.06.25-14.07.25">15.06.25-14.07.25</option>
+        <option value="15.07.25-14.08.25">15.07.25-14.08.25</option>
+        <option value="15.08.25-14.09.25">15.08.25-14.09.25</option>
+    </select>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="upload-container" style="max-width: 1200px; margin: 0 auto; padding: 20px; margin-top: 60px;">
+    
+    <!-- Upload Section -->
+    <div class="upload-section" style="background: white; border-radius: 8px; padding: 25px; margin-bottom: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+        <h3 style="margin-top: 0; color: #143134; font-size: 18px; margin-bottom: 20px;">
+            📤 Upload CSV z przychodami
+        </h3>
+        
+        <form id="csv-upload-form" style="display: grid; gap: 20px;">
+            <!-- File Upload -->
+            <div class="form-group">
+                <label for="csv-file" style="display: block; margin-bottom: 8px; font-weight: 500; color: #333; font-size: 13px;">
+                    Plik CSV:
+                </label>
+                <input type="file" 
+                       id="csv-file" 
+                       name="csv_file" 
+                       accept=".csv" 
+                       required
+                       style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; width: 100%; max-width: 400px;">
+            </div>
+            
+            <!-- Upload Button -->
+            <div class="form-group">
+                <button type="submit" id="upload-btn" style="background: #AFD117; color: white; border: none; padding: 12px 25px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; transition: background 0.3s;">
+                    📤 Wczytaj i analizuj CSV
+                </button>
+            </div>
+        </form>
+        
+        <!-- Progress -->
+        <div id="upload-progress" style="display: none; margin-top: 20px;">
+            <div style="background: #f0f0f0; border-radius: 4px; overflow: hidden;">
+                <div id="progress-bar" style="background: #AFD117; height: 6px; width: 0%; transition: width 0.3s;"></div>
+            </div>
+            <p id="progress-text" style="margin: 10px 0 0 0; font-size: 13px; color: #666;"></p>
+        </div>
+    </div>
+    
+    <!-- Results Section -->
+    <div id="results-section" style="display: none;">
+        <!-- Upload Summary -->
+        <div id="upload-summary" style="background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h4 style="margin-top: 0; color: #143134; font-size: 16px;">📊 Podsumowanie uploadu</h4>
+            <div id="summary-content"></div>
+        </div>
+        
+        <!-- Revenue Table -->
+        <div id="revenue-table-container" style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+            <h4 style="margin-top: 0; color: #143134; font-size: 16px; margin-bottom: 20px;">
+                💰 Przychody z podziałem
+            </h4>
+            
+            <div style="overflow-x: auto;">
+                <table id="revenue-table" class="data-table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                    <thead>
+                        <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                            <th style="padding: 12px 8px; text-align: left; font-weight: 600; color: #495057;">Ajent</th>
+                            <th style="padding: 12px 8px; text-align: left; font-weight: 600; color: #495057;">Nazwa firmy</th>
+                            <th style="padding: 12px 8px; text-align: center; font-weight: 600; color: #495057;">CSV ID</th>
+                            <th style="padding: 12px 8px; text-align: right; font-weight: 600; color: #495057;">Kwota całkowita</th>
+                            <th style="padding: 12px 8px; text-align: right; font-weight: 600; color: #495057;">52% Ajent</th>
+                            <th style="padding: 12px 8px; text-align: right; font-weight: 600; color: #495057;">10% Marketing</th>
+                            <th style="padding: 12px 8px; text-align: right; font-weight: 600; color: #495057;">38% Marża</th>
+                        </tr>
+                    </thead>
+                    <tbody id="revenue-table-body">
+                        <!-- Data will be populated by JavaScript -->
+                    </tbody>
+                    <tfoot id="revenue-table-footer" style="display: none;">
+                        <tr style="background: #e9ecef; border-top: 2px solid #dee2e6; font-weight: 600;">
+                            <td style="padding: 12px 8px;" colspan="2">SUMA:</td>
+                            <td style="padding: 12px 8px; text-align: center;">—</td>
+                            <td style="padding: 12px 8px; text-align: right;" id="total-amount">0,00 zł</td>
+                            <td style="padding: 12px 8px; text-align: right;" id="total-agent">0,00 zł</td>
+                            <td style="padding: 12px 8px; text-align: right;" id="total-marketing">0,00 zł</td>
+                            <td style="padding: 12px 8px; text-align: right;" id="total-margin">0,00 zł</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            
+            <!-- Save Button -->
+            <div id="save-section" style="margin-top: 20px; display: none;">
+                <button id="save-revenues-btn" style="background: #28a745; color: white; border: none; padding: 12px 25px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer;">
+                    💾 Zapisz przychody do systemu
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Missing IDs Section -->
+    <div id="missing-ids-section" style="display: none;">
+        <div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 20px; margin-top: 20px;">
+            <h4 style="margin-top: 0; color: #856404; font-size: 16px;">⚠️ Brakujące mapowania CSV ID</h4>
+            <div id="missing-ids-content"></div>
+            <a href="/ajenci" style="display: inline-block; margin-top: 15px; background: #AFD117; color: white; padding: 10px 20px; text-decoration: none; border-radius: 6px; font-size: 14px;">
+                🔧 Przejdź do zarządzania ajentami
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+// Form submission
+document.getElementById('csv-upload-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData();
+    const fileInput = document.getElementById('csv-file');
+    
+    if (!fileInput.files[0]) {
+        alert('Wybierz plik CSV');
+        return;
+    }
+    
+    formData.append('csv_file', fileInput.files[0]);
+    
+    // Show progress
+    showProgress('Wczytywanie pliku CSV...');
+    
+    try {
+        const response = await fetch('/api/przychody/upload-csv', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        hideProgress();
+        
+        console.log('Parse result:', result); // Debug log
+        
+        if (result.success) {
+            displayResults(result);
+        } else {
+            alert(`Błąd: ${result.error}`);
+        }
+        
+    } catch (error) {
+        hideProgress();
+        alert(`Błąd połączenia: ${error.message}`);
+    }
+});
+
+function showProgress(text) {
+    document.getElementById('upload-progress').style.display = 'block';
+    document.getElementById('progress-text').textContent = text;
+    document.getElementById('progress-bar').style.width = '50%';
+}
+
+function hideProgress() {
+    document.getElementById('upload-progress').style.display = 'none';
+    document.getElementById('progress-bar').style.width = '0%';
+}
+
+function displayResults(result) {
+    // Show results section
+    document.getElementById('results-section').style.display = 'block';
+    
+    // Display upload summary
+    const summaryContent = document.getElementById('summary-content');
+    summaryContent.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div><strong>Okres (auto-wykryty):</strong> <span style="color: #28a745; font-weight: 600;">${result.period}</span></div>
+            <div><strong>Wierszy w CSV:</strong> ${result.total_rows}</div>
+            <div><strong>Firm znalezionych:</strong> ${Object.keys(result.csv_totals).length}</div>
+            <div><strong>Błędnych wierszy:</strong> ${result.invalid_rows.length}</div>
+        </div>
+    `;
+    
+    // Check for missing IDs
+    if (result.missing_ids && result.missing_ids.length > 0) {
+        displayMissingIds(result.missing_ids);
+        // Continue to show data for existing companies
+    }
+    
+    // Store parse result for saving
+    window.currentParseResult = result;
+    
+    // Load revenue breakdown for this period
+    if (result.partial_data || (result.missing_ids && result.missing_ids.length > 0)) {
+        // Use parse result directly for partial data
+        loadRevenueBreakdownFromParseResult(result);
+    } else {
+        // Load from saved data
+        loadRevenueBreakdown(result.period);
+    }
+}
+
+async function loadRevenueBreakdown(period) {
+    try {
+        const response = await fetch(`/api/przychody/revenue-breakdown?period=${encodeURIComponent(period)}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayRevenueTable(result);
+        } else {
+            alert(`Błąd ładowania danych: ${result.error}`);
+        }
+    } catch (error) {
+        alert(`Błąd połączenia: ${error.message}`);
+    }
+}
+
+async function loadRevenueBreakdownFromParseResult(parseResult) {
+    try {
+        const response = await fetch('/api/przychody/parse-result-breakdown', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                parse_result: parseResult
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayRevenueTable(result);
+        } else {
+            alert(`Błąd ładowania danych: ${result.error}`);
+        }
+    } catch (error) {
+        alert(`Błąd połączenia: ${error.message}`);
+    }
+}
+
+function displayRevenueTable(data) {
+    const tbody = document.getElementById('revenue-table-body');
+    const footer = document.getElementById('revenue-table-footer');
+    
+    // Clear existing rows
+    tbody.innerHTML = '';
+    
+    if (data.companies.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px; color: #666;">Brak danych dla tego okresu</td></tr>';
+        return;
+    }
+    
+    // Add data rows
+    data.companies.forEach(company => {
+        const row = document.createElement('tr');
+        row.style.borderBottom = '1px solid #dee2e6';
+        
+        row.innerHTML = `
+            <td style="padding: 10px 8px;">${company.agent_name || 'Nieprzypisany'}</td>
+            <td style="padding: 10px 8px;">${company.company_name}</td>
+            <td style="padding: 10px 8px; text-align: center;">${company.csv_id}</td>
+            <td style="padding: 10px 8px; text-align: right; font-weight: 500;">${formatAmount(company.total_amount)}</td>
+            <td style="padding: 10px 8px; text-align: right; color: #28a745;">${formatAmount(company.breakdown.agent_share)}</td>
+            <td style="padding: 10px 8px; text-align: right; color: #17a2b8;">${formatAmount(company.breakdown.marketing_share)}</td>
+            <td style="padding: 10px 8px; text-align: right; color: #6f42c1;">${formatAmount(company.breakdown.company_margin)}</td>
+        `;
+        
+        tbody.appendChild(row);
+    });
+    
+    // Update footer totals
+    document.getElementById('total-amount').textContent = formatAmount(data.total_amount);
+    document.getElementById('total-agent').textContent = formatAmount(data.total_breakdown.agent_share);
+    document.getElementById('total-marketing').textContent = formatAmount(data.total_breakdown.marketing_share);
+    document.getElementById('total-margin').textContent = formatAmount(data.total_breakdown.company_margin);
+    
+    // Show footer and save section
+    footer.style.display = 'table-footer-group';
+    document.getElementById('save-section').style.display = 'block';
+}
+
+function displayMissingIds(missingIds) {
+    document.getElementById('missing-ids-section').style.display = 'block';
+    
+    const content = document.getElementById('missing-ids-content');
+    const missingCount = missingIds.length;
+    const foundCount = window.currentParseResult && window.currentParseResult.mapping ? 
+        Object.keys(window.currentParseResult.mapping).length : 0;
+    
+    content.innerHTML = `
+        <p><strong>Znaleziono ${foundCount} firm w systemie, brakuje ${missingCount} firm.</strong></p>
+        <p>Następujące CSV ID nie są przypisane do żadnego Business Unit:</p>
+        <div style="max-height: 200px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 4px; margin: 10px 0;">
+            ${missingIds.map(id => `<span style="display: inline-block; margin: 2px 5px; padding: 2px 8px; background: white; border: 1px solid #ddd; border-radius: 3px;"><strong>${id}</strong></span>`).join('')}
+        </div>
+        <p style="color: #28a745; font-weight: 500;">📊 Poniżej widzisz dane dla ${foundCount} firm które są już w systemie:</p>
+    `;
+}
+
+function formatAmount(amount) {
+    return new Intl.NumberFormat('pl-PL', {
+        style: 'currency',
+        currency: 'PLN',
+        minimumFractionDigits: 2
+    }).format(amount);
+}
+
+// Period dropdown change
+function loadPeriodData() {
+    const period = document.getElementById('period-dropdown').value;
+    if (period) {
+        loadRevenueBreakdown(period);
+    }
+}
+
+// Save revenues button
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('save-revenues-btn').addEventListener('click', async function() {
+        if (!window.currentParseResult) {
+            alert('Brak danych do zapisu');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/przychody/save-revenues', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    parse_result: window.currentParseResult,
+                    imported_by: 'admin'
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                alert(`✅ Zapisano ${result.added_entries} wpisów przychodów`);
+                // Reload the table to show updated data
+                loadRevenueBreakdown(window.currentParseResult.period);
+            } else {
+                alert(`Błąd zapisu: ${result.error}`);
+            }
+            
+        } catch (error) {
+            alert(`Błąd połączenia: ${error.message}`);
+        }
+    });
+});
+</script>
+
+<style>
+/* Upload button hover */
+#upload-btn:hover {
+    background: #9bc53d !important;
+}
+
+/* Save button hover */
+#save-revenues-btn:hover {
+    background: #218838 !important;
+}
+
+/* Data table styling */
+.data-table th {
+    background: #f8f9fa !important;
+    color: #495057 !important;
+    font-weight: 600 !important;
+}
+
+.data-table tr:hover {
+    background: #f8f9fa;
+}
+
+/* Period selector styling */
+.period-selector select:focus {
+    border-color: #AFD117;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(175, 209, 23, 0.2);
+}
+
+/* Form inputs styling */
+#period-input:focus, #csv-file:focus {
+    border-color: #AFD117;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(175, 209, 23, 0.2);
+}
+</style>
+{% endblock %}

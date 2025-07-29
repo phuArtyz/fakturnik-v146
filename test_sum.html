@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Sumowania</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-button { padding: 10px 20px; background: #AFD117; border: none; border-radius: 4px; color: white; cursor: pointer; }
+        .dropdown { 
+            background: #143134; 
+            color: white; 
+            padding: 15px; 
+            border-radius: 4px; 
+            margin-top: 10px; 
+            display: none; 
+            min-width: 280px;
+        }
+        .dropdown.show { display: block; }
+    </style>
+</head>
+<body>
+    <h1>Test funkcji sumowania</h1>
+    
+    <button class="test-button" onclick="testSummaryFunction()">∑ Test Sumowania</button>
+    
+    <div class="dropdown" id="sumSubmenu">
+        <div style="padding: 10px; background: #f8f9fa; border-radius: 4px; margin-bottom: 8px; color: black;">
+            <div style="font-weight: bold; margin-bottom: 5px; color: #143134;">📊 Sumy przefiltrowanych danych:</div>
+            <div id="summaryNetto" style="color: #28a745; font-size: 14px;">💰 Netto: <span style="font-weight: bold;">obliczam...</span></div>
+            <div id="summaryBrutto" style="color: #AFD117; font-size: 14px;">💰 Brutto: <span style="font-weight: bold;">obliczam...</span></div>
+            <div id="summaryVat" style="color: #ffc107; font-size: 14px;">💰 VAT: <span style="font-weight: bold;">obliczam...</span></div>
+            <div id="summaryCount" style="color: #6c757d; font-size: 12px; margin-top: 5px;">📋 Pozycji: <span style="font-weight: bold;">obliczam...</span></div>
+        </div>
+    </div>
+
+    <script>
+        function testSummaryFunction() {
+            console.log('🧮 Test funkcji sumowania');
+            
+            const dropdown = document.getElementById('sumSubmenu');
+            if (dropdown) {
+                dropdown.classList.toggle('show');
+                console.log('✅ Dropdown toggled, visible:', dropdown.classList.contains('show'));
+                
+                if (dropdown.classList.contains('show')) {
+                    // Simulate API call with test data
+                    setTimeout(() => {
+                        document.getElementById('summaryNetto').innerHTML = '💰 Netto: <span style="font-weight: bold;">1250.00 zł</span>';
+                        document.getElementById('summaryBrutto').innerHTML = '💰 Brutto: <span style="font-weight: bold;">1537.50 zł</span>';
+                        document.getElementById('summaryVat').innerHTML = '💰 VAT: <span style="font-weight: bold;">287.50 zł</span>';
+                        document.getElementById('summaryCount').innerHTML = '📋 Pozycji: <span style="font-weight: bold;">15</span>';
+                        console.log('✅ Test data loaded successfully');
+                    }, 100);
+                }
+            } else {
+                console.error('❌ Dropdown element not found');
+            }
+        }
+        
+        // Test if function is available globally
+        window.showSummaryDropdown = testSummaryFunction;
+        console.log('✅ Test page loaded, showSummaryDropdown available:', typeof window.showSummaryDropdown);
+    </script>
+</body>
+</html>

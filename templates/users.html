@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}Fakturnik - Użytkownicy{% endblock %}
+{% block header_title %}👥 Użytkownicy{% endblock %}
+
+{% block header_actions %}
+<button class="google-btn" onclick="showAddUserModal()" style="background: #AFD117; color: white; border-color: #AFD117;">
+    <i class="fas fa-plus"></i> Dodaj użytkownika
+</button>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+
+.table-container {
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f8f9fa;
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #2d3436;
+    border-bottom: 2px solid #e9ecef;
+    font-size: 13px;
+}
+
+.data-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 13px;
+}
+
+.data-table tr:hover {
+    background: #f8f9fa;
+}
+
+.status-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+}
+
+.status-active {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-inactive {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.role-badge {
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.role-admin {
+    background: #AFD117;
+    color: white;
+}
+
+.role-user {
+    background: #6c757d;
+    color: white;
+}
+
+.btn-action {
+    padding: 8px;
+    margin: 0 3px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    text-align: center;
+    line-height: 16px;
+}
+
+.btn-edit {
+    background: #007bff;
+    color: white;
+}
+
+.btn-edit:hover {
+    background: #0056b3;
+}
+
+.btn-delete {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #c82333;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #6c757d;
+}
+
+.modal form {
+    padding: 20px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Load users on page load
+document.addEventListener('DOMContentLoaded', loadUsers);
+
+function loadUsers() {
+    const tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="7" style="text-align: center; padding: 40px; color: #6c757d;">
+                <i class="fas fa-spinner fa-spin fa-2x" style="margin-bottom: 15px;"></i><br>
+                Ładowanie użytkowników...
+            </td>
+        </tr>
+    `;
+    
+    fetch('/api/users')
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 40px; color: #dc3545;">
+                            <i class="fas fa-exclamation-triangle fa-2x" style="margin-bottom: 15px;"></i><br>
+                            Błąd: ${data.error}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            if (data.users.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 40px; color: #6c757d;">
+                            <i class="fas fa-users fa-2x" style="margin-bottom: 15px; opacity: 0.3;"></i><br>
+                            Brak użytkowników w systemie
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = data.users.map(user => `
+                <tr>
+                    <td><strong>${user.username}</strong></td>
+                    <td>${user.full_name || '-'}</td>
+                    <td>${user.email}</td>
+                    <td><span class="role-badge role-${user.role}">${user.role}</span></td>
+                    <td><span class="status-badge status-${user.active ? 'active' : 'inactive'}">${user.active ? 'Aktywny' : 'Nieaktywny'}</span></td>
+                    <td>${user.last_login ? new Date(user.last_login).toLocaleString('pl-PL') : 'Nigdy'}</td>
+                    <td>
+                        <button class="btn-action btn-edit" onclick="editUser('${user.id}')" title="Edytuj użytkownika">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        ${user.username !== 'admin' ? `<button class="btn-action btn-delete" onclick="deleteUser('${user.id}')" title="Usuń użytkownika">
+                            <i class="fas fa-trash"></i>
+                        </button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        })
+        .catch(error => {
+            console.error('Error loading users:', error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 40px; color: #dc3545;">
+                        <i class="fas fa-exclamation-triangle fa-2x" style="margin-bottom: 15px;"></i><br>
+                        Błąd połączenia z serwerem
+                    </td>
+                </tr>
+            `;
+        });
+}
+
+function showAddUserModal() {
+    document.getElementById('addUserModal').style.display = 'flex';
+}
+
+function closeAddUserModal() {
+    document.getElementById('addUserModal').style.display = 'none';
+    document.getElementById('addUserForm').reset();
+}
+
+// Handle form submission
+document.getElementById('addUserForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const userData = {
+        username: formData.get('username'),
+        email: formData.get('email'),
+        password: formData.get('password'),
+        first_name: formData.get('first_name'),
+        last_name: formData.get('last_name'),
+        role: formData.get('role')
+    };
+    
+    fetch('/api/users', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(userData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            closeAddUserModal();
+            loadUsers();
+            alert('Użytkownik został utworzony!');
+        } else {
+            alert('Błąd: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error creating user:', error);
+        alert('Błąd połączenia z serwerem');
+    });
+});
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+
+    <!-- Users Table -->
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Imię i nazwisko</th>
+                    <th>Email</th>
+                    <th>Rola</th>
+                    <th>Status</th>
+                    <th>Ostatnie logowanie</th>
+                    <th>Akcje</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody">
+                <!-- Users will be loaded here via JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Dodaj nowego użytkownika</h3>
+                <button class="modal-close" onclick="closeAddUserModal()">&times;</button>
+            </div>
+            <form id="addUserForm">
+                <div class="form-grid">
+                    <div class="form-group col-6">
+                        <label for="username">Username:</label>
+                        <input type="text" id="username" name="username" required>
+                    </div>
+                    <div class="form-group col-6">
+                        <label for="email">Email:</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+                    <div class="form-group col-6">
+                        <label for="first_name">Imię:</label>
+                        <input type="text" id="first_name" name="first_name">
+                    </div>
+                    <div class="form-group col-6">
+                        <label for="last_name">Nazwisko:</label>
+                        <input type="text" id="last_name" name="last_name">
+                    </div>
+                    <div class="form-group col-6">
+                        <label for="password">Hasło:</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    <div class="form-group col-6">
+                        <label for="role">Rola:</label>
+                        <select id="role" name="role" required>
+                            <option value="user">User - podstawowy dostęp</option>
+                            <option value="admin">Admin - pełny dostęp</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddUserModal()">Anuluj</button>
+                    <button type="submit" class="btn btn-primary">Dodaj użytkownika</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

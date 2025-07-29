@@ -1,0 +1,29 @@
+# Fakturnik v1.3 - Nightly Backup Cron Jobs
+# Instalacja: crontab -e (edit crontab file)
+
+# 🌙 Nocny backup o 2:00 AM codziennie (ostatnie 24h)
+0 2 * * * cd /opt/faktury-app && python3 scripts/nightly_backup.py >> logs/backup.log 2>&1
+
+# 📅 Cotygodniowy pełny backup w niedziele o 3:00 AM (ostatnie 7 dni)
+0 3 * * 0 cd /opt/faktury-app && python3 scripts/nightly_backup.py --hours 168 >> logs/backup_weekly.log 2>&1
+
+# 🔧 Miesięczny backup o 4:00 AM pierwszego dnia miesiąca (force all)
+0 4 1 * * cd /opt/faktury-app && python3 scripts/nightly_backup.py --force-all >> logs/backup_monthly.log 2>&1
+
+# === ALTERNATYWNE OPCJE ===
+
+# 🚀 Szybki backup co 6 godzin (dla wysokiej aktywności)
+# 0 */6 * * * cd /opt/faktury-app && python3 scripts/nightly_backup.py --hours 6 >> logs/backup_frequent.log 2>&1
+
+# 🧪 Test connection codziennie o 1:00 AM
+# 0 1 * * * cd /opt/faktury-app && python3 -c "from services.backup_service import get_backup_service; get_backup_service().get_sheets_service()" >> logs/connection_test.log 2>&1
+
+# === NOTES ===
+# - Logi zapisywane do logs/backup.log
+# - Błędy również kierowane do loga (2>&1)  
+# - cd /opt/faktury-app - zmiana katalogu przed uruchomieniem
+# - Sprawdź czy user ma uprawnienia do zapisu w logs/
+# - Upewnij się że Google credentials są dostępne dla cron user
+
+# === LOG ROTATION (opcjonalne) ===
+# 0 5 * * 0 find /opt/faktury-app/logs -name "backup*.log" -mtime +30 -delete

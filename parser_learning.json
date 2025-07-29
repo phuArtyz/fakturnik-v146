@@ -1,0 +1,2455 @@
+{
+  "version": "1.4",
+  "learned_patterns": {
+    "Unknown": {
+      "corrections": [
+        {
+          "date": "2025-07-27T17:12:31.596664",
+          "field": "lokal",
+          "original": "Poznań, Serbska 11",
+          "corrected": "Szczecin, Mieszka I 62",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:15:46.921835",
+          "field": "termin_platnosci",
+          "original": "04-08-2025",
+          "corrected": "2025-08-04",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:15:46.921861",
+          "field": "lokal",
+          "original": "Szczecin, Mieszka I 62",
+          "corrected": "Warszawa, Bacha 2",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:48:42.782845",
+          "field": "kwota_netto",
+          "original": "1",
+          "corrected": 426.42,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:48:42.782868",
+          "field": "termin_platnosci",
+          "original": "BRAK",
+          "corrected": "2025-07-29",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:48:42.782877",
+          "field": "kategoria",
+          "original": "Czynsz franczyza",
+          "corrected": "Media",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:58:13.413210",
+          "field": "kwota_netto",
+          "original": "545",
+          "corrected": 504.63,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:58:13.413233",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:58:13.413240",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Gdańsk, Chrobrego 76",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:11:45.497030",
+          "field": "kwota_netto",
+          "original": "545",
+          "corrected": 504.63,
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "ProfiNET Sp. z o.o. ": {
+      "corrections": [
+        {
+          "date": "2025-07-17T09:38:46.312952",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "ProfiNET Sp. z o.o. ",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T09:38:46.312978",
+          "field": "termin_platnosci",
+          "original": "14/07/2025",
+          "corrected": "2025-07-14",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T09:38:46.312986",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Media",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T09:38:46.312994",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Szczecin, Mieszka I 62",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Orange Polska S.A.": {
+      "corrections": [
+        {
+          "date": "2025-07-17T10:58:03.704641",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "Orange Polska S.A.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T10:58:03.704663",
+          "field": "brutto",
+          "original": "87.29",
+          "corrected": 70,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T10:58:03.704669",
+          "field": "data_wystawienia",
+          "original": "2025-07-17",
+          "corrected": "2025-07-01",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T10:58:03.704675",
+          "field": "termin_platnosci",
+          "original": "BRAK",
+          "corrected": "2025-07-15",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T10:58:03.704680",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Katowice, Czerwińskiego 6",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Iwona Politańska \"POLITANO\"": {
+      "corrections": [
+        {
+          "date": "2025-07-17T11:06:06.584694",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Czynsz franczyza",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T11:06:06.584698",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Łódź, Wieniawskiego 40",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T11:08:11.701747",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Iwona Politańska \"POLITANO\"",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T11:08:11.701772",
+          "field": "kategoria",
+          "original": "Czynsz franczyza",
+          "corrected": "Media",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T09:18:49.147432",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Iwona Politańska \"POLITANO\"",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T09:18:49.147456",
+          "field": "data_wystawienia",
+          "original": "2025-07-18",
+          "corrected": "2025-07-15",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T09:18:49.147465",
+          "field": "termin_platnosci",
+          "original": "BRAK",
+          "corrected": "2025-07-22",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T09:29:03.960140",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Iwona Politańska \"POLITANO\"",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T09:29:03.960170",
+          "field": "data_wystawienia",
+          "original": "2025-07-18",
+          "corrected": "2025-07-15",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T09:29:03.960180",
+          "field": "termin_platnosci",
+          "original": "BRAK",
+          "corrected": "2025-07-22",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Kreatywna Szkoła Muzyki Weronika Bury": {
+      "corrections": [
+        {
+          "date": "2025-07-17T12:25:47.859449",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Kreatywna Szkoła Muzyki Weronika Bury",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T12:25:47.859476",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Prowizje",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T12:25:47.859486",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Szczecin, Mieszka I 62",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:28:25.381404",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Kreatywna Szkoła Muzyki Weronika Bury",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:28:25.381427",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "14/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:28:25.381434",
+          "field": "termin_platnosci",
+          "original": "03-08-2025",
+          "corrected": "2025-08-03",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Scentcare Polska Marcin Kasprzak": {
+      "corrections": [
+        {
+          "date": "2025-07-17T12:41:06.382331",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Scentcare Polska Marcin Kasprzak",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T12:41:06.382357",
+          "field": "kwota_netto",
+          "original": "269.37",
+          "corrected": 219,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T12:41:06.382366",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Media",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T12:41:06.382373",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Szczecin, Mieszka I 62",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Saxofonova Marta Kijek": {
+      "corrections": [
+        {
+          "date": "2025-07-17T13:33:56.338363",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Saxofonova Marta Kijek",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T13:33:56.338384",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "1/06/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T13:33:56.338390",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Prowizje",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T13:33:56.338395",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Poznań, Piękna 51",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T15:03:05.331445",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Saxofonova Marta Kijek",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "HL PRZEDSIĘBIORSTWO HANDLOWO-USŁUGOWE HENRYK LESZCZYŃSKI": {
+      "corrections": [
+        {
+          "date": "2025-07-17T13:52:57.621646",
+          "field": "kontrahent",
+          "original": "Data dokonania lub zakończenia dostawy towarów lub wykonania usługi: 31.07.2025",
+          "corrected": "HL PRZEDSIĘBIORSTWO HANDLOWO-USŁUGOWE HENRYK LESZCZYŃSKI",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T13:52:57.621672",
+          "field": "termin_platnosci",
+          "original": "21.07.2025",
+          "corrected": "2025-07-21",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T13:52:57.621678",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Czynsz franczyza",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-17T13:52:57.621683",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Szczecin, Felczaka 20",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Level Up Z Anna Koczewska": {
+      "corrections": [
+        {
+          "date": "2025-07-18T10:23:51.317749",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Level Up Z Anna Koczewska",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:23:51.317770",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wynagrodzenia",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:23:51.317776",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "LeaseLink Sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-18T10:31:17.364523",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "LeaseLink Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:31:17.364569",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Media",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:31:17.364579",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Łódź, Wieniawskiego 40",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:33:38.540375",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "LeaseLink Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:33:38.540399",
+          "field": "kategoria",
+          "original": "Media",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:33:38.540407",
+          "field": "lokal",
+          "original": "Łódź, Wieniawskiego 40",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Lobo Garage Sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-18T10:45:58.693889",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Lobo Garage Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:45:58.693915",
+          "field": "kwota_netto",
+          "original": "7132.28",
+          "corrected": 5798.6,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:45:58.693922",
+          "field": "vat",
+          "original": "1333,68",
+          "corrected": 1333.68,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-18T10:45:58.693930",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Cztery Pory Roku Krzysztof Opiela": {
+      "corrections": [
+        {
+          "date": "2025-07-19T15:20:15.385932",
+          "field": "kontrahent",
+          "original": "Cztery Pory Roku",
+          "corrected": "Cztery Pory Roku Krzysztof Opiela",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-19T15:20:15.385969",
+          "field": "brutto",
+          "original": "7917",
+          "corrected": 3579.97,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-19T15:20:15.385981",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "01/06/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-19T15:20:15.385990",
+          "field": "termin_platnosci",
+          "original": "27.06.2025",
+          "corrected": "2025-06-27",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "W.U.DZ. KATARZYNA KWIATKOWSKA": {
+      "corrections": [
+        {
+          "date": "2025-07-22T08:18:57.374397",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "W.U.DZ. KATARZYNA KWIATKOWSKA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:18:57.374426",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "1/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:18:57.374433",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wynagrodzenia",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:18:57.374439",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "PayPro Spółka Akcyjna": {
+      "corrections": [
+        {
+          "date": "2025-07-22T08:24:13.119963",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "PayPro Spółka Akcyjna",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:24:13.119983",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:24:13.119990",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Furgonetka Spółka z ograniczoną odpowiedzialnością Sp. k.": {
+      "corrections": [
+        {
+          "date": "2025-07-22T08:28:10.809844",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Furgonetka Spółka z ograniczoną odpowiedzialnością Sp. k.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:28:10.810754",
+          "field": "kwota_netto",
+          "original": "561.36",
+          "corrected": 456.39,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:28:10.810765",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:28:10.810773",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Brandliner Studio Oskar Olechowski": {
+      "corrections": [
+        {
+          "date": "2025-07-22T08:34:39.537531",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Brandliner Studio Oskar Olechowski",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:34:39.539180",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:34:39.539193",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:35:21.136094",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Brandliner Studio Oskar Olechowski",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:35:21.136124",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T08:35:21.136135",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Multitask": {
+      "corrections": [
+        {
+          "date": "2025-07-22T09:02:39.013842",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Multitask",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T09:02:39.013862",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "8/06/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T09:02:39.013869",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Outsourcing",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T09:02:39.013875",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "DAMLIGHT Damian Krawiec": {
+      "corrections": [
+        {
+          "date": "2025-07-22T11:34:49.660323",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "DAMLIGHT Damian Krawiec",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T11:34:49.660349",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T11:34:49.660358",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Radom, Kazimierza Kelles-Krauza 34C",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "KONBRUD Adam Andrzejczak": {
+      "corrections": [
+        {
+          "date": "2025-07-22T12:45:57.342935",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T12:45:57.342942",
+          "field": "lokal",
+          "original": "CENTRALA",
+          "corrected": "Gdańsk, Chrobrego 76",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:04:15.445580",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "KONBRUD Adam Andrzejczak",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T18:45:39.722450",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "KONBRUD Adam Andrzejczak",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T18:45:39.722470",
+          "field": "kwota_netto",
+          "original": "1200",
+          "corrected": 111.11,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:40:29.573313",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "KONBRUD Adam Andrzejczak",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:42:14.055235",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "KONBRUD Adam Andrzejczak",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:42:14.055266",
+          "field": "kwota_netto",
+          "original": "1200",
+          "corrected": 1111.11,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:47:03.031281",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "KONBRUD Adam Andrzejczak",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:47:03.031307",
+          "field": "kwota_netto",
+          "original": "1200",
+          "corrected": 1111.11,
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "STUDIO TEATR IWONA MIROŃSKA‐GARGAS": {
+      "corrections": [
+        {
+          "date": "2025-07-22T17:15:31.767043",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "STUDIO TEATR IWONA MIROŃSKA‐GARGAS",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T17:15:31.767087",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "2/06/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T17:15:31.767098",
+          "field": "typ",
+          "original": "Faktura uproszczona",
+          "corrected": "Faktura",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T17:15:31.767106",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-22T17:15:31.767113",
+          "field": "lokal",
+          "original": "CENTRALA",
+          "corrected": "Poznań, Serbska 11",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Digital Virgo Polska Sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-23T10:17:35.504776",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Digital Virgo Polska Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T10:17:35.504800",
+          "field": "brutto",
+          "original": "40650",
+          "corrected": 500,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T10:17:35.504810",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wynagrodzenia",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T10:17:35.504818",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T10:19:18.832222",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Digital Virgo Polska Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T10:19:18.832241",
+          "field": "brutto",
+          "original": "40650",
+          "corrected": 500,
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Digital Virgo Polska": {
+      "corrections": [
+        {
+          "date": "2025-07-23T11:49:58.546156",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Digital Virgo Polska",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T11:49:58.546179",
+          "field": "brutto",
+          "original": "40650",
+          "corrected": 500,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T11:49:58.546191",
+          "field": "termin_platnosci",
+          "original": "23-07-2025",
+          "corrected": "2025-07-23",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T11:49:58.546201",
+          "field": "kategoria",
+          "original": "Wynagrodzenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Antykwariat i Księgarnia Tezeusz Sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-23T13:01:46.714898",
+          "field": "kontrahent",
+          "original": "Kupujący:",
+          "corrected": "Antykwariat i Księgarnia Tezeusz Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:01:46.714928",
+          "field": "brutto",
+          "original": "345754",
+          "corrected": 58.22,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:01:46.714936",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:01:46.714944",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "LVT Sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-23T13:35:20.616233",
+          "field": "kwota_netto",
+          "original": "1204",
+          "corrected": 1316,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:35:20.616242",
+          "field": "vat",
+          "original": "276.92",
+          "corrected": 302.68,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:35:20.616248",
+          "field": "brutto",
+          "original": "1480.92",
+          "corrected": 1618.68,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:35:20.616252",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:35:20.616257",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Częstochowa, Obrońców Poczty Gdańskiej 8",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-25T09:38:56.406311",
+          "field": "kontrahent",
+          "original": "Klient:",
+          "corrected": "LVT Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-25T09:38:56.406373",
+          "field": "lokal",
+          "original": "Częstochowa, Obrońców Poczty Gdańskiej 8",
+          "corrected": "Kraków, Os. Złotej Jesieni 7",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-25T09:41:47.796454",
+          "field": "kontrahent",
+          "original": "Klient:",
+          "corrected": "LVT Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-25T09:41:47.796532",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "719368/2SU/07",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-25T09:41:47.796543",
+          "field": "termin_platnosci",
+          "original": "BRAK",
+          "corrected": "2025-07-26",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "INTERKLANG Klimecki Andrzej": {
+      "corrections": [
+        {
+          "date": "2025-07-23T13:50:24.887956",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "INTERKLANG Klimecki Andrzej",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:50:24.887994",
+          "field": "vat",
+          "original": "23",
+          "corrected": 9.16,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:50:24.888006",
+          "field": "brutto",
+          "original": "2128",
+          "corrected": 49,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:50:24.888018",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "2128/01/2025 ",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:50:24.888027",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Akcesoria muzyczne",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:50:24.888036",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:56:34.760988",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "INTERKLANG Klimecki Andrzej",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:56:34.761004",
+          "field": "vat",
+          "original": "23",
+          "corrected": 10.83,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:56:34.761010",
+          "field": "brutto",
+          "original": "2113",
+          "corrected": 57.9,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T13:56:34.761018",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "2113/01/2025",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "MUSIC-MARKET Teresa Nowacka": {
+      "corrections": [
+        {
+          "date": "2025-07-23T14:29:34.537820",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "MUSIC-MARKET Teresa Nowacka",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T14:29:34.537839",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": " 874/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T14:29:34.537846",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Akcesoria muzyczne",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T14:29:34.537853",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "WebTie Karol Bąk": {
+      "corrections": [
+        {
+          "date": "2025-07-23T14:48:53.330233",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "WebTie Karol Bąk",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T14:48:53.330255",
+          "field": "termin_platnosci",
+          "original": "03-08-2025",
+          "corrected": "2025-08-03",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T14:48:53.330264",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wynagrodzenia",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T14:48:53.330270",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Tomasz Paduch \"NILHI\"": {
+      "corrections": [
+        {
+          "date": "2025-07-23T18:53:18.873028",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wynagrodzenia",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T18:53:18.873035",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T18:54:44.262762",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Tomasz Paduch \"NILHI\"",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T18:54:44.262783",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "3/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T18:54:44.262789",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wynagrodzenia",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T18:54:44.262796",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:29:40.498636",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Tomasz Paduch \"NILHI\"",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:29:40.498671",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": " 3/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:29:40.498682",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Outsourcing",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:29:40.498692",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "KONBRUD": {
+      "corrections": [
+        {
+          "date": "2025-07-23T18:22:39.135287",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "KONBRUD",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "CON PASSIONE Małgorzata Markiewicz": {
+      "corrections": [
+        {
+          "date": "2025-07-23T19:21:26.545016",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "CON PASSIONE Małgorzata Markiewicz",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:21:26.545039",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "4/06/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:21:26.545046",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wynagrodzenia",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:21:26.545052",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:26:42.541348",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "CON PASSIONE Małgorzata Markiewicz",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:26:42.541375",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": " 3/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Szkoła Muzyki Aleksandra Łozińska": {
+      "corrections": [
+        {
+          "date": "2025-07-23T19:23:11.042903",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Szkoła Muzyki Aleksandra Łozińska",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:23:11.042919",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Prowizje",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:23:11.042924",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Szczecin, Mieszka I 62",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "PRZEDSIĘBIORSTWO USŁUG KOMUNALNYCH WALDEMAR FITUCH": {
+      "corrections": [
+        {
+          "date": "2025-07-23T19:26:40.645349",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "PRZEDSIĘBIORSTWO USŁUG KOMUNALNYCH WALDEMAR FITUCH",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:26:40.645372",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "FS 12/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:26:40.645382",
+          "field": "typ",
+          "original": "Faktura uproszczona",
+          "corrected": "Faktura",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:26:40.645389",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-23T19:26:40.645396",
+          "field": "lokal",
+          "original": "CENTRALA",
+          "corrected": "Radom, Kazimierza Kelles-Krauza 34C",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "P.H.U. SKLEP SPOŻYWCZO PRZEMYSŁOWY NIWIŃSKA ANNA": {
+      "corrections": [
+        {
+          "date": "2025-07-24T09:08:39.977785",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "P.H.U. SKLEP SPOŻYWCZO PRZEMYSŁOWY NIWIŃSKA ANNA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T09:08:39.977814",
+          "field": "kwota_netto",
+          "original": "100",
+          "corrected": 287.04,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T09:08:39.977823",
+          "field": "vat",
+          "original": "97.68",
+          "corrected": 22.96,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T09:08:39.977832",
+          "field": "brutto",
+          "original": "100",
+          "corrected": 310,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T09:08:39.977840",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T09:08:39.977847",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Piąta Pora Roku Ewa Opiela ": {
+      "corrections": [
+        {
+          "date": "2025-07-24T13:27:22.387974",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Piąta Pora Roku Ewa Opiela ",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T13:27:22.388003",
+          "field": "brutto",
+          "original": "8153",
+          "corrected": 2602.71,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T13:27:22.388012",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "01/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T13:27:22.388019",
+          "field": "termin_platnosci",
+          "original": "29.07.2025",
+          "corrected": "2025-07-19",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "PHU Sklep spoczywczo przemysłowy": {
+      "corrections": [
+        {
+          "date": "2025-07-24T16:09:12.048398",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "PHU Sklep spoczywczo przemysłowy",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T16:09:12.048427",
+          "field": "kwota_netto",
+          "original": "100",
+          "corrected": 287.04,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T16:09:12.048436",
+          "field": "vat",
+          "original": "97.68",
+          "corrected": 22.96,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T16:09:12.048456",
+          "field": "brutto",
+          "original": "100",
+          "corrected": 310,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-24T16:09:12.048465",
+          "field": "kategoria",
+          "original": "Wynagrodzenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Piąta Pora Roku": {
+      "corrections": [
+        {
+          "date": "2025-07-27T16:12:31.621947",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Piąta Pora Roku",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T16:12:31.621978",
+          "field": "brutto",
+          "original": "8153",
+          "corrected": 2602.17,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T16:12:31.621990",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "01/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T16:12:31.621997",
+          "field": "termin_platnosci",
+          "original": "29.07.2025",
+          "corrected": "2025-07-29",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "AB Bechcicki sp. z o.o": {
+      "corrections": [
+        {
+          "date": "2025-07-27T17:01:34.296534",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "AB Bechcicki sp. z o.o",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:01:34.296558",
+          "field": "kwota_netto",
+          "original": "243.98",
+          "corrected": 198.36,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:01:34.296566",
+          "field": "vat",
+          "original": "166.31",
+          "corrected": 45.62,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:01:34.296572",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:01:34.296577",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Bydgoszcz, Fordońska 199",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "APCOA Polska Sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-27T17:10:30.038015",
+          "field": "kontrahent",
+          "original": "Artyz Sp. Z O.O.",
+          "corrected": "APCOA Polska Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:10:30.038047",
+          "field": "nip",
+          "original": "Do uzupełnienia",
+          "corrected": "5260307689",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:10:30.038090",
+          "field": "data_wystawienia",
+          "original": "2025-07-27",
+          "corrected": "2025-07-21",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:10:30.038099",
+          "field": "typ",
+          "original": "Faktura uproszczona",
+          "corrected": "Faktura",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:10:30.038107",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Transport",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "AB Bechcicki sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-27T17:36:31.011317",
+          "field": "kwota_netto",
+          "original": "415.74",
+          "corrected": 338,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:36:31.011331",
+          "field": "vat",
+          "original": "282.61",
+          "corrected": 77.74,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:55:54.141447",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "AB Bechcicki sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:55:54.141468",
+          "field": "kwota_netto",
+          "original": "690.03",
+          "corrected": 190.3,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:55:54.141475",
+          "field": "vat",
+          "original": "158.71",
+          "corrected": 43.77,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:55:54.141481",
+          "field": "brutto",
+          "original": "2025",
+          "corrected": 234.07,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:55:54.141486",
+          "field": "lokal",
+          "original": "Gdańsk, Chrobrego 76",
+          "corrected": "Bydgoszcz, Fordońska 199",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:01:07.911731",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "AB Bechcicki sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:01:07.911752",
+          "field": "brutto",
+          "original": "2025",
+          "corrected": 234.07,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:01:07.911758",
+          "field": "lokal",
+          "original": "Bydgoszcz, Fordońska 199",
+          "corrected": "Radom, Kazimierza Kelles-Krauza 34C",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Castorama Poznań 2 Komorniki": {
+      "corrections": [
+        {
+          "date": "2025-07-27T17:34:03.002639",
+          "field": "kontrahent",
+          "original": "castorama",
+          "corrected": "Castorama Poznań 2 Komorniki",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:34:03.002661",
+          "field": "nip",
+          "original": "Do uzupełnienia",
+          "corrected": "5261009959",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:34:03.002667",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:34:03.002672",
+          "field": "lokal",
+          "original": "CENTRALA",
+          "corrected": "Radom, Kazimierza Kelles-Krauza 34C",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Jolanta Hnaupek BAZA SOKOŁOWSKA": {
+      "corrections": [
+        {
+          "date": "2025-07-27T17:40:28.030395",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Jolanta Hnaupek BAZA SOKOŁOWSKA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:40:28.030424",
+          "field": "brutto",
+          "original": "5",
+          "corrected": 85.62,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:40:28.030436",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wyposażenie",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T17:40:28.030444",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "PRZEDSIĘBIORSTWO HANDLOWE BYSEWO MARZENA MALLEK": {
+      "corrections": [
+        {
+          "date": "2025-07-27T18:03:11.279683",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "PRZEDSIĘBIORSTWO HANDLOWE BYSEWO MARZENA MALLEK",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:03:11.279705",
+          "field": "kwota_netto",
+          "original": "7",
+          "corrected": 470.01,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:03:11.279712",
+          "field": "vat",
+          "original": "23",
+          "corrected": 108.1,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:03:11.279718",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:03:11.279723",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Gdańsk, Chrobrego 76",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Sklepy Komfort S.A.": {
+      "corrections": [
+        {
+          "date": "2025-07-27T18:07:09.860361",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "Sklepy Komfort S.A.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:07:09.860385",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:07:09.860392",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Radom, Kazimierza Kelles-Krauza 34C",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:10:14.701760",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "Sklepy Komfort S.A.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:10:14.701792",
+          "field": "brutto",
+          "original": "3967.39",
+          "corrected": 10070.87,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:10:14.701803",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:10:14.701811",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Radom, Kazimierza Kelles-Krauza 34C",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:18:56.288186",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "Sklepy Komfort S.A.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:18:56.288207",
+          "field": "lokal",
+          "original": "Radom, Kazimierza Kelles-Krauza 34C",
+          "corrected": "Kraków, Os. Złotej Jesieni 7",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Kontener Express Magdalena Małek": {
+      "corrections": [
+        {
+          "date": "2025-07-27T18:17:17.511935",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Kontener Express Magdalena Małek",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:17:17.511972",
+          "field": "lokal",
+          "original": "CENTRALA",
+          "corrected": "Kraków, Os. Złotej Jesieni 7",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Zoom Communications, Inc.": {
+      "corrections": [
+        {
+          "date": "2025-07-27T18:21:18.671242",
+          "field": "kontrahent",
+          "original": "Artyz Sp. Z O.O.",
+          "corrected": "Zoom Communications, Inc.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:21:18.671265",
+          "field": "nip",
+          "original": "Do uzupełnienia",
+          "corrected": "0000000000",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:21:18.671272",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:21:18.671278",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "POMORSKA AGENCJA DORADZTWA FINANSOWEGO I SZKOLE\u0000 PADFIS SP. Z O.O.": {
+      "corrections": [
+        {
+          "date": "2025-07-27T18:24:03.432881",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "POMORSKA AGENCJA DORADZTWA FINANSOWEGO I SZKOLE\u0000 PADFIS SP. Z O.O.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:24:03.432910",
+          "field": "vat",
+          "original": "23",
+          "corrected": 1024.9,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:24:03.432918",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:24:03.432925",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "IKEA Retail Sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-27T18:25:30.857289",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "IKEA Retail Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:25:30.857317",
+          "field": "vat",
+          "original": "23",
+          "corrected": 163.34,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:25:30.857326",
+          "field": "brutto",
+          "original": "14867",
+          "corrected": 873.49,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:25:30.857335",
+          "field": "kategoria",
+          "original": "Wyposażenie placówki",
+          "corrected": "Wyposażenie",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-27T18:25:30.857342",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    }
+  },
+  "field_corrections": {
+    "vat": {
+      "wrong_patterns": [
+        "value_was:23",
+        "value_was:8509.14",
+        "value_was:40.41",
+        "value_was:1333,68",
+        "value_was:46.62",
+        "value_was:129",
+        "value_was:276.92",
+        "value_was:10.28",
+        "value_was:97.68",
+        "value_was:166.31",
+        "value_was:1727.37",
+        "value_was:282.61",
+        "value_was:158.71"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 24,
+      "successful_attempts": 0
+    },
+    "numer_faktury": {
+      "wrong_patterns": [
+        "value_was:Do uzupełnienia",
+        "value_was:K3/31"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 34,
+      "successful_attempts": 0
+    },
+    "kategoria": {
+      "wrong_patterns": [
+        "value_was:Koszty centrala",
+        "value_was:Czynsz franczyza",
+        "value_was:Do ustalenia",
+        "value_was:Media",
+        "value_was:Wynagrodzenia",
+        "value_was:Remont",
+        "value_was:Wyposażenie placówki"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 82,
+      "successful_attempts": 0
+    },
+    "lokal": {
+      "wrong_patterns": [
+        "value_was:Do ustalenia",
+        "value_was:Szczecin, Mieszka I 62",
+        "value_was:Poznań, Serbska 11",
+        "value_was:Warszawa, Bacha 2",
+        "value_was:Łódź, Wieniawskiego 40",
+        "value_was:CENTRALA",
+        "value_was:Gdańsk, Chrobrego 76",
+        "value_was:Częstochowa, Obrońców Poczty Gdańskiej 8",
+        "value_was:Bydgoszcz, Fordońska 199",
+        "value_was:Radom, Kazimierza Kelles-Krauza 34C"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 91,
+      "successful_attempts": 0
+    },
+    "kwota_netto": {
+      "wrong_patterns": [
+        "value_was:2156.62",
+        "value_was:1",
+        "value_was:269.37",
+        "value_was:7132.28",
+        "value_was:566.39",
+        "value_was:561.36",
+        "value_was:350.28",
+        "value_was:1200",
+        "value_was:1204",
+        "value_was:44.72",
+        "value_was:54.23",
+        "value_was:7",
+        "value_was:100",
+        "value_was:243.98",
+        "value_was:130.42",
+        "value_was:7510.32",
+        "value_was:4403.78",
+        "value_was:415.74",
+        "value_was:690.03",
+        "value_was:545"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 33,
+      "successful_attempts": 0
+    },
+    "kontrahent": {
+      "wrong_patterns": [
+        "value_was:NABYWCA:",
+        "value_was:Nabywca",
+        "value_was:Data dokonania lub zakończenia dostawy towarów lub wykonania usługi: 31.07.2025",
+        "value_was:Cztery Pory Roku",
+        "value_was:Kupujący:",
+        "value_was:Klient:",
+        "value_was:Artyz Sp. Z O.O.",
+        "value_was:castorama"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 76,
+      "successful_attempts": 0
+    },
+    "termin_platnosci": {
+      "wrong_patterns": [
+        "value_was:14/07/2025",
+        "value_was:21-07-2025",
+        "value_was:06-07-2025",
+        "value_was:10.07.2025",
+        "value_was:BRAK",
+        "value_was:21.07.2025",
+        "value_was:26-07-2025",
+        "value_was:27.06.2025",
+        "value_was:15.07.2025",
+        "value_was:23-07-2025",
+        "value_was:03-08-2025",
+        "value_was:29.07.2025",
+        "value_was:04-08-2025"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 49,
+      "successful_attempts": 0
+    },
+    "brutto": {
+      "wrong_patterns": [
+        "value_was:596",
+        "value_was:87.29",
+        "value_was:7917",
+        "value_was:8153",
+        "value_was:2025",
+        "value_was:40650",
+        "value_was:345754",
+        "value_was:1480.92",
+        "value_was:1",
+        "value_was:2128",
+        "value_was:2113",
+        "value_was:55",
+        "value_was:50000",
+        "value_was:44828",
+        "value_was:100",
+        "value_was:5",
+        "value_was:3967.39",
+        "value_was:14867"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 38,
+      "successful_attempts": 0
+    },
+    "data_wystawienia": {
+      "wrong_patterns": [
+        "value_was:2025-07-17",
+        "value_was:2025-07-18",
+        "value_was:2025-07-22",
+        "value_was:2025-07-23",
+        "value_was:2025-07-27"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 29,
+      "successful_attempts": 0
+    },
+    "nip": {
+      "wrong_patterns": [
+        "value_was:82077000\n29",
+        "value_was:Do uzupełnienia",
+        "value_was:5128132920"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 8,
+      "successful_attempts": 0
+    },
+    "typ": {
+      "wrong_patterns": [
+        "value_was:Faktura uproszczona"
+      ],
+      "correct_patterns": [],
+      "success_rate": 0.0,
+      "total_attempts": 7,
+      "successful_attempts": 0
+    }
+  },
+  "total_corrections": 471,
+  "accuracy_stats": {}
+}

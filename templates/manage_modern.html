@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artyz - Panel Zarządzania</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Reset & Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f8f9fa;
+            color: #2d3436;
+            line-height: 1.6;
+            margin: 0;
+            padding-left: 200px;
+            transition: padding-left 0.3s ease;
+        }
+
+        body.sidebar-collapsed {
+            padding-left: 50px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 200px;
+            height: 100vh;
+            background: #143134;
+            z-index: 1001;
+            transition: width 0.3s ease;
+            overflow: hidden;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .sidebar.collapsed {
+            width: 50px;
+        }
+
+        .sidebar-header {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 60px;
+        }
+
+        .sidebar-toggle {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+            transition: background 0.2s;
+            min-width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-toggle:hover {
+            background: rgba(175, 209, 23, 0.2);
+        }
+
+        .sidebar-logo {
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            white-space: nowrap;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar.collapsed .sidebar-logo {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sidebar-menu {
+            padding: 10px 0;
+        }
+
+        .sidebar-item {
+            display: block;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            padding: 10px 15px;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .sidebar-item:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            text-decoration: none;
+        }
+
+        .sidebar-item.active {
+            background: rgba(175, 209, 23, 0.2);
+            color: #AFD117;
+            border-left-color: #AFD117;
+        }
+
+        .sidebar-item i {
+            font-size: 1.1rem;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .sidebar-item-text {
+            white-space: nowrap;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar.collapsed .sidebar-item-text {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sidebar.collapsed .sidebar-item {
+            position: relative;
+            width: 50px;
+            height: 50px;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-left: none;
+            gap: 0;
+        }
+
+        .sidebar.collapsed .sidebar-item i {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            margin: 0;
+            font-size: 1.2rem;
+        }
+
+        .sidebar.collapsed .sidebar-item.active {
+            background: rgba(175, 209, 23, 0.2);
+            color: #AFD117;
+            border-left: none;
+        }
+
+
+        /* Search Section */
+        .search-section {
+            background: white;
+            padding: 30px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .search-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .search-filters {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-title {
+            background: #2d3748;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 200px;
+        }
+
+        .filter-select {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            background: white;
+            font-size: 1rem;
+            color: #2d3436;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        .filter-select:hover {
+            border-color: #a0d117;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #a0d117;
+            box-shadow: 0 0 0 3px rgba(160, 209, 23, 0.1);
+        }
+
+        /* Main Content */
+        .main-content {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* Section Headers */
+        .section-header {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .section-subtitle {
+            color: #718096;
+            font-size: 1rem;
+        }
+
+        /* Card Grid */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 30px;
+            margin-bottom: 60px;
+        }
+
+        /* Location Cards */
+        .location-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .location-card:hover {
+            box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            transform: translateY(-2px);
+        }
+
+        .location-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #a0d117 0%, #7fb921 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .location-card:hover::before {
+            opacity: 1;
+        }
+
+        .location-name {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+
+        .location-address {
+            color: #718096;
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .location-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #a0d117;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #7fb921;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(160, 209, 23, 0.3);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #2d3748;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .btn-danger {
+            background: #e53e3e;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c53030;
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.875rem;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            color: #718096;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 600px;
+            margin: 50px auto;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            padding: 24px 32px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #718096;
+            cursor: pointer;
+            padding: 0;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: #f7fafc;
+            color: #2d3748;
+        }
+
+        .modal-body {
+            padding: 32px;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #a0d117;
+            box-shadow: 0 0 0 3px rgba(160, 209, 23, 0.1);
+        }
+
+        /* Teacher Profile Style */
+        .profile-section {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 40px;
+        }
+
+        .profile-header {
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+            margin-bottom: 32px;
+        }
+
+        .profile-image {
+            width: 120px;
+            height: 120px;
+            border-radius: 12px;
+            object-fit: cover;
+            background: #e2e8f0;
+        }
+
+        .profile-info {
+            flex: 1;
+        }
+
+        .profile-name {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+
+        .profile-role {
+            color: #a0d117;
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .profile-location {
+            color: #718096;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .age-groups {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .age-badge {
+            background: #e6f3ff;
+            color: #2d5aa0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 40px;
+        }
+
+        .quick-actions-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 16px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <button class="sidebar-toggle" onclick="toggleSidebar()">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="sidebar-logo">
+                Panel Zarządzania
+            </div>
+        </div>
+        <nav class="sidebar-menu">
+            <a href="/" class="sidebar-item">
+                <i class="fas fa-home"></i>
+                <span class="sidebar-item-text">Strona główna</span>
+            </a>
+            <a href="/manage" class="sidebar-item active">
+                <i class="fas fa-tachometer-alt"></i>
+                <span class="sidebar-item-text">Dashboard</span>
+            </a>
+            <a href="/manage/kategorie" class="sidebar-item">
+                <i class="fas fa-tags"></i>
+                <span class="sidebar-item-text">Kategorie</span>
+            </a>
+            <a href="/manage/lokale" class="sidebar-item">
+                <i class="fas fa-map-marker-alt"></i>
+                <span class="sidebar-item-text">Lokale</span>
+            </a>
+            <a href="/manage/users" class="sidebar-item">
+                <i class="fas fa-users"></i>
+                <span class="sidebar-item-text">Użytkownicy</span>
+            </a>
+            <a href="/manage/kontrahenci" class="sidebar-item">
+                <i class="fas fa-robot"></i>
+                <span class="sidebar-item-text">Kontrahenci AI</span>
+            </a>
+            <a href="/manage/statystyki" class="sidebar-item">
+                <i class="fas fa-chart-line"></i>
+                <span class="sidebar-item-text">Statystyki</span>
+            </a>
+            <a href="/upload" class="sidebar-item">
+                <i class="fas fa-upload"></i>
+                <span class="sidebar-item-text">Upload faktur</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Search Section -->
+    <section class="search-section">
+        <div class="search-container">
+            <div class="search-filters">
+                <div class="search-title">
+                    <i class="fas fa-map-marker-alt"></i>
+                    Wybierz na mapie
+                </div>
+                <select class="filter-select" id="cityFilter">
+                    <option value="">Miasto - dowolne</option>
+                    <option value="warszawa">Warszawa</option>
+                    <option value="krakow">Kraków</option>
+                    <option value="poznan">Poznań</option>
+                    <option value="szczecin">Szczecin</option>
+                    <option value="lodz">Łódź</option>
+                </select>
+                <select class="filter-select" id="typeFilter">
+                    <option value="">Typ - dowolny</option>
+                    <option value="lokal">Lokal</option>
+                    <option value="franczyza">Franczyza</option>
+                    <option value="centrala">Centrala</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <h3 class="quick-actions-title">Szybkie akcje</h3>
+            <div class="action-buttons">
+                <a href="/manage/kategorie" class="btn btn-primary">
+                    <i class="fas fa-tags"></i> Zarządzaj kategoriami
+                </a>
+                <a href="/manage/lokale" class="btn btn-primary">
+                    <i class="fas fa-building"></i> Zarządzaj lokalami
+                </a>
+                <a href="/manage/users" class="btn btn-primary">
+                    <i class="fas fa-users"></i> Zarządzaj użytkownikami
+                </a>
+                <a href="/manage/kontrahenci" class="btn btn-secondary">
+                    <i class="fas fa-robot"></i> Kontrahenci AI
+                </a>
+                <a href="/manage/statystyki" class="btn btn-secondary">
+                    <i class="fas fa-chart-line"></i> Statystyki
+                </a>
+            </div>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">{{ lokale|length if lokale else '0' }}</div>
+                <div class="stat-label">Lokale</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ kategorie|length if kategorie else '0' }}</div>
+                <div class="stat-label">Kategorie</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">19</div>
+                <div class="stat-label">Ajenci</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value">{{ kontrahenci_stats.total if kontrahenci_stats else '0' }}</div>
+                <div class="stat-label">Kontrahenci AI</div>
+            </div>
+        </div>
+
+        <!-- Locations Section -->
+        <section>
+            <div class="section-header">
+                <h2 class="section-title">Lokalizacje</h2>
+                <p class="section-subtitle">Zarządzaj swoimi lokalizacjami w całej Polsce</p>
+            </div>
+
+            <div class="card-grid" id="locationsGrid">
+                <!-- Dynamically generated location cards -->
+                {% for lokal in lokale %}
+                <div class="location-card" data-city="{{ lokal.split(',')[0].lower() if ',' in lokal else '' }}">
+                    <h3 class="location-name">{{ lokal }}</h3>
+                    <p class="location-address">
+                        {% if lokal == 'CENTRALA' %}
+                            Siedziba główna
+                        {% elif 'Warszawa' in lokal %}
+                            {% if 'Tarnowiecka' in lokal %}ul. Tarnowiecka 13, 04-175 Warszawa
+                            {% elif 'Bacha' in lokal %}ul. Bacha 2, 02-647 Warszawa
+                            {% else %}Warszawa{% endif %}
+                        {% elif 'Kraków' in lokal %}
+                            {% if 'Pachońskiego' in lokal %}ul. Pachońskiego 9, 31-223 Kraków
+                            {% elif 'Os. Złotej Jesieni' in lokal %}Os. Złotej Jesieni 7, 31-827 Kraków
+                            {% else %}Kraków{% endif %}
+                        {% elif 'Poznań' in lokal %}
+                            {% if 'Langiewicza' in lokal %}ul. Langiewicza 23, 61-502 Poznań
+                            {% elif 'Piękna' in lokal %}ul. Piękna 51, 61-824 Poznań
+                            {% elif 'Serbska' in lokal %}ul. Serbska 11, 61-696 Poznań
+                            {% else %}Poznań{% endif %}
+                        {% elif 'Szczecin' in lokal %}
+                            {% if 'Felczaka' in lokal %}ul. Felczaka 20, 71-417 Szczecin
+                            {% elif 'Miodowa' in lokal %}ul. Miodowa 191, 71-237 Szczecin
+                            {% elif 'Mieszka I' in lokal %}ul. Mieszka I 62, 70-760 Szczecin
+                            {% elif 'Wierzyńskiego' in lokal %}ul. Wierzyńskiego 7a, 71-206 Szczecin
+                            {% else %}Szczecin{% endif %}
+                        {% else %}
+                            Lokalizacja w Polsce
+                        {% endif %}
+                    </p>
+                    <div class="location-actions">
+                        <button class="btn btn-primary btn-sm" onclick="selectLocation('{{ lokal }}')">
+                            Wybierz
+                        </button>
+                        <button class="btn btn-secondary btn-sm" onclick="editLocation('{{ lokal }}')">
+                            Edytuj
+                        </button>
+                        {% if lokal != 'CENTRALA' %}
+                        <button class="btn btn-danger btn-sm" onclick="deleteLocation('{{ lokal }}')">
+                            Usuń
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Add Location Button -->
+        <div style="text-align: center; margin: 40px 0;">
+            <button class="btn btn-primary" onclick="showAddLocationModal()">
+                <i class="fas fa-plus-circle"></i> Dodaj nową lokalizację
+            </button>
+        </div>
+    </main>
+
+    <!-- Add Location Modal -->
+    <div id="addLocationModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Dodaj nową lokalizację</h3>
+                <button class="modal-close" onclick="hideAddLocationModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="addLocationForm">
+                    <div class="form-group">
+                        <label class="form-label">Nazwa lokalizacji</label>
+                        <input type="text" name="locationName" class="form-input" placeholder="np. Warszawa, Mokotów" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Adres</label>
+                        <input type="text" class="form-input" placeholder="np. ul. Puławska 12, 02-566 Warszawa">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Typ</label>
+                        <select class="form-input">
+                            <option>Lokal</option>
+                            <option>Franczyza</option>
+                            <option>Centrala</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Liczba sal</label>
+                        <input type="number" class="form-input" min="1" value="1">
+                    </div>
+                    <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                        <button type="button" class="btn btn-secondary" onclick="hideAddLocationModal()">
+                            Anuluj
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Zapisz
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sidebar toggle functionality
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const body = document.body;
+            
+            sidebar.classList.toggle('collapsed');
+            body.classList.toggle('sidebar-collapsed');
+            
+            // Save state to localStorage
+            const isCollapsed = sidebar.classList.contains('collapsed');
+            localStorage.setItem('sidebar-collapsed', isCollapsed);
+        }
+
+        // Load sidebar state on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const isCollapsed = localStorage.getItem('sidebar-collapsed') === 'true';
+            if (isCollapsed) {
+                document.getElementById('sidebar').classList.add('collapsed');
+                document.body.classList.add('sidebar-collapsed');
+            }
+        });
+
+        // Modal functions
+        function showAddLocationModal() {
+            document.getElementById('addLocationModal').style.display = 'block';
+        }
+
+        function hideAddLocationModal() {
+            document.getElementById('addLocationModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('addLocationModal');
+            if (event.target === modal) {
+                hideAddLocationModal();
+            }
+        }
+
+        // Filter functionality
+        document.getElementById('cityFilter').addEventListener('change', filterLocations);
+        document.getElementById('typeFilter').addEventListener('change', filterLocations);
+
+        function filterLocations() {
+            const city = document.getElementById('cityFilter').value.toLowerCase();
+            const type = document.getElementById('typeFilter').value;
+            
+            const cards = document.querySelectorAll('.location-card');
+            cards.forEach(card => {
+                const cardCity = card.dataset.city || '';
+                const cardName = card.querySelector('.location-name').textContent.toLowerCase();
+                
+                let showCard = true;
+                
+                // Filter by city
+                if (city && !cardCity.includes(city) && !cardName.includes(city)) {
+                    showCard = false;
+                }
+                
+                // Filter by type (simplified for now)
+                if (type === 'centrala' && !cardName.includes('centrala')) {
+                    showCard = false;
+                } else if (type === 'lokal' && cardName.includes('centrala')) {
+                    showCard = false;
+                }
+                
+                card.style.display = showCard ? 'block' : 'none';
+            });
+        }
+
+        // Location management functions
+        function selectLocation(lokal) {
+            alert(`Wybrano lokalizację: ${lokal}`);
+            // Here you would handle location selection
+        }
+
+        function editLocation(lokal) {
+            // Populate modal with location data
+            document.getElementById('addLocationModal').style.display = 'block';
+            // You would pre-fill the form with existing data
+        }
+
+        function deleteLocation(lokal) {
+            if (confirm(`Czy na pewno chcesz usunąć lokalizację: ${lokal}?`)) {
+                fetch('/manage/api/lokale', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ lokal: lokal })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Lokalizacja została usunięta');
+                        location.reload();
+                    } else {
+                        alert('Błąd: ' + data.error);
+                    }
+                })
+                .catch(error => {
+                    alert('Błąd połączenia: ' + error);
+                });
+            }
+        }
+
+        // Form submission
+        document.getElementById('addLocationForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const locationName = formData.get('locationName');
+            
+            if (!locationName) {
+                alert('Podaj nazwę lokalizacji');
+                return;
+            }
+            
+            fetch('/manage/api/lokale', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ lokal: locationName })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Lokalizacja została dodana');
+                    hideAddLocationModal();
+                    location.reload();
+                } else {
+                    alert('Błąd: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('Błąd połączenia: ' + error);
+            });
+        });
+    </script>
+</body>
+</html>
