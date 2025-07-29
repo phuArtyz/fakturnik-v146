@@ -2185,6 +2185,16 @@
             
             // Update UI
             populateColumnFilter(column);
+            
+            // Apply filters immediately to reflect changes in the table
+            applyAllFilters();
+            
+            // Update button appearance to show filter is active
+            const button = document.querySelector(`[onclick="toggleColumnFilter('${column}', this)"]`);
+            if (button) {
+                button.classList.add('has-filter');
+            }
+            
             console.log(`✅ Selected all options for ${column}:`, columnFilters[column]);
         }
         
@@ -2194,6 +2204,16 @@
             
             // Update UI
             populateColumnFilter(column);
+            
+            // Apply filters immediately to reflect changes in the table
+            applyAllFilters();
+            
+            // Update button appearance to show no filter is active
+            const button = document.querySelector(`[onclick="toggleColumnFilter('${column}', this)"]`);
+            if (button) {
+                button.classList.remove('has-filter');
+            }
+            
             console.log(`❌ Deselected all options for ${column} - returning to show all state`);
         }
         
