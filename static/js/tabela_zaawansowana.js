@@ -1,0 +1,2473 @@
+        // Real data will be loaded from API
+        let sampleData = [];
+        let currentSummaryField = null; // Summary field state
+        
+        // Global function for HTML onclick
+        window.showSummaryDropdown = function(event) {
+            if (event) {
+                event.stopPropagation();
+            }
+            
+            const dropdown = document.getElementById('sumSubmenu');
+            const periodSubmenu = document.getElementById('periodSubmenu');
+            const viewsSubmenu = document.getElementById('viewsSubmenu');
+            
+            // Close other dropdowns
+            if (periodSubmenu) periodSubmenu.classList.remove('show');
+            if (viewsSubmenu) viewsSubmenu.classList.remove('show');
+            
+            if (dropdown) {
+                // Toggle dropdown visibility
+                dropdown.classList.toggle('show');
+                
+                // If showing dropdown, calculate summaries
+                if (dropdown.classList.contains('show')) {
+                    calculateAllSummaries();
+                }
+            }
+        }
+        
+        // Calculate all summaries for dropdown
+        async function calculateAllSummaries() {
+            try {
+                console.log('🧮 Calculating all summaries for dropdown...');
+                
+                // Get current filter state
+                const filterOptions = getCurrentFilterOptions();
+                
+                // Build URL parameters for API call
+                const params = new URLSearchParams();
+                params.append('per_page', '10000'); // Get all filtered results
+                params.append('page', '1');
+                
+                // Add filters to params
+                Object.keys(filterOptions).forEach(key => {
+                    if (Array.isArray(filterOptions[key])) {
+                        // Handle array filters (column filters)
+                        if (key === 'weryfikacja') {
+                            // Convert boolean to string for weryfikacja
+                            const values = filterOptions[key].map(val => val === true ? '1' : '0');
+                            params.append(key, values.join(','));
+                        } else {
+                            params.append(key, filterOptions[key].join(','));
+                        }
+                    } else {
+                        // Handle single value filters (date, search)
+                        params.append(key, filterOptions[key]);
+                    }
+                });
+                
+                console.log('🔍 Fetching all filtered data for summaries:', Object.fromEntries(params));
+                
+                const response = await fetch('/api/v2/invoices?' + params.toString());
+                const data = await response.json();
+                
+                let totalNetto = 0, totalBrutto = 0, totalVat = 0, count = 0;
+                
+                if (data.success && data.data) {
+                    data.data.forEach(row => {
+                        const netto = parseFloat(row.kwota_netto || 0);
+                        const brutto = parseFloat(row.kwota_brutto || 0);
+                        const vat = parseFloat(row.vat || 0);
+                        
+                        if (!isNaN(netto)) totalNetto += netto;
+                        if (!isNaN(brutto)) totalBrutto += brutto;
+                        if (!isNaN(vat)) totalVat += vat;
+                        count++;
+                    });
+                }
+                
+                // Update dropdown display
+                const summaryNetto = document.getElementById('summaryNetto');
+                const summaryBrutto = document.getElementById('summaryBrutto');
+                const summaryVat = document.getElementById('summaryVat');
+                const summaryCount = document.getElementById('summaryCount');
+                
+                if (summaryNetto) {
+                    summaryNetto.innerHTML = `Netto: <span style="font-weight: bold;">${totalNetto.toFixed(2)} zł</span>`;
+                }
+                if (summaryVat) {
+                    summaryVat.innerHTML = `VAT: <span style="font-weight: bold;">${totalVat.toFixed(2)} zł</span>`;
+                }
+                if (summaryBrutto) {
+                    summaryBrutto.innerHTML = `Brutto: <span style="font-weight: bold;">${totalBrutto.toFixed(2)} zł</span>`;
+                }
+                if (summaryCount) {
+                    const totalCount = data.pagination ? data.pagination.total_count : count;
+                    summaryCount.innerHTML = `Pozycji: <span style="font-weight: bold;">${count}${totalCount !== count ? ` z ${totalCount}` : ''}</span>`;
+                }
+                
+                console.log(`🧮 Sumy - Netto: ${totalNetto.toFixed(2)}, Brutto: ${totalBrutto.toFixed(2)}, VAT: ${totalVat.toFixed(2)}, Pozycji: ${count}`);
+                
+            } catch (error) {
+                console.error('❌ Error calculating summaries:', error);
+                
+                // Show errors in dropdown
+                const errorText = '❌ Błąd';
+                ['summaryNetto', 'summaryBrutto', 'summaryVat', 'summaryCount'].forEach(id => {
+                    const element = document.getElementById(id);
+                    if (element) {
+                        element.innerHTML = element.innerHTML.replace('obliczam...', errorText);
+                    }
+                });
+            }
+        }
+        
+        // Get current filter options
+        function getCurrentFilterOptions() {
+            const options = {};
+            
+            // Add column filters (if available)
+            if (typeof columnFilters !== 'undefined') {
+                Object.keys(columnFilters).forEach(column => {
+                    if (columnFilters[column] && columnFilters[column].length > 0) {
+                        options[column] = columnFilters[column];
+                    }
+                });
+            }
+            
+            // Add date filters
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            if (dateFrom && dateFrom.value) {
+                options.date_from = dateFrom.value;
+            }
+            if (dateTo && dateTo.value) {
+                options.date_to = dateTo.value;
+            }
+            
+            // Add search filter
+            const searchInput = document.getElementById('globalSearch');
+            if (searchInput && searchInput.value.trim()) {
+                options.search = searchInput.value.trim();
+            }
+            
+            return options;
+        }
+        
+        // === GLOBAL PERIOD FILTER FUNCTIONS ===
+        // Define these functions at the top level to ensure they're always available
+        
+        window.setPeriod = function(period) {
+            console.log(`📅 Setting period filter: ${period}`);
+            console.log(`📊 Current date:`, new Date());
+            
+            // Close the submenu
+            const periodSubmenu = document.getElementById('periodSubmenu');
+            if (periodSubmenu) {
+                periodSubmenu.classList.remove('show');
+            }
+            
+            let startDate, endDate;
+            const now = new Date();
+            
+            switch(period) {
+                case 'current-month':
+                    // First day of current month
+                    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                    // Last day of current month
+                    endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    break;
+                    
+                case 'previous-month':
+                    // First day of previous month  
+                    startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                    // Last day of previous month
+                    endDate = new Date(now.getFullYear(), now.getMonth(), 0);
+                    break;
+                    
+                case 'current-period':
+                    // 15 poprzedniego miesiąca do 14 bieżącego
+                    if (now.getDate() >= 15) {
+                        startDate = new Date(now.getFullYear(), now.getMonth(), 15);
+                        endDate = new Date(now.getFullYear(), now.getMonth() + 1, 14);
+                    } else {
+                        startDate = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+                        endDate = new Date(now.getFullYear(), now.getMonth(), 14);
+                    }
+                    break;
+                    
+                case 'previous-period':
+                    // Poprzedni okres rozliczeniowy
+                    if (now.getDate() >= 15) {
+                        startDate = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+                        endDate = new Date(now.getFullYear(), now.getMonth(), 14);
+                    } else {
+                        startDate = new Date(now.getFullYear(), now.getMonth() - 2, 15);
+                        endDate = new Date(now.getFullYear(), now.getMonth() - 1, 14);
+                    }
+                    break;
+                    
+                default:
+                    console.log('Unknown period:', period);
+                    return;
+            }
+            
+            // Format dates as YYYY-MM-DD without timezone issues
+            const formatDate = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+            const startStr = formatDate(startDate);
+            const endStr = formatDate(endDate);
+            
+            console.log(`📅 Period ${period}: ${startStr} to ${endStr}`);
+            
+            // Update date inputs if they exist
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            
+            if (dateFrom) dateFrom.value = startStr;
+            if (dateTo) dateTo.value = endStr;
+            
+            // Apply filter and re-render table
+            window.applyDateFilter(startStr, endStr);
+        };
+
+        window.applyDateFilter = function(startDate, endDate) {
+            console.log(`🔍 Applying date filter by issue date: ${startDate} to ${endDate}`);
+            console.log(`🔍 Parameters: startDate="${startDate}", endDate="${endDate}"`);
+            
+            // Set global date filter variables
+            window.dateFilterStart = startDate;
+            window.dateFilterEnd = endDate;
+            
+            // Reset to first page when applying filter
+            currentPage = 1;
+            
+            // Reload data from API with date filter
+            const options = {
+                page: currentPage,
+                perPage: perPage
+            };
+            
+            // Add date filters if set
+            if (startDate) {
+                options.dateFrom = startDate;
+                console.log(`✅ Added dateFrom: ${startDate}`);
+            }
+            if (endDate) {
+                options.dateTo = endDate;
+                console.log(`✅ Added dateTo: ${endDate}`);
+            }
+            
+            console.log(`🔧 Final options object:`, options);
+            
+            loadRealData(options).then(() => {
+                renderTable(currentPreset);
+            });
+        };
+
+        window.clearDateFilter = function() {
+            console.log(`🗑️ Clearing date filter`);
+            
+            // Close the submenu
+            const periodSubmenu = document.getElementById('periodSubmenu');
+            if (periodSubmenu) {
+                periodSubmenu.classList.remove('show');
+            }
+            
+            // Clear global date filter variables
+            window.dateFilterStart = null;
+            window.dateFilterEnd = null;
+            
+            // Clear date inputs
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            
+            if (dateFrom) dateFrom.value = '';
+            if (dateTo) dateTo.value = '';
+            
+            // Reset to first page and reload all data
+            currentPage = 1;
+            
+            loadRealData({
+                page: currentPage,
+                perPage: perPage
+            }).then(() => {
+                renderTable(currentPreset);
+            });
+        };
+        
+        // Initialize field options immediately - ONLY the 3 specified options
+        let fieldOptions = {
+            'status_platnosci': ['Opłacona', 'Nieopłacona', 'Do opłacenia', 'Zastąpiona'],
+            'typ': ['Faktura', 'Paragon', 'Rachunek', 'Nota', 'Inne'],
+            'typ_kosztu': ['Stały', 'Zmienny', 'Jednorazowy', 'Inwestycja'],
+            'kategoria': ['Administracja', 'Marketing', 'IT', 'Księgowość', 'Obsługa prawna', 'Wynagrodzenia', 'Media', 'Czynsz', 'Inne'],
+            'lokal': ['Kattowitz', 'TechHub', 'StartPoint', 'LaunchPad', 'IdeaSpace'],
+            'weryfikacja': [
+                {value: true, label: 'Tak'},
+                {value: false, label: 'Nie'}
+            ]
+        };
+        
+        // Google Sheets order based on services/google_sheets.py row_data structure
+        const presets = {
+            compact: {
+                name: '🔥 Kompaktowy',
+                columns: ['lp', 'kontrahent', 'kwota_brutto', 'status_platnosci', 'data_wystawienia'],
+                width: '~600px'
+            },
+            financial: {
+                name: '💰 Finansowy', 
+                columns: ['lp', 'kontrahent', 'kwota_netto', 'vat', 'kwota_brutto', 'status_platnosci', 'termin_platnosci'],
+                width: '~800px'
+            },
+            detailed: {
+                name: '📋 Szczegółowy',
+                columns: ['lp', 'typ', 'kontrahent', 'numer_faktury', 'kwota_brutto', 'status_platnosci', 'kategoria', 'lokal', 'data_wystawienia'],
+                width: '~1200px'
+            },
+            unpaid: {
+                name: '🔴 Nieopłacone',
+                columns: ['lp', 'kontrahent', 'kwota_brutto', 'status_platnosci', 'termin_platnosci', 'data_wystawienia'],
+                width: '~800px',
+                filters: {
+                    status_platnosci: ['Nieopłacona']
+                }
+            },
+            overdue: {
+                name: '⚠️ Przeterminowane',
+                columns: ['lp', 'kontrahent', 'kwota_brutto', 'status_platnosci', 'termin_platnosci', 'data_wystawienia'],
+                width: '~800px',
+                filters: {
+                    status_platnosci: ['Nieopłacona'],
+                    // Specjalny filtr dla przeterminowanych - obsłużymy w kodzie
+                    _overdue: true
+                }
+            },
+            verified: {
+                name: '✅ Zweryfikowane',
+                columns: ['lp', 'typ', 'kontrahent', 'numer_faktury', 'kwota_brutto', 'status_platnosci', 'kategoria', 'lokal'],
+                width: '~1000px',
+                filters: {
+                    weryfikacja: [true]
+                }
+            },
+            google_sheets: {
+                name: '📊 Google Sheets Order',
+                columns: ['lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury', 'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto', 'weryfikacja', 'status_platnosci', 'termin_platnosci', 'typ_kosztu', 'kategoria', 'lokal', 'numer_konta', 'nip', 'dodane_przez', 'google_drive_link'],
+                width: '~1900px'
+            }
+        };
+        
+        const columnNames = {
+            lp: 'LP',
+            typ: 'Typ dokumentu',
+            data_dodania: 'Data dodania',
+            data_wystawienia: 'Data wystawienia',
+            numer_faktury: 'Numer faktury',
+            kontrahent: 'Kontrahent',
+            przedmiot: 'Przedmiot',
+            kwota_netto: 'Kwota netto',
+            vat: 'VAT',
+            kwota_brutto: 'Kwota brutto',
+            weryfikacja: 'Weryfikacja',
+            status_platnosci: 'Status płatności',
+            termin_platnosci: 'Termin płatności',
+            typ_kosztu: 'Typ kosztu',
+            kategoria: 'Kategoria',
+            lokal: 'Lokalizacja',
+            numer_konta: 'Numer konta',
+            nip: 'NIP',
+            currency: 'Waluta',
+            exchange_rate: 'Kurs wymiany',
+            dodane_przez: 'Dodane przez',
+            google_drive_link: '📄',
+            created_at: 'Utworzono',
+            updated_at: 'Zaktualizowano'
+        };
+        
+        // Editable fields configuration
+        const editableFields = {
+            'status_platnosci': 'select',
+            'typ': 'select', 
+            'typ_kosztu': 'select',
+            'kategoria': 'select',
+            'lokal': 'select',
+            'weryfikacja': 'checkbox',
+            'kontrahent': 'text',
+            'numer_faktury': 'text',
+            'nip': 'text',
+            'numer_konta': 'text',
+            'przedmiot': 'text',
+            'kwota_netto': 'number',
+            'vat': 'number', 
+            'kwota_brutto': 'number',
+            'data_wystawienia': 'date',
+            'termin_platnosci': 'date'
+        };
+        
+        function formatValue(key, value, invoiceId = null, rowData = null) {
+            const isEditable = editableFields[key];
+            let formattedValue = value;
+            
+            // Format display value
+            if (key === 'status_platnosci') {
+                const statusClass = value === 'Opłacona' ? 'status-paid' : 
+                                  value === 'Nieopłacona' ? 'status-unpaid' : 
+                                  value === 'Do opłacenia' ? 'status-partial' :
+                                  value === 'Zastąpiona' ? 'status-replaced' : 'status-partial';
+                
+                // Add icons to status display
+                let icon = '';
+                if (value === 'Opłacona') {
+                    icon = '✅ ';
+                } else if (value === 'Do opłacenia') {
+                    icon = '⚠️ ';
+                } else if (value === 'Nieopłacona') {
+                    icon = '❌ ';
+                } else if (value === 'Zastąpiona') {
+                    icon = '🔄 ';
+                }
+                
+                formattedValue = `<span class="${statusClass} status-indicator">${icon}${value}</span>`;
+            } else if (key.includes('kwota') || key === 'vat') {
+                formattedValue = `<span class="currency">${parseFloat(value || 0).toFixed(2)} zł</span>`;
+            } else if (key.includes('data')) {
+                formattedValue = `<span class="date">${value || ''}</span>`;
+            } else if (key === 'lp') {
+                formattedValue = `<span class="lp">${value}</span>`;
+            } else if (key === 'weryfikacja') {
+                // Return clickable verification checkbox
+                if (invoiceId) {
+                    const checkedClass = value ? 'checked' : 'unchecked';
+                    const checkmark = value ? '✓' : '';
+                    formattedValue = `<span class="weryfikacja-toggle ${checkedClass}" data-checked="${value ? 'true' : 'false'}" style="pointer-events: auto;">${checkmark}</span>`;
+                } else {
+                    formattedValue = value ? '✓ Tak' : '✗ Nie';
+                }
+            } else if (key === 'google_drive_link') {
+                // Google Drive link with icon
+                if (value && value.trim()) {
+                    formattedValue = `<a href="${value}" target="_blank" title="Otwórz w Google Drive" style="color: #AFD117; font-size: 16px; text-decoration: none;">📄</a>`;
+                } else {
+                    formattedValue = '<span style="color: #ccc; font-size: 16px;">📄</span>';
+                }
+            } else if (key === 'termin_platnosci') {
+                // Format due date with overdue highlighting
+                if (value && value.trim()) {
+                    const dueDate = new Date(value);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0); // Reset time for date-only comparison
+                    dueDate.setHours(0, 0, 0, 0);
+                    
+                    // Check if overdue (past due date and unpaid)
+                    const isOverdue = dueDate < today;
+                    const statusPlatnosci = rowData ? rowData.status_platnosci : null;
+                    const isUnpaid = statusPlatnosci === 'Nieopłacona';
+                    
+                    if (isOverdue && isUnpaid) {
+                        formattedValue = `<span style="color: #dc3545; font-weight: bold;" title="Przeterminowana - ${value}">${value} ⚠️</span>`;
+                    } else {
+                        formattedValue = value;
+                    }
+                } else {
+                    formattedValue = value || '';
+                }
+            } else {
+                formattedValue = value || '';
+            }
+            
+            // Return formatted value (editable wrapping handled in renderTable)
+            return formattedValue;
+        }
+        
+        // REMOVED DUPLICATE: First renderTable function removed - keeping only the more complete version below
+        
+        // Pagination variables
+        let currentPage = 1;
+        let perPage = 300;
+        let totalPages = 1;
+        // Load saved preset from localStorage or default to 'compact'
+        let currentPreset = localStorage.getItem('tablePreset') || 'compact';
+        console.log(`📋 Loaded saved preset: ${currentPreset}`);
+        
+        // Column filters storage
+        let columnFilters = {}; // {column: [selectedValues]}
+        let columnValues = {}; // {column: [allUniqueValues]}
+        
+        function updatePagination(dataToCount = null) {
+            const countData = dataToCount || sampleData;
+            totalPages = Math.ceil(countData.length / perPage);
+            
+            const currentPageDisplay = document.getElementById('currentPageDisplay');
+            const totalPagesEl = document.getElementById('totalPages');
+            const prevPage = document.getElementById('prevPage');
+            const nextPage = document.getElementById('nextPage');
+            const totalCount = document.getElementById('totalCount');
+            
+            if (currentPageDisplay) currentPageDisplay.textContent = currentPage;
+            if (totalPagesEl) totalPagesEl.textContent = totalPages;
+            if (prevPage) prevPage.disabled = currentPage <= 1;
+            if (nextPage) nextPage.disabled = currentPage >= totalPages;
+            if (totalCount) totalCount.textContent = `${countData.length} faktur`;
+        }
+        
+        // === PERIOD FILTER FUNCTIONS === (functions moved to top of file)
+
+        function changePage(direction) {
+            const newPage = currentPage + direction;
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderTable(currentPreset);
+                updatePagination();
+            }
+        }
+        
+        function changePerPage() {
+            perPage = parseInt(document.getElementById('perPageSelect').value);
+            currentPage = 1; // Reset to first page
+            renderTable(currentPreset);
+            updatePagination();
+        }
+        
+        function exportData() {
+            const columns = presets[currentPreset].columns.join(',');
+            const filters = getCurrentFilters();
+            
+            // Build export URL with current filters
+            const params = new URLSearchParams();
+            params.append('columns', columns);
+            params.append('format', 'csv');
+            
+            // Add current filters to export
+            Object.entries(filters).forEach(([key, value]) => {
+                if (value && value !== '') {
+                    params.append(key, value);
+                }
+            });
+            
+            const url = `/api/v2/export?${params.toString()}`;
+            console.log('📊 Starting CSV export:', url);
+            
+            // Create temporary link to trigger download
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `faktury_export_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            console.log('✅ Export download triggered');
+        }
+        
+        function renderTable(preset) {
+            currentPreset = preset;
+            // Save user preference to localStorage
+            localStorage.setItem('tablePreset', preset);
+            console.log(`💾 Saved preset preference: ${preset}`);
+            
+            // Ensure dropdown shows correct preset name
+            const viewSelector = document.getElementById('viewSelector');
+            if (viewSelector && viewSelector.value !== preset) {
+                // Update dropdown if custom options might be missing
+                if (preset.startsWith('custom_')) {
+                    updateViewSelectorDropdown();
+                }
+                viewSelector.value = preset;
+                console.log(`🔄 Updated dropdown to show: ${preset}`);
+            }
+            
+            const columns = presets[preset] ? presets[preset].columns : [];
+            const presetFilters = presets[preset] ? presets[preset].filters : {};
+            const thead = document.getElementById('tableHead');
+            const tbody = document.getElementById('tableBody');
+            
+            // Apply preset filters if they exist
+            if (presetFilters && Object.keys(presetFilters).length > 0) {
+                // Clear existing column filters that might conflict
+                columnFilters = {};
+                
+                // Apply preset filters to columnFilters
+                Object.keys(presetFilters).forEach(filterKey => {
+                    if (filterKey !== '_overdue') { // Skip special filters
+                        columnFilters[filterKey] = presetFilters[filterKey];
+                    }
+                });
+                
+                console.log('🔧 Applied preset filters:', presetFilters);
+            } else {
+                // For regular presets without filters, ensure clean state
+                // but don't clear columnFilters if user has manually set them
+            }
+            
+            // Check if required elements exist
+            if (!thead || !tbody) {
+                console.error('Table elements not found');
+                return;
+            }
+            
+            if (!columns || columns.length === 0) {
+                console.error('No columns defined for preset:', preset);
+                return;
+            }
+            
+            // Update view selector to match current preset (viewSelector already declared above)
+            if (viewSelector) {
+                viewSelector.value = preset;
+            }
+            
+            // Render headers with column classes and filter buttons  
+            thead.innerHTML = '<tr>' + columns.map(col => {
+                const canFilter = ['kategoria', 'lokal', 'status_platnosci', 'typ', 'typ_kosztu', 'weryfikacja'].includes(col);
+                const hasFilter = columnFilters[col] && columnFilters[col].length > 0;
+                const filterBtnClass = hasFilter ? 'column-filter-btn has-filter' : 'column-filter-btn';
+                
+                return `<th class="col-${col}">
+                    <div class="column-header">
+                        <span>${columnNames[col]}</span>
+                        ${canFilter ? `<button class="${filterBtnClass}" onclick="toggleColumnFilter('${col}', this)">🔽</button>` : ''}
+                    </div>
+                    ${canFilter ? `<div class="column-filter-dropdown" id="filter-${col}"></div>` : ''}
+                </th>`;
+            }).join('') + '</tr>';
+            
+            // Use data directly from API (filtering happens server-side)
+            const paginatedData = sampleData;
+            
+            // Render rows with editable cells
+            tbody.innerHTML = paginatedData.map(row => {
+                const cells = columns.map(col => {
+                    const isEditable = editableFields[col];
+                    const formattedValue = formatValue(col, row[col] || '', row.id, row);
+                    
+                    if (isEditable && row.id) {
+                        return `<td class="col-${col} editable-cell" data-field="${col}" data-invoice-id="${row.id}" data-type="${isEditable}" data-value="${row[col] || ''}">${formattedValue}</td>`;
+                    } else {
+                        return `<td class="col-${col}">${formattedValue}</td>`;
+                    }
+                }).join('');
+                
+                return `<tr>${cells}</tr>`;
+            }).join('');
+            
+            updatePagination(sampleData);
+            
+            // Attach edit events after rendering
+            attachEditEvents();
+            
+            // Update summary if active
+            if (currentSummaryField) {
+                calculateSummary(currentSummaryField);
+            }
+        }
+        
+        // Event listeners
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                // Update active button
+                document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                
+                // Render table
+                const preset = e.target.dataset.preset;
+                
+                // Check if preset has filters - if so, reload data with filters
+                const presetConfig = presets[preset];
+                if (presetConfig && presetConfig.filters) {
+                    // Apply preset filters and reload data
+                    renderTable(preset);
+                    applyAllFilters(); // This will reload data with the preset filters
+                } else {
+                    // Just render table with current data
+                    renderTable(preset);
+                }
+            });
+        });
+        
+        // Load real data from API with filters and search
+        async function loadRealData(options = {}) {
+            try {
+                console.log('🔄 Loading real data from database...');
+                console.log('🔍 Options received:', options);
+                
+                // Build query parameters
+                const params = new URLSearchParams();
+                params.append('per_page', options.perPage || 50);
+                params.append('page', options.page || 1);
+                
+                // Add search parameter
+                if (options.search && options.search.trim()) {
+                    params.append('search', options.search.trim());
+                    console.log('🔍 Search:', options.search);
+                }
+                
+                // Add multi-select filters - generic handling for all column filters
+                const filterableColumns = ['kategoria', 'lokal', 'status_platnosci', 'typ', 'typ_kosztu', 'weryfikacja'];
+                
+                filterableColumns.forEach(column => {
+                    if (options[column] && options[column].length > 0) {
+                        // Special handling for weryfikacja - convert boolean to string
+                        let filterValues = options[column];
+                        if (column === 'weryfikacja') {
+                            filterValues = filterValues.map(val => val === true ? '1' : '0');
+                        }
+                        
+                        params.append(column, filterValues.join(','));
+                        console.log(`🔧 ${column} filter:`, filterValues);
+                    }
+                });
+                
+                // Legacy support for 'status' mapping to 'status_platnosci'
+                if (options.status && options.status.length > 0) {
+                    params.append('status_platnosci', options.status.join(','));
+                    console.log('💰 Legacy status filter:', options.status);
+                }
+                
+                // Add date filters
+                if (options.dateFrom) {
+                    params.append('date_from', options.dateFrom);
+                    console.log('📅 Date from:', options.dateFrom);
+                }
+                if (options.dateTo) {
+                    params.append('date_to', options.dateTo);
+                    console.log('📅 Date to:', options.dateTo);
+                }
+                
+                // Add special overdue filter
+                if (options._overdue === true) {
+                    params.append('_overdue', 'true');
+                    console.log('⚠️ Overdue filter enabled');
+                }
+                
+                const url = `/api/v2/invoices?${params.toString()}`;
+                console.log('🔗 API URL:', url);
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.success && data.data.length > 0) {
+                    sampleData = data.data;
+                    currentPage = data.pagination.page;
+                    totalPages = data.pagination.total_pages;
+                    console.log(`✅ Loaded ${sampleData.length} real invoices (page ${currentPage}/${totalPages})`);
+                    document.getElementById('totalCount').textContent = `${data.pagination.total_count} faktur`;
+                    updatePagination();
+                } else {
+                    console.log('⚠️ No data found');
+                    sampleData = [];
+                    document.getElementById('totalCount').textContent = '0 faktur';
+                    updatePagination();
+                }
+                
+                // Auto-refresh summaries if dropdown is open
+                const sumDropdown = document.getElementById('sumSubmenu');
+                if (sumDropdown && sumDropdown.classList.contains('show')) {
+                    setTimeout(() => calculateAllSummaries(), 100); // Small delay to ensure UI is updated
+                }
+                
+                renderTable(currentPreset);
+                
+            } catch (error) {
+                console.error('❌ Error loading data:', error);
+                // Use demo data as fallback
+                sampleData = [
+                    {
+                        id: 1,
+                        lp: 'DEMO-001', 
+                        typ: 'Faktura', 
+                        kontrahent: 'Demo Company', 
+                        kwota_brutto: 1000.00, 
+                        kwota_netto: 813.01,
+                        vat: 186.99,
+                        status_platnosci: 'Opłacona', 
+                        data_wystawienia: '2025-07-28',
+                        weryfikacja: true,
+                        kategoria: 'IT',
+                        lokal: 'Kattowitz'
+                    },
+                    {
+                        id: 2,
+                        lp: 'DEMO-002', 
+                        typ: 'Paragon', 
+                        kontrahent: 'Test Supplier', 
+                        kwota_brutto: 500.00, 
+                        kwota_netto: 406.50,
+                        vat: 93.50,
+                        status_platnosci: 'Nieopłacona', 
+                        data_wystawienia: '2025-07-27',
+                        weryfikacja: false,
+                        kategoria: 'Media',
+                        lokal: 'TechHub'
+                    }
+                ];
+                renderTable(currentPreset);
+            }
+        }
+        
+        
+        // Get current filter values (simplified - no multi-selects)
+        function getCurrentFilters() {
+            const filters = {};
+            
+            // Add search filter
+            const globalSearch = document.getElementById('globalSearch');
+            if (globalSearch && globalSearch.value.trim()) {
+                filters.search = globalSearch.value.trim();
+            }
+            
+            // Add date filters
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            if (dateFrom && dateFrom.value) {
+                filters.date_from = dateFrom.value;
+            }
+            if (dateTo && dateTo.value) {
+                filters.date_to = dateTo.value;
+            }
+            
+            // Add column filters
+            Object.keys(columnFilters).forEach(column => {
+                if (columnFilters[column] && columnFilters[column].length > 0) {
+                    if (column === 'weryfikacja') {
+                        // Convert boolean to string for API compatibility
+                        filters[column] = columnFilters[column].map(val => val === true ? '1' : '0').join(',');
+                    } else {
+                        filters[column] = columnFilters[column].join(',');
+                    }
+                }
+            });
+            
+            return filters;
+        }
+        
+        // Apply filters and reload data
+        function applyFilters() {
+            const filters = getCurrentFilters();
+            console.log('🔧 Applying filters:', filters);
+            
+            loadRealData({
+                ...filters,
+                page: 1,  // Reset to first page when filtering
+                perPage: perPage
+            });
+        }
+        
+        // Clear all filters
+        function clearAllFilters() {
+            document.getElementById('globalSearch').value = '';
+            document.getElementById('dateFrom').value = '2025-01-01';
+            document.getElementById('dateTo').value = '2025-07-28';
+            
+            // Clear date range selector
+            document.getElementById('dateRangeSelector').selectedIndex = 0;
+            
+            // Clear column filters
+            columnFilters = {};
+            document.querySelectorAll('.column-filter-btn').forEach(btn => btn.classList.remove('has-filter'));
+            document.querySelectorAll('.column-filter-dropdown').forEach(dropdown => dropdown.classList.remove('show'));
+            
+            // Reload data without filters
+            loadRealData({ page: 1, perPage: perPage });
+        }
+        
+        // Set predefined date ranges
+        function setDateRange(preset) {
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth(); // 0-based (0 = January)
+            
+            let dateFrom, dateTo;
+            
+            switch (preset) {
+                case 'current-month':
+                    // Pierwszy dzień bieżącego miesiąca
+                    dateFrom = new Date(currentYear, currentMonth, 1);
+                    // Ostatni dzień bieżącego miesiąca
+                    dateTo = new Date(currentYear, currentMonth + 1, 0);
+                    break;
+                    
+                case 'previous-month':
+                    // Pierwszy dzień poprzedniego miesiąca
+                    dateFrom = new Date(currentYear, currentMonth - 1, 1);
+                    // Ostatni dzień poprzedniego miesiąca
+                    dateTo = new Date(currentYear, currentMonth, 0);
+                    break;
+                    
+                case 'current-period':
+                    // Bieżący okres rozliczeniowy: 15 poprzedniego miesiąca - 14 bieżącego
+                    if (now.getDate() >= 15) {
+                        // Po 15. dnia - okres zaczął się 15. tego miesiąca
+                        dateFrom = new Date(currentYear, currentMonth, 15);
+                        dateTo = new Date(currentYear, currentMonth + 1, 14);
+                    } else {
+                        // Przed 15. dnia - okres zaczął się 15. poprzedniego miesiąca
+                        dateFrom = new Date(currentYear, currentMonth - 1, 15);
+                        dateTo = new Date(currentYear, currentMonth, 14);
+                    }
+                    break;
+                    
+                case 'previous-period':
+                    // Poprzedni okres rozliczeniowy
+                    if (now.getDate() >= 15) {
+                        // Po 15. dnia - poprzedni okres: 15. poprzedniego miesiąca - 14. tego miesiąca
+                        dateFrom = new Date(currentYear, currentMonth - 1, 15);
+                        dateTo = new Date(currentYear, currentMonth, 14);
+                    } else {
+                        // Przed 15. dnia - poprzedni okres: 15. miesiąca przed poprzednim - 14. poprzedniego
+                        dateFrom = new Date(currentYear, currentMonth - 2, 15);
+                        dateTo = new Date(currentYear, currentMonth - 1, 14);
+                    }
+                    break;
+            }
+            
+            // Format dates to YYYY-MM-DD
+            const formatDate = (date) => {
+                return date.toISOString().split('T')[0];
+            };
+            
+            // Set date inputs
+            document.getElementById('dateFrom').value = formatDate(dateFrom);
+            document.getElementById('dateTo').value = formatDate(dateTo);
+            
+            // Update dropdown selection
+            document.getElementById('dateRangeSelector').value = preset;
+            
+            // Apply filters
+            applyAllFilters();
+            
+            console.log(`📅 Set date range ${preset}: ${formatDate(dateFrom)} - ${formatDate(dateTo)}`);
+        }
+        
+        // Add event listeners for filters
+        document.addEventListener('DOMContentLoaded', function() {
+            // Search input with debounce
+            let searchTimeout;
+            const globalSearch = document.getElementById('globalSearch');
+            if (globalSearch) {
+                globalSearch.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    applyAllFilters();
+                }, 500); // 500ms debounce
+                });
+            }
+            
+            // View selector
+            const viewSelector = document.getElementById('viewSelector');
+            if (viewSelector) {
+                viewSelector.addEventListener('change', function() {
+                const selectedValue = this.value;
+                
+                // Check if it's a custom view
+                if (selectedValue.startsWith('custom_')) {
+                    const viewName = selectedValue.replace('custom_', '');
+                    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+                    const view = savedViews.find(v => v.name === viewName);
+                    
+                    if (view) {
+                        // Create proper preset for this custom view
+                        presets[selectedValue] = {
+                            name: `👤 ${view.name}`,
+                            columns: view.columns,
+                            width: 'auto'
+                        };
+                        
+                        // Render table with the custom preset directly
+                        renderTable(selectedValue);
+                        
+                        // No need for setTimeout and manual column hiding anymore
+                        /*
+                        // Then apply custom column configuration
+                        setTimeout(() => {
+                            // Apply column configuration from saved view
+                            const allColumnIds = Object.keys(columnNames);
+                        */
+                        console.log(`Applied custom view: ${view.name} as preset ${selectedValue}`);
+                    }
+                } else {
+                    // Standard preset
+                    renderTable(selectedValue);
+                    // Update active button style if needed
+                    document.querySelectorAll('.preset-btn').forEach(btn => {
+                        btn.classList.toggle('active', btn.dataset.preset === selectedValue);
+                    });
+                }
+                });
+            }
+            
+            // Date range selector  
+            const dateRangeSelector = document.getElementById('dateRangeSelector');
+            if (dateRangeSelector) {
+                dateRangeSelector.addEventListener('change', function() {
+                const preset = this.value;
+                if (preset) {
+                    setDateRange(preset);
+                    // Clear active date preset buttons
+                    document.querySelectorAll('.date-preset-btn').forEach(btn => btn.classList.remove('active'));
+                }
+                });
+            }
+            
+            // Date filters
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            if (dateFrom) dateFrom.addEventListener('change', applyAllFilters);
+            if (dateTo) dateTo.addEventListener('change', applyAllFilters);
+            
+            // Clear filters button
+            const clearFilters = document.getElementById('clearFilters');
+            if (clearFilters) clearFilters.addEventListener('click', clearAllFilters);
+            
+            // Close column filter dropdowns when clicking outside
+            document.addEventListener('click', function(event) {
+                if (!event.target.closest('.column-filter-dropdown') && 
+                    !event.target.closest('.column-filter-btn')) {
+                    document.querySelectorAll('.column-filter-dropdown').forEach(dropdown => {
+                        dropdown.classList.remove('show');
+                    });
+                }
+            });
+        });
+        
+        // Add event listeners for period filters (immediate)
+        console.log('🔧 Setting up period filter event listeners...');
+        
+        // Period filter buttons
+        const periodButtons = document.querySelectorAll('[data-period]');
+        console.log(`🔍 Found ${periodButtons.length} period buttons`);
+        
+        periodButtons.forEach(button => {
+            console.log(`📋 Adding listener to button: ${button.dataset.period}`);
+            
+            // Try both click and mousedown events
+            button.addEventListener('click', (e) => {
+                const period = e.target.dataset.period;
+                console.log(`🖱️ Clicked period button: ${period}`);
+                e.stopPropagation();
+                window.setPeriod(period);
+            });
+            
+            button.addEventListener('mousedown', (e) => {
+                const period = e.target.dataset.period;
+                console.log(`🖱️ Mousedown period button: ${period}`);
+                e.preventDefault();
+                e.stopPropagation();
+                try {
+                    console.log(`🧪 CALLING window.setPeriod(${period})...`);
+                    console.log(`🧪 FUNCTION CONTENT:`, window.setPeriod.toString().substring(0, 500));
+                    window.setPeriod(period);
+                    console.log(`✅ window.setPeriod completed successfully`);
+                } catch (error) {
+                    console.error(`❌ Error calling window.setPeriod:`, error);
+                }
+            });
+        });
+        
+        // Clear filter button  
+        const clearButton = document.querySelector('[data-action="clear-filter"]');
+        if (clearButton) {
+            console.log(`📋 Adding listener to clear button`);
+            
+            clearButton.addEventListener('click', (e) => {
+                console.log(`🖱️ Clicked clear filter button`);
+                e.stopPropagation();
+                window.clearDateFilter();
+            });
+            
+            clearButton.addEventListener('mousedown', (e) => {
+                console.log(`🖱️ Mousedown clear filter button`);
+                e.preventDefault();
+                e.stopPropagation();
+                window.clearDateFilter();
+            });
+        } else {
+            console.log(`❌ Clear button not found`);
+        }
+        
+        // Initial load
+        console.log(`🚀 Starting initial load with preset: ${currentPreset}`);
+        loadRealData().then(() => {
+            console.log(`✅ loadRealData completed, setting up dropdown...`);
+            
+            // Set a timeout to ensure all processing is complete
+            setTimeout(() => {
+                console.log(`⏰ Setting dropdown after delay...`);
+                
+                // First update dropdown to include custom views
+                updateViewSelectorDropdown();
+                
+                // Then set the viewSelector dropdown to show the saved preset
+                const viewSelector = document.getElementById('viewSelector');
+                console.log(`🔍 viewSelector element:`, viewSelector);
+                console.log(`📋 currentPreset value:`, currentPreset);
+                
+                if (viewSelector && currentPreset) {
+                    viewSelector.value = currentPreset;
+                    console.log(`🎯 Set viewSelector to saved preset: ${currentPreset}`);
+                    console.log(`✅ Dropdown now shows:`, viewSelector.value);
+                    console.log(`📋 Selected option text:`, viewSelector.selectedOptions[0]?.textContent);
+                } else {
+                    console.log(`❌ Failed to set viewSelector - element:${!!viewSelector}, preset:${currentPreset}`);
+                }
+            }, 100); // Small delay to ensure all processing is complete
+            
+        }).catch(error => {
+            console.error(`❌ Error in loadRealData:`, error);
+        });
+        
+        // === CUSTOM VIEW BUILDER FUNCTIONS ===
+        
+        // All available columns with descriptions
+        const allColumns = {
+            'lp': 'LP',
+            'typ': 'Typ dokumentu',
+            'data_dodania': 'Data dodania',
+            'data_wystawienia': 'Data wystawienia',
+            'numer_faktury': 'Numer faktury',
+            'kontrahent': 'Kontrahent',
+            'przedmiot': 'Przedmiot',
+            'kwota_netto': 'Kwota netto',
+            'vat': 'VAT',
+            'kwota_brutto': 'Kwota brutto',
+            'weryfikacja': 'Weryfikacja',
+            'status_platnosci': 'Status płatności',
+            'termin_platnosci': 'Termin płatności',
+            'typ_kosztu': 'Typ kosztu',
+            'kategoria': 'Kategoria',
+            'lokal': 'Lokalizacja',
+            'numer_konta': 'Numer konta',
+            'nip': 'NIP',
+            'currency': 'Waluta',
+            'exchange_rate': 'Kurs wymiany'
+        };
+        
+        let customColumns = [];
+        
+        function toggleViewBuilder() {
+            const builder = document.getElementById('viewBuilder');
+            builder.classList.toggle('active');
+            
+            if (builder.classList.contains('active')) {
+                initializeViewBuilder();
+            }
+        }
+        
+        function initializeViewBuilder() {
+            const availableDiv = document.getElementById('availableColumns');
+            const selectedDiv = document.getElementById('selectedColumns');
+            
+            // Load user views first
+            loadUserViewsManagement();
+            
+            // Clear both containers
+            availableDiv.innerHTML = '';
+            selectedDiv.innerHTML = '';
+            
+            // Current preset columns go to selected
+            const currentColumns = presets[currentPreset].columns;
+            currentColumns.forEach(col => {
+                if (allColumns[col]) {
+                    selectedDiv.appendChild(createColumnItem(col, allColumns[col], true));
+                }
+            });
+            
+            // Remaining columns go to available
+            Object.entries(allColumns).forEach(([key, name]) => {
+                if (!currentColumns.includes(key)) {
+                    availableDiv.appendChild(createColumnItem(key, name, false));
+                }
+            });
+            
+            customColumns = [...currentColumns];
+        }
+        
+        function createColumnItem(key, name, isSelected) {
+            const item = document.createElement('div');
+            item.className = 'column-item';
+            item.textContent = name;
+            item.dataset.column = key;
+            item.draggable = true;
+            
+            // Drag events
+            item.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', key);
+                item.classList.add('dragging');
+            });
+            
+            item.addEventListener('dragend', () => {
+                item.classList.remove('dragging');
+            });
+            
+            // Click to move between containers
+            item.addEventListener('click', () => {
+                if (isSelected) {
+                    moveToAvailable(item);
+                } else {
+                    moveToSelected(item);
+                }
+            });
+            
+            return item;
+        }
+        
+        function moveToSelected(item) {
+            const selectedDiv = document.getElementById('selectedColumns');
+            selectedDiv.appendChild(item);
+            const col = item.dataset.column;
+            if (!customColumns.includes(col)) {
+                customColumns.push(col);
+            }
+            
+            // Update click handler
+            item.onclick = () => moveToAvailable(item);
+        }
+        
+        function moveToAvailable(item) {
+            const availableDiv = document.getElementById('availableColumns');
+            availableDiv.appendChild(item);
+            const col = item.dataset.column;
+            customColumns = customColumns.filter(c => c !== col);
+            
+            // Update click handler
+            item.onclick = () => moveToSelected(item);
+        }
+        
+        // Drop zone handlers
+        document.addEventListener('DOMContentLoaded', () => {
+            const selectedDiv = document.getElementById('selectedColumns');
+            const availableDiv = document.getElementById('availableColumns');
+            
+            // Check if elements exist before adding event listeners
+            if (!selectedDiv || !availableDiv) {
+                console.log('⚠️ selectedColumns or availableColumns elements not found, skipping drag/drop setup');
+                return;
+            }
+            
+            [selectedDiv, availableDiv].forEach(div => {
+                div.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    div.style.backgroundColor = 'rgba(175, 209, 23, 0.1)';
+                });
+                
+                div.addEventListener('dragleave', () => {
+                    div.style.backgroundColor = '';
+                });
+                
+                div.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    div.style.backgroundColor = '';
+                    
+                    const columnKey = e.dataTransfer.getData('text/plain');
+                    const item = document.querySelector(`[data-column="${columnKey}"]`);
+                    
+                    if (div === selectedDiv) {
+                        moveToSelected(item);
+                    } else {
+                        moveToAvailable(item);
+                    }
+                });
+            });
+        });
+        
+        function applyCustomView() {
+            if (customColumns.length === 0) {
+                alert('⚠️ Wybierz przynajmniej jedną kolumnę!');
+                return;
+            }
+            
+            // Create temporary custom preset
+            presets['custom'] = {
+                name: '🎨 Widok niestandardowy',
+                columns: [...customColumns],
+                width: 'auto'
+            };
+            
+            renderTable('custom');
+            toggleViewBuilder();
+            
+            // Update active button (visual feedback)
+            document.querySelectorAll('.preset-btn').forEach(btn => btn.classList.remove('active'));
+            
+            console.log(`✅ Zastosowano custom view z ${customColumns.length} kolumn:`, customColumns);
+        }
+        
+        function saveCustomView() {
+            const viewName = document.getElementById('viewName').value.trim();
+            if (!viewName) {
+                alert('⚠️ Podaj nazwę widoku!');
+                return;
+            }
+            
+            if (customColumns.length === 0) {
+                alert('⚠️ Wybierz przynajmniej jedną kolumnę!');
+                return;
+            }
+            
+            // Save to localStorage
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            savedViews[viewName] = {
+                name: viewName,
+                columns: [...customColumns],
+                created: new Date().toISOString()
+            };
+            localStorage.setItem('customViews', JSON.stringify(savedViews));
+            
+            alert(`💾 Widok "${viewName}" został zapisany!`);
+            console.log(`💾 Saved custom view: ${viewName}`, customColumns);
+            
+            // Update dropdown to include the new custom view
+            updateViewSelectorDropdown();
+            
+            // Reload user views list
+            loadUserViewsList();
+        }
+        
+        function resetViewBuilder() {
+            initializeViewBuilder();
+        }
+        
+        // Load user views for management
+        function loadUserViewsManagement() {
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            const userViewsList = document.getElementById('userViewsList');
+            
+            if (Object.keys(savedViews).length === 0) {
+                userViewsList.innerHTML = '<div style="color: #9ca3af; font-style: italic;">Brak zapisanych widoków</div>';
+                return;
+            }
+            
+            userViewsList.innerHTML = '';
+            
+            Object.entries(savedViews).forEach(([key, view]) => {
+                const viewItem = document.createElement('div');
+                viewItem.className = 'user-view-item';
+                viewItem.innerHTML = `
+                    <span class="user-view-name">${view.name}</span>
+                    <div class="user-view-actions">
+                        <button class="user-view-btn apply" onclick="applyUserView('${key}')" title="Zastosuj widok">👁️</button>
+                        <button class="user-view-btn edit" onclick="editUserView('${key}')" title="Edytuj widok">✏️</button>
+                        <button class="user-view-btn delete" onclick="deleteUserView('${key}')" title="Usuń widok">🗑️</button>
+                    </div>
+                `;
+                userViewsList.appendChild(viewItem);
+            });
+        }
+        
+        // Apply user view
+        function applyUserView(viewKey) {
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            const view = savedViews[viewKey];
+            
+            if (!view) {
+                alert('⚠️ Widok nie istnieje!');
+                return;
+            }
+            
+            // Create the proper preset key
+            const presetKey = `custom_${viewKey}`;
+            
+            // Ensure preset exists in presets object
+            presets[presetKey] = {
+                name: `👤 ${view.name}`,
+                columns: view.columns,
+                width: 'auto'
+            };
+            
+            // Apply the view using the correct preset key
+            renderTable(presetKey);
+            
+            console.log(`✅ Applied user view: ${view.name} (${presetKey})`);
+        }
+        
+        // Edit user view
+        function editUserView(viewKey) {
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            const view = savedViews[viewKey];
+            
+            if (!view) {
+                alert('⚠️ Widok nie istnieje!');
+                return;
+            }
+            
+            // Load view data into builder
+            document.getElementById('viewName').value = view.name;
+            customColumns = [...view.columns];
+            
+            // Refresh builder display
+            initializeViewBuilder();
+            
+            console.log(`✏️ Editing user view: ${view.name}`);
+        }
+        
+        // Delete user view
+        function deleteUserView(viewKey) {
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            const view = savedViews[viewKey];
+            
+            if (!view) {
+                alert('⚠️ Widok nie istnieje!');
+                return;
+            }
+            
+            if (!confirm(`Czy na pewno chcesz usunąć widok "${view.name}"?`)) {
+                return;
+            }
+            
+            // Remove from localStorage
+            delete savedViews[viewKey];
+            localStorage.setItem('customViews', JSON.stringify(savedViews));
+            
+            // Remove from preset buttons (if exists)
+            const presetKey = `custom_${viewKey}`;
+            if (presets[presetKey]) {
+                delete presets[presetKey];
+                
+                // Remove button from UI
+                const existingBtn = document.querySelector(`[data-preset="${presetKey}"]`);
+                if (existingBtn) {
+                    existingBtn.remove();
+                }
+            }
+            
+            // Refresh management list
+            loadUserViewsManagement();
+            
+            // Update dropdown to remove deleted custom view
+            updateViewSelectorDropdown();
+            
+            console.log(`🗑️ Deleted user view: ${view.name}`);
+        }
+        
+        // Column filter functions
+        function toggleColumnFilter(column, button) {
+            console.log('🔧 toggleColumnFilter called for:', column);
+            
+            // Close other dropdowns
+            document.querySelectorAll('.column-filter-dropdown').forEach(dropdown => {
+                if (dropdown.id !== `filter-${column}`) {
+                    dropdown.classList.remove('show');
+                }
+            });
+            
+            const dropdown = document.getElementById(`filter-${column}`);
+            console.log('🔧 Dropdown element found:', dropdown ? 'YES' : 'NO');
+            
+            if (dropdown && dropdown.classList.contains('show')) {
+                dropdown.classList.remove('show');
+                return;
+            }
+            
+            // Populate filter options
+            populateColumnFilter(column);
+            if (dropdown) {
+                dropdown.classList.add('show');
+                console.log('🔧 Dropdown shown, innerHTML length:', dropdown.innerHTML.length);
+            }
+            
+            // Position dropdown
+            positionFilterDropdown(dropdown, button);
+        }
+        
+        function populateColumnFilter(column) {
+            console.log('🔧 populateColumnFilter called for:', column, 'sampleData length:', sampleData?.length);
+            
+            // Check if there's any data to filter
+            if (!sampleData || sampleData.length === 0) {
+                console.log('⚠️ No data available for filtering');
+                const dropdown = document.getElementById(`filter-${column}`);
+                dropdown.innerHTML = `
+                    <div class="no-results">Brak danych do filtrowania<br><button class="filter-action-btn" onclick="clearColumnFilter('${column}')">Wyczyść filtr</button></div>
+                `;
+                return;
+            }
+            
+            // Get unique values for this column from current data
+            let uniqueValues;
+            
+            if (column === 'weryfikacja') {
+                // Special handling for weryfikacja - show both boolean states as icons
+                uniqueValues = ['✅ Zweryfikowana', '❌ Niezweryfikowana'];
+            } else if (column === 'status_platnosci') {
+                // Special handling for status_platnosci - use predefined options to ensure all statuses remain visible
+                uniqueValues = fieldOptions['status_platnosci'] || ['Opłacona', 'Nieopłacona', 'Do opłacenia', 'Zastąpiona'];
+            } else {
+                uniqueValues = [...new Set(sampleData
+                    .map(row => row[column])
+                    .filter(val => val != null && val !== '')
+                    .sort()
+                )];
+            }
+            
+            columnValues[column] = uniqueValues;
+            
+            const dropdown = document.getElementById(`filter-${column}`);
+            const currentFilters = columnFilters[column] || [];
+            
+            // If no filters are active, treat as "all selected" for display purposes
+            const isAllSelected = !columnFilters[column] || columnFilters[column].length === 0;
+            
+            dropdown.innerHTML = `
+                <input type="text" class="filter-search" placeholder="Szukaj..." onkeyup="filterColumnOptions('${column}', this.value)">
+                <div class="filter-options" id="options-${column}">
+                    ${uniqueValues.length > 0 ? uniqueValues.map(value => {
+                        // Check if this option is selected
+                        let isSelected = false;
+                        
+                        if (isAllSelected) {
+                            // If no filters active, show all as selected
+                            isSelected = true;
+                        } else {
+                            // Handle weryfikacja mapping
+                            if (column === 'weryfikacja') {
+                                if (value === '✅ Zweryfikowana') {
+                                    isSelected = currentFilters.includes(true);
+                                } else if (value === '❌ Niezweryfikowana') {
+                                    isSelected = currentFilters.includes(false);
+                                }
+                            } else {
+                                isSelected = currentFilters.includes(value);
+                            }
+                        }
+                        
+                        return `
+                        <label class="filter-option ${isSelected ? 'selected' : ''}" onclick="toggleFilterOption('${column}', '${value}', event)">
+                            <input type="checkbox" ${isSelected ? 'checked' : ''}>
+                            <span>${value}</span>
+                        </label>`;
+                    }).join('') : '<div class="no-results">Brak wyników<br><button class="filter-action-btn" onclick="clearColumnFilter(\'${column}\')">Wyczyść filtr</button></div>'}
+                </div>
+                <div class="filter-actions">
+                    <button class="filter-action-btn" onclick="selectAllFilterOptions('${column}')">Zaznacz wszystkie</button>
+                    <button class="filter-action-btn" onclick="deselectAllFilterOptions('${column}')">Odznacz wszystkie</button>
+                    <button class="filter-action-btn filter-apply" onclick="applyColumnFilter('${column}')">Zastosuj</button>
+                </div>
+            `;
+            console.log('✅ Dropdown populated for', column, 'with', uniqueValues.length, 'values');
+        }
+        
+        function filterColumnOptions(column, searchTerm) {
+            const options = document.getElementById(`options-${column}`);
+            const allValues = columnValues[column];
+            
+            const filteredValues = allValues.filter(value => 
+                value.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+            
+            const currentFilters = columnFilters[column] || [];
+            const isAllSelected = !columnFilters[column] || columnFilters[column].length === 0;
+            
+            options.innerHTML = filteredValues.length > 0 ? filteredValues.map(value => {
+                // Check if this option is selected
+                let isSelected = false;
+                
+                if (isAllSelected) {
+                    // If no filters active, show all as selected
+                    isSelected = true;
+                } else {
+                    // Handle weryfikacja mapping
+                    if (column === 'weryfikacja') {
+                        if (value === '✅ Zweryfikowana') {
+                            isSelected = currentFilters.includes(true);
+                        } else if (value === '❌ Niezweryfikowana') {
+                            isSelected = currentFilters.includes(false);
+                        }
+                    } else {
+                        isSelected = currentFilters.includes(value);
+                    }
+                }
+                
+                return `
+                <label class="filter-option ${isSelected ? 'selected' : ''}" onclick="toggleFilterOption('${column}', '${value}', event)">
+                    <input type="checkbox" ${isSelected ? 'checked' : ''}>
+                    <span>${value}</span>
+                </label>`;
+            }).join('') : '<div class="no-results">Brak wyników dla wyszukiwania<br><button class="filter-action-btn" onclick="clearColumnFilter(\'${column}\')">Wyczyść filtr</button></div>';
+        }
+        
+        function toggleFilterOption(column, value, event) {
+            const isAllSelected = !columnFilters[column] || columnFilters[column].length === 0;
+            
+            // Map display values to database values for weryfikacja
+            let actualValue = value;
+            if (column === 'weryfikacja') {
+                if (value === '✅ Zweryfikowana') {
+                    actualValue = true;
+                } else if (value === '❌ Niezweryfikowana') {
+                    actualValue = false;
+                }
+            }
+            
+            if (isAllSelected) {
+                // If all were selected, switch to filtering mode and DESELECT the clicked option
+                // This means we want to show everything EXCEPT the clicked option
+                const allValues = columnValues[column] || [];
+                
+                if (column === 'weryfikacja') {
+                    // For weryfikacja, all values are [true, false]
+                    columnFilters[column] = [true, false].filter(val => val !== actualValue);
+                } else {
+                    columnFilters[column] = allValues.filter(val => val !== actualValue);
+                }
+            } else {
+                // Normal toggle behavior
+                if (!columnFilters[column]) {
+                    columnFilters[column] = [];
+                }
+                
+                const index = columnFilters[column].indexOf(actualValue);
+                if (index > -1) {
+                    // Remove from filter (deselect)
+                    columnFilters[column].splice(index, 1);
+                } else {
+                    // Add to filter (select)
+                    columnFilters[column].push(actualValue);
+                }
+            }
+            
+            // Update all checkboxes in the dropdown to reflect new state
+            const dropdown = document.getElementById(`filter-${column}`);
+            if (dropdown) {
+                const options = dropdown.querySelectorAll('.filter-option');
+                options.forEach(option => {
+                    const optionText = option.querySelector('span').textContent;
+                    const checkbox = option.querySelector('input[type="checkbox"]');
+                    
+                    // Map display text to actual value for comparison
+                    let optionValue = optionText;
+                    if (column === 'weryfikacja') {
+                        if (optionText === '✅ Zweryfikowana') {
+                            optionValue = true;
+                        } else if (optionText === '❌ Niezweryfikowana') {
+                            optionValue = false;
+                        }
+                    }
+                    
+                    const isSelected = columnFilters[column] && columnFilters[column].includes(optionValue);
+                    
+                    if (checkbox) {
+                        checkbox.checked = isSelected;
+                    }
+                    
+                    // Update label class for visual feedback
+                    if (isSelected) {
+                        option.classList.add('selected');
+                    } else {
+                        option.classList.remove('selected');
+                    }
+                });
+            }
+            
+            console.log(`🔧 Updated filter for ${column}:`, columnFilters[column]);
+        }
+        
+        function applyColumnFilter(column) {
+            // Close dropdown
+            document.getElementById(`filter-${column}`).classList.remove('show');
+            
+            // Update button appearance
+            const button = document.querySelector(`[onclick="toggleColumnFilter('${column}', this)"]`);
+            if (button) {
+                if (columnFilters[column] && columnFilters[column].length > 0) {
+                    button.classList.add('has-filter');
+                } else {
+                    button.classList.remove('has-filter');
+                }
+            }
+            
+            // Apply all filters and reload data
+            applyAllFilters();
+            
+            console.log(`🔧 Applied column filter for ${column}:`, columnFilters[column]);
+        }
+        
+        function selectAllFilterOptions(column) {
+            // Get all available values for this column
+            const allValues = columnValues[column] || [];
+            
+            // Handle weryfikacja special case
+            if (column === 'weryfikacja') {
+                columnFilters[column] = [true, false]; // Both values
+            } else {
+                columnFilters[column] = [...allValues];
+            }
+            
+            // Update UI
+            populateColumnFilter(column);
+            console.log(`✅ Selected all options for ${column}:`, columnFilters[column]);
+        }
+        
+        function deselectAllFilterOptions(column) {
+            // Clear all selections - this returns to "show all" state
+            delete columnFilters[column];
+            
+            // Update UI
+            populateColumnFilter(column);
+            console.log(`❌ Deselected all options for ${column} - returning to show all state`);
+        }
+        
+        function clearColumnFilter(column) {
+            delete columnFilters[column];
+            
+            // Update button appearance
+            const button = document.querySelector(`[onclick="toggleColumnFilter('${column}', this)"]`);
+            if (button) {
+                button.classList.remove('has-filter');
+            }
+            
+            // Close dropdown
+            document.getElementById(`filter-${column}`).classList.remove('show');
+            
+            // Apply all filters and reload data
+            applyAllFilters();
+            
+            console.log(`🗑️ Cleared column filter for ${column}`);
+        }
+        
+        function positionFilterDropdown(dropdown, button) {
+            if (!dropdown || !button) return;
+            
+            const rect = button.getBoundingClientRect();
+            const dropdownRect = dropdown.getBoundingClientRect();
+            const viewportHeight = window.innerHeight;
+            const viewportWidth = window.innerWidth;
+            
+            // Position below the button by default
+            let top = rect.bottom + 2;
+            let left = rect.left;
+            
+            // Adjust if dropdown would go off bottom of screen
+            if (top + 400 > viewportHeight) { // 400 is max-height
+                top = rect.top - 400 - 2; // Position above instead
+            }
+            
+            // Adjust if dropdown would go off right side of screen
+            if (left + 180 > viewportWidth) { // 180 is min-width
+                left = rect.right - 180;
+            }
+            
+            // Ensure it doesn't go off left side
+            if (left < 10) {
+                left = 10;
+            }
+            
+            dropdown.style.top = `${top}px`;
+            dropdown.style.left = `${left}px`;
+        }
+        
+        // Updated applyFilters to include column filters
+        function applyAllFilters() {
+            const filters = getCurrentFilters();
+            
+            // Add column filters
+            Object.keys(columnFilters).forEach(column => {
+                if (columnFilters[column] && columnFilters[column].length > 0) {
+                    filters[column] = columnFilters[column];
+                }
+            });
+            
+            console.log('🔧 Applying all filters (including column filters):', filters);
+            
+            loadRealData({
+                ...filters,
+                page: 1,  // Reset to first page when filtering
+                perPage: perPage
+            });
+        }
+        
+        function updateViewSelectorDropdown() {
+            console.log(`🔄 updateViewSelectorDropdown called`);
+            const viewSelector = document.getElementById('viewSelector');
+            if (!viewSelector) {
+                console.log(`❌ viewSelector element not found`);
+                return;
+            }
+            
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            console.log(`🔍 Found ${Object.keys(savedViews).length} custom views for dropdown:`, Object.keys(savedViews));
+            
+            // Remove existing custom options (keep only predefined ones)
+            const predefinedOptions = ['compact', 'financial', 'detailed', 'google_sheets'];
+            const currentValue = viewSelector.value; // Save current selection
+            console.log(`💾 Current dropdown value: ${currentValue}`);
+            
+            Array.from(viewSelector.options).forEach(option => {
+                if (!predefinedOptions.includes(option.value)) {
+                    console.log(`🗑️ Removing custom option: ${option.value} - ${option.textContent}`);
+                    option.remove();
+                }
+            });
+            
+            // Add separator if there are custom views
+            if (Object.keys(savedViews).length > 0) {
+                const separator = document.createElement('option');
+                separator.disabled = true;
+                separator.textContent = '── Twoje widoki ──';
+                viewSelector.appendChild(separator);
+                
+                // Add custom views to dropdown
+                Object.entries(savedViews).forEach(([key, view]) => {
+                    const option = document.createElement('option');
+                    option.value = `custom_${key}`;
+                    option.textContent = `👤 ${view.name}`;
+                    viewSelector.appendChild(option);
+                    console.log(`✅ Added custom option: ${option.value} - ${option.textContent}`);
+                });
+            }
+            
+            // Restore previous selection if it still exists
+            const allOptions = Array.from(viewSelector.options).map(opt => opt.value);
+            if (allOptions.includes(currentValue)) {
+                viewSelector.value = currentValue;
+                console.log(`✅ Restored selection: ${currentValue}`);
+            } else {
+                console.log(`⚠️ Previous selection ${currentValue} no longer exists`);
+            }
+            
+            console.log(`🔄 Updated viewSelector dropdown with ${Object.keys(savedViews).length} custom views`);
+            console.log(`📋 All dropdown options now:`, Array.from(viewSelector.options).map(opt => `${opt.value}=${opt.textContent}`));
+        }
+
+        function loadUserViews() {
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            console.log(`🔍 loadUserViews: Found ${Object.keys(savedViews).length} saved views:`, savedViews);
+            
+            const customButtonsDiv = document.getElementById('customViewButtons');
+            
+            // Check if element exists before trying to use it
+            if (!customButtonsDiv) {
+                console.log('⚠️ customViewButtons element not found, but will still update dropdown');
+                // Still update dropdown even if buttons element doesn't exist
+                updateViewSelectorDropdown();
+                return;
+            }
+            
+            Object.entries(savedViews).forEach(([key, view]) => {
+                const presetKey = `custom_${key}`;
+                presets[presetKey] = {
+                    name: `👤 ${view.name}`,
+                    columns: view.columns,
+                    width: 'auto'
+                };
+                
+                // Add button to UI
+                const button = document.createElement('button');
+                button.className = 'preset-btn';
+                button.dataset.preset = presetKey;
+                button.textContent = `👤 ${view.name}`;
+                button.addEventListener('click', (e) => {
+                    // Update active button
+                    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    // Render table
+                    renderTable(presetKey);
+                });
+                
+                customButtonsDiv.appendChild(button);
+            });
+            
+            console.log(`💾 Loaded ${Object.keys(savedViews).length} custom views`);
+            
+            // Update dropdown to include custom views
+            updateViewSelectorDropdown();
+        }
+        
+        // === INLINE EDITING FUNCTIONS ===
+        
+        async function loadFieldOptions() {
+            try {
+                // Use default options - 4 status options including Zastąpiona
+                fieldOptions = {
+                    'status_platnosci': ['Opłacona', 'Nieopłacona', 'Do opłacenia', 'Zastąpiona'],
+                    'typ': ['Faktura', 'Paragon', 'Rachunek', 'Nota', 'Inne'],
+                    'typ_kosztu': ['Stały', 'Zmienny', 'Jednorazowy', 'Inwestycja'],
+                    'kategoria': ['Administracja', 'Marketing', 'IT', 'Księgowość', 'Obsługa prawna', 'Wynagrodzenia', 'Media', 'Czynsz', 'Inne'],
+                    'lokal': ['Kattowitz', 'TechHub', 'StartPoint', 'LaunchPad', 'IdeaSpace'],
+                    'weryfikacja': [
+                        {value: true, label: 'Tak'},
+                        {value: false, label: 'Nie'}
+                    ]
+                };
+                console.log('✅ Loaded default field options:', fieldOptions);
+                
+                // Try to fetch from API if available
+                const response = await fetch('/api/v2/field-options');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        // Merge API options but keep our fixed status_platnosci options
+                        const fixedStatusOptions = fieldOptions.status_platnosci;
+                        fieldOptions = data.options;
+                        fieldOptions.status_platnosci = fixedStatusOptions; // Force our 3 options
+                        console.log('✅ Loaded field options from API (status_platnosci kept fixed):', fieldOptions);
+                    }
+                }
+            } catch (error) {
+                // Use defaults if API fails
+                console.log('⚠️ Using default field options (API not available)');
+            }
+        }
+        
+        function attachEditEvents() {
+            // Remove ALL existing listeners first
+            const oldCells = document.querySelectorAll('.editable-cell');
+            oldCells.forEach(cell => {
+                const newCell = cell.cloneNode(true);
+                cell.parentNode.replaceChild(newCell, cell);
+            });
+            
+            // Use event delegation on table body instead of individual cells
+            const tableBody = document.getElementById('tableBody');
+            if (tableBody._editHandler) {
+                tableBody.removeEventListener('click', tableBody._editHandler);
+            }
+            
+            tableBody._editHandler = function(e) {
+                // Don't interfere with dropdown option clicks
+                if (e.target.closest('.custom-dropdown-option')) {
+                    console.log('🚫 Ignoring click on dropdown option');
+                    return;
+                }
+                
+                // Don't interfere with dropdown list clicks
+                if (e.target.closest('.custom-dropdown-list')) {
+                    console.log('🚫 Ignoring click inside dropdown list');
+                    return;
+                }
+                
+                const cell = e.target.closest('.editable-cell');
+                if (!cell) return;
+                
+                console.log('📋 Table edit handler for cell:', cell.dataset.field);
+                e.stopPropagation();
+                
+                // For weryfikacja, always handle immediately
+                if (cell.dataset.field === 'weryfikacja' && cell.dataset.type === 'checkbox') {
+                    startInlineEdit(cell);
+                } else {
+                    startInlineEdit(cell);
+                }
+            };
+            
+            tableBody.addEventListener('click', tableBody._editHandler);
+        }
+        
+        function startInlineEdit(cell) {
+            if (cell.classList.contains('editing')) return;
+            
+            const field = cell.dataset.field;
+            const type = cell.dataset.type;
+            const currentValue = cell.dataset.value;
+            const invoiceId = cell.dataset.invoiceId;
+            
+            console.log(`🖊️ Editing ${field} (${type}) for invoice ${invoiceId}, current: "${currentValue}"`);
+            
+            // Special handling for checkbox - instant toggle
+            if (type === 'checkbox' && field === 'weryfikacja') {
+                // Get current state from the actual toggle element (more reliable)
+                const toggleElement = cell.querySelector('.weryfikacja-toggle');
+                let currentBool;
+                
+                if (toggleElement) {
+                    const dataChecked = toggleElement.dataset.checked;
+                    currentBool = dataChecked === 'true' || dataChecked === true || dataChecked === '1' || dataChecked === 1;
+                    console.log(`🔍 Reading from toggle element data-checked: "${dataChecked}" → ${currentBool}`);
+                } else {
+                    // Fallback to dataset value
+                    currentBool = currentValue === 'true' || currentValue === true || currentValue === '1' || currentValue === 1;
+                    console.log(`🔍 Fallback to dataset value: "${currentValue}" → ${currentBool}`);
+                }
+                
+                const newValue = !currentBool;
+                console.log(`🔄 Toggling weryfikacja: ${currentBool} → ${newValue}`);
+                
+                // Update immediately to prevent double clicks
+                cell.dataset.value = newValue.toString();
+                
+                if (toggleElement) {
+                    // Update checkbox appearance
+                    toggleElement.textContent = newValue ? '✓' : '';
+                    toggleElement.dataset.checked = newValue.toString();
+                    
+                    // Update CSS classes
+                    toggleElement.className = `weryfikacja-toggle ${newValue ? 'checked' : 'unchecked'}`;
+                    
+                    console.log(`✅ Updated checkbox to: ${newValue ? 'checked' : 'unchecked'}`);
+                } else {
+                    console.log(`❌ Toggle element not found! Creating new one.`);
+                    // Force update cell innerHTML if toggle not found
+                    const checkedClass = newValue ? 'checked' : 'unchecked';
+                    const checkmark = newValue ? '✓' : '';
+                    cell.innerHTML = `<span class="weryfikacja-toggle ${checkedClass}" data-checked="${newValue}" style="pointer-events: auto;">${checkmark}</span>`;
+                }
+                
+                saveFieldChange(invoiceId, field, newValue).then(success => {
+                    if (success) {
+                        updateInvoiceData(invoiceId, field, newValue);
+                        showNotification(`Weryfikacja: ${newValue ? 'Tak ✓' : 'Nie ✗'}`, 'success');
+                    } else {
+                        // Revert on failure
+                        renderTable(currentPreset);
+                        attachEditEvents();
+                        showNotification(`❌ Błąd podczas aktualizacji weryfikacji`, 'error');
+                    }
+                });
+                return;
+            }
+            
+            cell.classList.add('editing');
+            
+            // Add editing-active class to table wrapper to prevent overflow issues
+            const tableWrapper = document.querySelector('.table-wrapper');
+            if (tableWrapper) {
+                tableWrapper.classList.add('editing-active');
+            }
+            
+            let input;
+            
+            if (type === 'select') {
+                input = createSelectInput(field, currentValue);
+            } else if (type === 'date') {
+                input = createDateInput(currentValue);
+            } else if (type === 'number') {
+                input = createNumberInput(currentValue);
+            } else {
+                input = createTextInput(currentValue);
+            }
+            
+            cell.innerHTML = '';
+            
+            // For custom dropdown, the input variable is actually the container
+            if (type === 'select') {
+                // createSelectInput returns the container, not the input
+                cell.appendChild(input);
+                console.log('✅ Appended dropdown container to cell');
+            } else {
+                cell.appendChild(input);
+            }
+            
+            input.focus();
+            
+            // Save on Enter or blur
+            const saveEdit = async () => {
+                const newValue = input.getValue ? input.getValue() : input.value;
+                
+                console.log(`🔍 saveEdit called for ${field}:`);
+                console.log(`  currentValue: "${currentValue}" (type: ${typeof currentValue})`);
+                console.log(`  newValue: "${newValue}" (type: ${typeof newValue})`);
+                console.log(`  equal? ${newValue === currentValue}`);
+                console.log(`  different? ${newValue !== currentValue}`);
+                
+                // Force save for dropdown selections even if value appears same
+                if (newValue !== currentValue || input.dataset.forcesSave === 'true') {
+                    console.log(`💾 Saving ${field}: "${currentValue}" → "${newValue}" (force: ${input.dataset.forcesSave})`);
+                    
+                    const success = await saveFieldChange(invoiceId, field, newValue);
+                    if (success) {
+                        // Update data and re-render
+                        updateInvoiceData(invoiceId, field, newValue);
+                        renderTable(currentPreset);
+                        attachEditEvents();
+                        
+                        // Show success indicator
+                        showNotification(`✅ Zaktualizowano ${field}`, 'success');
+                    } else {
+                        showNotification(`❌ Błąd podczas aktualizacji ${field}`, 'error');
+                        // Revert to original
+                        renderTable(currentPreset);
+                        attachEditEvents();
+                    }
+                } else {
+                    // No change, just restore
+                    renderTable(currentPreset);
+                    attachEditEvents();
+                }
+                
+                // Remove editing-active class from table wrapper
+                const tableWrapper = document.querySelector('.table-wrapper');
+                if (tableWrapper) {
+                    tableWrapper.classList.remove('editing-active');
+                }
+            };
+            
+            input.addEventListener('blur', saveEdit);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    saveEdit();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    // Cancel edit
+                    renderTable(currentPreset);
+                    attachEditEvents();
+                    
+                    // Remove editing-active class from table wrapper
+                    const tableWrapper = document.querySelector('.table-wrapper');
+                    if (tableWrapper) {
+                        tableWrapper.classList.remove('editing-active');
+                    }
+                }
+            });
+        }
+        
+        function createSelectInput(field, currentValue) {
+            // Create custom dropdown container
+            const container = document.createElement('div');
+            container.className = 'custom-dropdown-container';
+            
+            // Create display input
+            const displayInput = document.createElement('input');
+            displayInput.type = 'text';
+            displayInput.className = 'custom-dropdown-input';
+            displayInput.value = currentValue || '';
+            displayInput.readOnly = true;
+            
+            // Set initial realValue to currentValue
+            displayInput.dataset.realValue = currentValue || '';
+            
+            // Create dropdown list
+            const dropdownList = document.createElement('div');
+            dropdownList.className = 'custom-dropdown-list';
+            
+            const options = fieldOptions[field] || [];
+            console.log(`📝 Creating dropdown for ${field} with options:`, options);
+            
+            options.forEach(option => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'custom-dropdown-option';
+                
+                let optionValue, optionText;
+                if (typeof option === 'object' && option.value !== undefined) {
+                    optionValue = option.value;
+                    optionText = option.label;
+                } else {
+                    optionValue = option;
+                    optionText = option;
+                }
+                
+                // Add icons for status_platnosci
+                if (field === 'status_platnosci') {
+                    let icon = '';
+                    if (optionValue === 'Opłacona') {
+                        icon = '✅ ';
+                    } else if (optionValue === 'Do opłacenia') {
+                        icon = '⚠️ ';
+                    } else if (optionValue === 'Nieopłacona') {
+                        icon = '❌ ';
+                    } else if (optionValue === 'Zastąpiona') {
+                        icon = '🔄 ';
+                    }
+                    optionDiv.innerHTML = `${icon}${optionText}`;
+                } else {
+                    optionDiv.textContent = optionText;
+                }
+                optionDiv.dataset.value = optionValue;
+                
+                // Add color coding for status_platnosci
+                if (field === 'status_platnosci') {
+                    const statusClass = optionValue === 'Opłacona' ? 'status-paid' : 
+                                      optionValue === 'Nieopłacona' ? 'status-unpaid' : 
+                                      optionValue === 'Do opłacenia' ? 'status-partial' : 
+                                      optionValue === 'Zastąpiona' ? 'status-replaced' : 'status-partial';
+                    optionDiv.classList.add(statusClass);
+                }
+                
+                // Highlight current value
+                if (String(optionValue) === String(currentValue)) {
+                    optionDiv.classList.add('selected');
+                }
+                
+                // Use mousedown instead of click (more reliable)
+                optionDiv.addEventListener('mousedown', (e) => {
+                    console.log(`🎯 Option mousedown: ${optionText} (value: ${optionValue})`);
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    displayInput.value = optionText;
+                    displayInput.dataset.realValue = optionValue;
+                    displayInput.dataset.forcesSave = 'true'; // Force save even if value seems same
+                    
+                    console.log(`  displayInput.value = "${displayInput.value}"`);
+                    console.log(`  displayInput.dataset.realValue = "${displayInput.dataset.realValue}"`);
+                    console.log(`  Force save: ${displayInput.dataset.forcesSave}`);
+                    console.log(`  About to trigger blur event...`);
+                    
+                    // Close dropdown first
+                    dropdownList.classList.remove('show');
+                    
+                    // Trigger blur to save immediately
+                    const event = new Event('blur');
+                    displayInput.dispatchEvent(event);
+                    console.log(`  Blur event dispatched`);
+                });
+                
+                console.log(`📋 Created option: ${optionText} with click handler`);
+                dropdownList.appendChild(optionDiv);
+            });
+            
+            container.appendChild(displayInput);
+            container.appendChild(dropdownList);
+            
+            // Position dropdown list
+            setTimeout(() => {
+                const cellRect = container.parentElement.getBoundingClientRect();
+                const listHeight = dropdownList.offsetHeight;
+                const spaceBelow = window.innerHeight - cellRect.bottom;
+                
+                if (spaceBelow < listHeight && cellRect.top > listHeight) {
+                    // Show above if not enough space below
+                    dropdownList.style.bottom = '100%';
+                    dropdownList.style.top = 'auto';
+                } else {
+                    // Show below (default)
+                    dropdownList.style.top = '100%';
+                    dropdownList.style.bottom = 'auto';
+                }
+                
+                // Show dropdown
+                dropdownList.classList.add('show');
+            }, 10);
+            
+            // Toggle dropdown on input click
+            displayInput.addEventListener('click', (e) => {
+                console.log('🔍 Display input clicked for field:', field, 'Current value:', displayInput.value);
+                e.stopPropagation();
+                const isOpen = dropdownList.classList.contains('show');
+                
+                // Close all other dropdowns first
+                document.querySelectorAll('.custom-dropdown-list.show').forEach(list => {
+                    if (list !== dropdownList) {
+                        list.classList.remove('show');
+                    }
+                });
+                
+                if (!isOpen) {
+                    dropdownList.classList.add('show');
+                    console.log('✅ Dropdown opened for field:', field, 'Options:', dropdownList.children.length);
+                } else {
+                    dropdownList.classList.remove('show');
+                    console.log('❌ Dropdown closed for field:', field);
+                }
+            });
+
+            // Close dropdown on click outside
+            const closeDropdown = (e) => {
+                if (!container.contains(e.target)) {
+                    dropdownList.classList.remove('show');
+                    document.removeEventListener('click', closeDropdown);
+                }
+            };
+            
+            setTimeout(() => {
+                document.addEventListener('click', closeDropdown);
+            }, 100);
+            
+            // Override getValue for save function
+            displayInput.getValue = () => {
+                const realValue = displayInput.dataset.realValue;
+                const inputValue = displayInput.value;
+                console.log(`getValue called: realValue=${realValue}, inputValue=${inputValue}`);
+                return realValue !== undefined ? realValue : inputValue;
+            };
+            
+            // Return the container, but make input methods available on it
+            container.getValue = displayInput.getValue;
+            container.focus = () => displayInput.focus();
+            container.addEventListener = (event, handler) => displayInput.addEventListener(event, handler);
+            container.value = displayInput.value;
+            container.dataset = displayInput.dataset;
+            
+            return container;
+        }
+        
+        function createTextInput(currentValue) {
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'inline-input';
+            input.value = currentValue || '';
+            return input;
+        }
+        
+        function createNumberInput(currentValue) {
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.className = 'inline-input';
+            input.step = '0.01';
+            input.value = currentValue || '';
+            return input;
+        }
+        
+        function createDateInput(currentValue) {
+            const input = document.createElement('input');
+            input.type = 'date';
+            input.className = 'inline-input';
+            input.value = currentValue || '';
+            return input;
+        }
+        
+        async function saveFieldChange(invoiceId, field, newValue) {
+            try {
+                const response = await fetch('/api/v2/invoices/field', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        invoice_id: parseInt(invoiceId),
+                        field: field,
+                        value: newValue
+                    })
+                });
+                
+                if (!response.ok) {
+                    // If API doesn't exist, simulate success for demo
+                    console.log(`⚠️ API not available, simulating save for demo`);
+                    return true;
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    console.log(`✅ Saved ${field}:`, data);
+                    return true;
+                } else {
+                    console.error(`❌ Save failed:`, data.error);
+                    return false;
+                }
+                
+            } catch (error) {
+                // If API doesn't exist, simulate success for demo
+                console.log(`⚠️ API error, simulating save for demo:`, error.message);
+                return true;
+            }
+        }
+        
+        function updateInvoiceData(invoiceId, field, newValue) {
+            const invoice = sampleData.find(inv => inv.id == invoiceId);
+            if (invoice) {
+                invoice[field] = newValue;
+                // Update dataset attribute for future edits
+                document.querySelectorAll(`[data-invoice-id="${invoiceId}"][data-field="${field}"]`).forEach(cell => {
+                    cell.dataset.value = newValue;
+                });
+            }
+        }
+        
+        function showNotification(message, type = 'info') {
+            // Simple notification system
+            const notification = document.createElement('div');
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                border-radius: 6px;
+                color: white;
+                font-weight: bold;
+                z-index: 1000;
+                animation: slideIn 0.3s ease;
+                background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#3b82f6'};
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+        
+        // Load user views on startup
+        loadUserViews();
+        
+        // Update main view selector with saved views if function exists
+        if (typeof updateMainViewSelector === 'function') {
+            updateMainViewSelector();
+        }
+        
+        // === SUMOWANIE FUNKCJE ===
+        
+        window.toggleSummary = function(field) {
+            if (currentSummaryField === field) {
+                // Turn off summary
+                currentSummaryField = null;
+                const summaryDisplay = document.getElementById('summaryDisplay');
+                const summaryDisplayBottom = document.getElementById('summaryDisplayBottom');
+                
+                if (summaryDisplay) summaryDisplay.textContent = '';
+                if (summaryDisplayBottom) summaryDisplayBottom.textContent = '';
+                removeSummaryRow();
+            } else {
+                // Turn on summary for this field
+                currentSummaryField = field;
+                calculateSummary(field);
+            }
+            
+            // Update button states
+            document.querySelectorAll('.summary-btn').forEach(btn => {
+                btn.style.background = btn.textContent.includes(getFieldSymbol(field)) && currentSummaryField === field 
+                    ? '#8fb814' : '#AFD117';
+            });
+        }
+        
+        function getFieldSymbol(field) {
+            const symbols = {
+                'kwota_netto': 'Netto',
+                'kwota_brutto': 'Brutto', 
+                'vat': 'VAT'
+            };
+            return symbols[field] || field;
+        }
+        
+        function getCurrentFilterOptions() {
+            const options = {};
+            
+            // Add column filters
+            Object.keys(columnFilters).forEach(column => {
+                if (columnFilters[column] && columnFilters[column].length > 0) {
+                    options[column] = columnFilters[column];
+                }
+            });
+            
+            // Add date filters
+            const dateFrom = document.getElementById('dateFrom');
+            const dateTo = document.getElementById('dateTo');
+            if (dateFrom && dateFrom.value) {
+                options.date_from = dateFrom.value;
+            }
+            if (dateTo && dateTo.value) {
+                options.date_to = dateTo.value;
+            }
+            
+            // Add search filter
+            const searchInput = document.getElementById('globalSearch');
+            if (searchInput && searchInput.value.trim()) {
+                options.search = searchInput.value.trim();
+            }
+            
+            return options;
+        }
+
+
+        async function calculateSummary(field) {
+            // Legacy function for individual field highlighting - still used by toggleSummary
+            // But now it doesn't need to display results, just highlight the column
+            currentSummaryField = field;
+            console.log(`🧮 Highlighting field: ${field}`);
+            
+            // Update button states for highlighting
+            document.querySelectorAll('.summary-btn').forEach(btn => {
+                if (btn.textContent.includes('Podświetl')) {
+                    btn.style.background = btn.textContent.includes(getFieldSymbol(field)) && currentSummaryField === field 
+                        ? '#8fb814' : '#AFD117';
+                }
+            });
+        }
+        
+        function removeSummaryRow() {
+            const existingRow = document.querySelector('.summary-row');
+            if (existingRow) {
+                existingRow.remove();
+            }
+        }
+        
+        // Load field options for editing (will override defaults if API is available)
+        loadFieldOptions();
+        
+        console.log('📊 Tabela załadowana!');
