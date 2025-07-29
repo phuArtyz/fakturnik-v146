@@ -2430,3 +2430,39 @@ ARTYZ SPÓ
 2025-07-30 00:53:19,375 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 00:53:19] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
 2025-07-30 00:53:19,375 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/3, 50 faktur z 123 dla admin
 2025-07-30 00:53:19,377 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 00:53:19] "GET /api/v2/invoices?per_page=50&page=1 HTTP/1.1" 200 -
+2025-07-30 01:01:40,765 - blueprints.tabela_zaawansowana - INFO - 📊 Zaawansowana tabela - user: admin, role: admin
+2025-07-30 01:01:40,778 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "GET /tabela/ HTTP/1.1" 200 -
+2025-07-30 01:01:40,827 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.1[0m" 304 -
+2025-07-30 01:01:40,830 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-30 01:01:40,838 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-07-30 01:01:40,838 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "GET /static/js/tabela_zaawansowana.js?v=1.4.2 HTTP/1.1" 200 -
+2025-07-30 01:01:40,844 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-07-30 01:01:40,878 - services.database_service - INFO - 📊 Retrieved 123 invoices for user admin
+2025-07-30 01:01:40,881 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "GET /api/v2/field-options HTTP/1.1" 200 -
+2025-07-30 01:01:40,881 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/3, 50 faktur z 123 dla admin
+2025-07-30 01:01:40,889 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-30 01:01:40,890 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:01:40] "GET /api/v2/invoices?per_page=50&page=1 HTTP/1.1" 200 -
+2025-07-30 01:05:58,527 - blueprints.tabela_zaawansowana - INFO - 📊 Zaawansowana tabela - user: admin, role: admin
+2025-07-30 01:05:58,536 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "GET /tabela/ HTTP/1.1" 200 -
+2025-07-30 01:05:58,579 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-07-30 01:05:58,580 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.1[0m" 304 -
+2025-07-30 01:05:58,580 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-30 01:05:58,583 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "[36mGET /static/js/tabela_zaawansowana.js?v=1.4.2 HTTP/1.1[0m" 304 -
+2025-07-30 01:05:58,602 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-07-30 01:05:58,611 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "GET /api/v2/field-options HTTP/1.1" 200 -
+2025-07-30 01:05:58,628 - services.database_service - INFO - 📊 Retrieved 123 invoices for user admin
+2025-07-30 01:05:58,636 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/3, 50 faktur z 123 dla admin
+2025-07-30 01:05:58,638 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "GET /api/v2/invoices?per_page=50&page=1 HTTP/1.1" 200 -
+2025-07-30 01:05:58,638 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:05:58] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-30 01:06:40,515 - blueprints.tabela_zaawansowana - INFO - 📊 Zaawansowana tabela - user: admin, role: admin
+2025-07-30 01:06:40,524 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "GET /tabela/ HTTP/1.1" 200 -
+2025-07-30 01:06:40,554 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.1[0m" 304 -
+2025-07-30 01:06:40,558 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-07-30 01:06:40,560 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "GET /static/js/tabela_zaawansowana.js?v=1.4.2 HTTP/1.1" 200 -
+2025-07-30 01:06:40,569 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-07-30 01:06:40,571 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-07-30 01:06:40,578 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "GET /api/v2/field-options HTTP/1.1" 200 -
+2025-07-30 01:06:40,601 - services.database_service - INFO - 📊 Retrieved 123 invoices for user admin
+2025-07-30 01:06:40,607 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "[36mGET /static/favicon.svg HTTP/1.1[0m" 304 -
+2025-07-30 01:06:40,608 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/3, 50 faktur z 123 dla admin
+2025-07-30 01:06:40,614 - werkzeug - INFO - 127.0.0.1 - - [30/Jul/2025 01:06:40] "GET /api/v2/invoices?per_page=50&page=1 HTTP/1.1" 200 -

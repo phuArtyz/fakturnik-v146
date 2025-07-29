@@ -1768,12 +1768,148 @@
             updateSavedViewsList();
         }
         
+        // Save current layout - simple modal for name input
+        function saveCurrentLayout() {
+            // Get current columns from preset
+            const currentColumns = presets[currentPreset] ? presets[currentPreset].columns : [];
+            if (currentColumns.length === 0) {
+                alert('⚠️ Brak wybranych kolumn do zapisania!');
+                return;
+            }
+            
+            // Get current filters
+            const currentFilters = getCurrentActiveFilters();
+            
+            // Create simple modal for name input
+            const modalHtml = `
+                <div id="saveLayoutModal" style="
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: white;
+                    padding: 30px;
+                    border-radius: 8px;
+                    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+                    z-index: 10000;
+                    min-width: 400px;
+                ">
+                    <h3 style="margin: 0 0 20px 0; color: #143134;">💾 Zapisz obecny układ</h3>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label style="display: block; margin-bottom: 5px; color: #666; font-size: 13px;">Nazwa widoku:</label>
+                        <input type="text" id="layoutName" placeholder="np. Nieopłacone IT" style="
+                            width: 100%;
+                            padding: 10px;
+                            border: 1px solid #ddd;
+                            border-radius: 4px;
+                            font-size: 14px;
+                        " autofocus>
+                    </div>
+                    
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 4px; margin-bottom: 20px;">
+                        <div style="font-size: 13px; color: #666; margin-bottom: 8px;">📋 <strong>Kolumny:</strong> ${currentColumns.length} wybranych</div>
+                        <div style="font-size: 13px; color: #666;">🔍 <strong>Filtry:</strong> ${Object.keys(currentFilters).length > 0 ? 'Tak' : 'Brak'}</div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                        <button onclick="cancelSaveLayout()" style="
+                            padding: 8px 20px;
+                            background: #e9ecef;
+                            border: none;
+                            border-radius: 4px;
+                            cursor: pointer;
+                        ">Anuluj</button>
+                        <button onclick="confirmSaveLayout()" style="
+                            padding: 8px 20px;
+                            background: #AFD117;
+                            color: white;
+                            border: none;
+                            border-radius: 4px;
+                            cursor: pointer;
+                            font-weight: bold;
+                        ">Zapisz</button>
+                    </div>
+                </div>
+                <div id="saveLayoutOverlay" style="
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    bottom: 0;
+                    background: rgba(0,0,0,0.5);
+                    z-index: 9999;
+                " onclick="cancelSaveLayout()"></div>
+            `;
+            
+            // Add modal to body
+            const modalContainer = document.createElement('div');
+            modalContainer.innerHTML = modalHtml;
+            document.body.appendChild(modalContainer);
+            
+            // Focus on input
+            setTimeout(() => {
+                document.getElementById('layoutName').focus();
+            }, 100);
+            
+            // Handle Enter key
+            document.getElementById('layoutName').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    confirmSaveLayout();
+                }
+            });
+        }
+        
+        // Confirm save layout
+        function confirmSaveLayout() {
+            const layoutName = document.getElementById('layoutName').value.trim();
+            if (!layoutName) {
+                alert('⚠️ Podaj nazwę widoku!');
+                return;
+            }
+            
+            // Get current state
+            const currentColumns = presets[currentPreset] ? presets[currentPreset].columns : [];
+            const currentFilters = getCurrentActiveFilters();
+            
+            // Save to localStorage
+            const savedViews = JSON.parse(localStorage.getItem('customViews') || '{}');
+            savedViews[layoutName] = {
+                name: layoutName,
+                columns: [...currentColumns],
+                filters: currentFilters,
+                created: new Date().toISOString()
+            };
+            localStorage.setItem('customViews', JSON.stringify(savedViews));
+            
+            // Close modal
+            cancelSaveLayout();
+            
+            // Show success message
+            alert(`✅ Widok "${layoutName}" został zapisany!`);
+            console.log(`💾 Saved layout: ${layoutName}`, currentColumns, 'Filters:', currentFilters);
+            
+            // Update dropdown to include the new custom view
+            updateViewSelectorDropdown();
+        }
+        
+        // Cancel save layout
+        function cancelSaveLayout() {
+            // Remove modal
+            const modal = document.getElementById('saveLayoutModal');
+            const overlay = document.getElementById('saveLayoutOverlay');
+            if (modal) modal.parentElement.remove();
+        }
+        
         // Make functions globally available
         window.toggleColumnConfig = toggleColumnConfig;
         window.saveViewFromConfig = saveViewFromConfig;
         window.showSavedViews = showSavedViews;
         window.applyUserView = applyUserView;
         window.deleteUserView = deleteUserView;
+        window.saveCurrentLayout = saveCurrentLayout;
+        window.confirmSaveLayout = confirmSaveLayout;
+        window.cancelSaveLayout = cancelSaveLayout;
         
         // Column filter functions
         function toggleColumnFilter(column, button) {
