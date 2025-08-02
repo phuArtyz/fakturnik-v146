@@ -4,82 +4,82 @@
     "Unknown": {
       "corrections": [
         {
-          "date": "2025-07-27T17:12:31.596664",
-          "field": "lokal",
-          "original": "Poznań, Serbska 11",
-          "corrected": "Szczecin, Mieszka I 62",
+          "date": "2025-07-31T14:05:27.034332",
+          "field": "brutto",
+          "original": "9561",
+          "corrected": 37.99,
           "pattern_found": null,
           "location_hint": null
         },
         {
-          "date": "2025-07-27T17:15:46.921835",
-          "field": "termin_platnosci",
-          "original": "04-08-2025",
-          "corrected": "2025-08-04",
+          "date": "2025-07-31T14:05:27.034344",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "6414250731956115",
           "pattern_found": null,
           "location_hint": null
         },
         {
-          "date": "2025-07-27T17:15:46.921861",
-          "field": "lokal",
-          "original": "Szczecin, Mieszka I 62",
-          "corrected": "Warszawa, Bacha 2",
-          "pattern_found": null,
-          "location_hint": null
-        },
-        {
-          "date": "2025-07-27T17:48:42.782845",
+          "date": "2025-07-31T14:06:17.017127",
           "field": "kwota_netto",
-          "original": "1",
-          "corrected": 426.42,
+          "original": "230",
+          "corrected": 186.99,
           "pattern_found": null,
           "location_hint": null
         },
         {
-          "date": "2025-07-27T17:48:42.782868",
-          "field": "termin_platnosci",
-          "original": "BRAK",
-          "corrected": "2025-07-29",
-          "pattern_found": null,
-          "location_hint": null
-        },
-        {
-          "date": "2025-07-27T17:48:42.782877",
-          "field": "kategoria",
-          "original": "Czynsz franczyza",
-          "corrected": "Media",
-          "pattern_found": null,
-          "location_hint": null
-        },
-        {
-          "date": "2025-07-27T17:58:13.413210",
+          "date": "2025-08-01T08:02:01.050572",
           "field": "kwota_netto",
-          "original": "545",
-          "corrected": 504.63,
+          "original": "635.91",
+          "corrected": 517,
           "pattern_found": null,
           "location_hint": null
         },
         {
-          "date": "2025-07-27T17:58:13.413233",
+          "date": "2025-08-01T08:02:01.050606",
+          "field": "vat",
+          "original": "30.82",
+          "corrected": 118.91,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T08:02:01.050634",
+          "field": "termin_platnosci",
+          "original": "02.08.2025",
+          "corrected": "2025-08-01",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T08:02:01.050644",
           "field": "kategoria",
           "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T08:02:01.050663",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T13:22:02.105477",
+          "field": "kategoria",
+          "original": "Wyposażenie",
           "corrected": "Remont",
           "pattern_found": null,
           "location_hint": null
         },
         {
-          "date": "2025-07-27T17:58:13.413240",
+          "date": "2025-08-01T13:22:02.105509",
           "field": "lokal",
-          "original": "Do ustalenia",
-          "corrected": "Gdańsk, Chrobrego 76",
-          "pattern_found": null,
-          "location_hint": null
-        },
-        {
-          "date": "2025-07-27T18:11:45.497030",
-          "field": "kwota_netto",
-          "original": "545",
-          "corrected": 504.63,
+          "original": "CENTRALA",
+          "corrected": "Bydgoszcz, Fordońska 199",
           "pattern_found": null,
           "location_hint": null
         }
@@ -174,30 +174,6 @@
     "Iwona Politańska \"POLITANO\"": {
       "corrections": [
         {
-          "date": "2025-07-17T11:06:06.584694",
-          "field": "kategoria",
-          "original": "Koszty centrala",
-          "corrected": "Czynsz franczyza",
-          "pattern_found": null,
-          "location_hint": null
-        },
-        {
-          "date": "2025-07-17T11:06:06.584698",
-          "field": "lokal",
-          "original": "Do ustalenia",
-          "corrected": "Łódź, Wieniawskiego 40",
-          "pattern_found": null,
-          "location_hint": null
-        },
-        {
-          "date": "2025-07-17T11:08:11.701747",
-          "field": "kontrahent",
-          "original": "Nabywca",
-          "corrected": "Iwona Politańska \"POLITANO\"",
-          "pattern_found": null,
-          "location_hint": null
-        },
-        {
           "date": "2025-07-17T11:08:11.701772",
           "field": "kategoria",
           "original": "Czynsz franczyza",
@@ -250,6 +226,30 @@
           "field": "termin_platnosci",
           "original": "BRAK",
           "corrected": "2025-07-22",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:45:07.507928",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Iwona Politańska \"POLITANO\"",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:45:07.507955",
+          "field": "kategoria",
+          "original": "Media",
+          "corrected": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:45:07.507965",
+          "field": "lokal",
+          "original": "Łódź, Wieniawskiego 40",
+          "corrected": "{'nazwa': 'Łódź, Wieniawskiego 40', 'sale': 1, 'notatki': ''}",
           "pattern_found": null,
           "location_hint": null
         }
@@ -2132,6 +2132,46 @@
           "corrected": "Kraków, Os. Złotej Jesieni 7",
           "pattern_found": null,
           "location_hint": null
+        },
+        {
+          "date": "2025-07-30T09:45:54.201171",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Kontener Express Magdalena Małek",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-30T09:45:54.201193",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Inne",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-30T09:50:09.152738",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Kontener Express Magdalena Małek",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-30T11:30:34.522696",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Kontener Express Magdalena Małek",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-30T11:30:34.522732",
+          "field": "kategoria",
+          "original": "Inne",
+          "corrected": "Remont",
+          "pattern_found": null,
+          "location_hint": null
         }
       ],
       "rules": {},
@@ -2165,6 +2205,54 @@
         },
         {
           "date": "2025-07-27T18:21:18.671278",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T13:23:07.722275",
+          "field": "kontrahent",
+          "original": "Artyz Sp. Z O.O.",
+          "corrected": "Zoom Communications, Inc.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T13:23:07.722296",
+          "field": "nip",
+          "original": "Do uzupełnienia",
+          "corrected": "0000000000",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T13:23:07.722306",
+          "field": "brutto",
+          "original": "4745",
+          "corrected": 79.99,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T13:23:07.722312",
+          "field": "data_wystawienia",
+          "original": "2025-07-29",
+          "corrected": "2025-06-24",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T13:23:07.722316",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T13:23:07.722327",
           "field": "lokal",
           "original": "Do ustalenia",
           "corrected": "CENTRALA",
@@ -2258,6 +2346,598 @@
       ],
       "rules": {},
       "success_count": 0
+    },
+    "TIGERS SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ": {
+      "corrections": [
+        {
+          "date": "2025-07-28T09:41:28.049881",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "TIGERS SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:41:28.049903",
+          "field": "kwota_netto",
+          "original": "16605",
+          "corrected": 13500,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:41:28.049912",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "82/05/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:41:28.049920",
+          "field": "typ",
+          "original": "Faktura uproszczona",
+          "corrected": "Faktura",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:41:28.049926",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "{'name': 'Koszty centrala', 'billingType': 'Brak', 'multiplier': 1.0}",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:41:28.049931",
+          "field": "lokal",
+          "original": "CENTRALA",
+          "corrected": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "EUROTEL SA": {
+      "corrections": [
+        {
+          "date": "2025-07-28T09:53:05.429734",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "EUROTEL SA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:53:05.429767",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "FD/840/2075/25",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:53:05.429778",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wyposażenie",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T09:53:05.429787",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Digital Virgo Polska sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-28T10:12:58.629284",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "Digital Virgo Polska sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T10:12:58.629315",
+          "field": "brutto",
+          "original": "702024",
+          "corrected": 500,
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "MLEASING SP. Z O.O.": {
+      "corrections": [
+        {
+          "date": "2025-07-28T12:12:48.483035",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:12:48.483042",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:14:18.566539",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "MLEASING SP. Z O.O.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:14:18.566569",
+          "field": "termin_platnosci",
+          "original": "27.06.2025",
+          "corrected": "2025-06-27",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:14:18.566579",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:14:18.566587",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:16:34.017774",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "MLEASING SP. Z O.O.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:16:34.017804",
+          "field": "termin_platnosci",
+          "original": "27.06.2025",
+          "corrected": "2025-06-27",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:16:34.017817",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-28T12:16:34.017826",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "BAPA S.C. B.Fronberg": {
+      "corrections": [
+        {
+          "date": "2025-07-29T09:25:07.717482",
+          "field": "kontrahent",
+          "original": "Renata Tomaszewska-Fronberg",
+          "corrected": "BAPA S.C. B.Fronberg",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:25:07.717521",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "126724",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Autostrada Eksploatacja S. A.": {
+      "corrections": [
+        {
+          "date": "2025-07-29T09:29:24.005756",
+          "field": "kontrahent",
+          "original": "Autostrada Eksploatacja S. A..",
+          "corrected": "Autostrada Eksploatacja S. A.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:29:24.005775",
+          "field": "brutto",
+          "original": "608130",
+          "corrected": 44.44,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:29:24.005781",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "432835",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "Bricomarche BLUMENA Sp. z o.o.": {
+      "corrections": [
+        {
+          "date": "2025-07-29T09:51:37.273978",
+          "field": "typ",
+          "original": "Faktura",
+          "corrected": "Faktura uproszczona",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:37.273984",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:37.273989",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Poznań, Serbska 11",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:50.323263",
+          "field": "kontrahent",
+          "original": "Bricomarche",
+          "corrected": "Bricomarche BLUMENA Sp. z o.o.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:50.323294",
+          "field": "kwota_netto",
+          "original": "8.12",
+          "corrected": 68.66,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:50.323302",
+          "field": "vat",
+          "original": "1.87",
+          "corrected": 15.79,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:50.323308",
+          "field": "brutto",
+          "original": "9.99",
+          "corrected": 84.45,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:50.323313",
+          "field": "typ",
+          "original": "Faktura",
+          "corrected": "Faktura uproszczona",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:50.323317",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Koszty centrala",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T09:51:50.323321",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "Poznań, Serbska 11",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "RAW-WEST BIS Adam Majchrzak": {
+      "corrections": [
+        {
+          "date": "2025-07-29T10:22:10.232002",
+          "field": "kontrahent",
+          "original": "Do uzupełnienia",
+          "corrected": "RAW-WEST BIS Adam Majchrzak",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T10:22:10.232042",
+          "field": "brutto",
+          "original": "137",
+          "corrected": 49.92,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T10:22:10.232055",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "000002493",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T10:22:10.232085",
+          "field": "data_wystawienia",
+          "original": "2025-07-29",
+          "corrected": "2025-07-22",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T10:22:10.232093",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Wyposażenie",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T10:22:10.232100",
+          "field": "lokal",
+          "original": "CENTRALA",
+          "corrected": "Poznań, Serbska 11",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "ME MO3 Sp. Z O.O. MEDIAEXPERT": {
+      "corrections": [
+        {
+          "date": "2025-07-29T10:23:20.505279",
+          "field": "kontrahent",
+          "original": "ME MO3 Sp. Z O.O.",
+          "corrected": "ME MO3 Sp. Z O.O. MEDIAEXPERT",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T10:23:20.505322",
+          "field": "kwota_netto",
+          "original": "59.99",
+          "corrected": 48.77,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T10:23:20.505336",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "W056685",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-29T10:23:20.505345",
+          "field": "kategoria",
+          "original": "Koszty centrala",
+          "corrected": "Wyposażenie",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "ZAKŁAD LODZARSKI RESTAURACJA FORMANEK MAŁGORZATA": {
+      "corrections": [
+        {
+          "date": "2025-07-30T10:21:50.281881",
+          "field": "kontrahent",
+          "original": "Do uzupełnienia",
+          "corrected": "ZAKŁAD LODZARSKI RESTAURACJA FORMANEK MAŁGORZATA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-30T10:21:50.281911",
+          "field": "kwota_netto",
+          "original": "97",
+          "corrected": 88.69,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-30T10:21:50.281922",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "W079350",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "P302 MEDIA MARKT POLSKA SP. Z O.O.": {
+      "corrections": [
+        {
+          "date": "2025-07-31T06:55:14.711004",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "P302 MEDIA MARKT POLSKA SP. Z O.O.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-31T06:55:14.711030",
+          "field": "brutto",
+          "original": "3900",
+          "corrected": 3171.7,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-31T06:55:14.711039",
+          "field": "termin_platnosci",
+          "original": "BRAK",
+          "corrected": "2025-07-31",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-31T06:55:14.711045",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wyposażenie",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-31T06:55:14.711050",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-31T10:13:20.917732",
+          "field": "kontrahent",
+          "original": "NABYWCA:",
+          "corrected": "P302 MEDIA MARKT POLSKA SP. Z O.O.",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-31T10:13:20.917774",
+          "field": "brutto",
+          "original": "3900",
+          "corrected": 3171.7,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-07-31T10:13:20.917788",
+          "field": "termin_platnosci",
+          "original": "BRAK",
+          "corrected": "2025-07-31",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
+    },
+    "F4U Spółka z ograniczoną odpowiedzialnością": {
+      "corrections": [
+        {
+          "date": "2025-08-01T09:24:10.297123",
+          "field": "kontrahent",
+          "original": "Nabywca",
+          "corrected": "F4U Spółka z ograniczoną odpowiedzialnością",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T09:24:10.297184",
+          "field": "kwota_netto",
+          "original": "150510",
+          "corrected": 90306,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T09:24:10.297199",
+          "field": "vat",
+          "original": "34617.3",
+          "corrected": 20770.36,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T09:24:10.297207",
+          "field": "brutto",
+          "original": "185127.3",
+          "corrected": 111076.36,
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T09:24:10.297215",
+          "field": "numer_faktury",
+          "original": "Do uzupełnienia",
+          "corrected": "3/ZAL/M/07/2025",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T09:24:10.297220",
+          "field": "kategoria",
+          "original": "Do ustalenia",
+          "corrected": "Wyposażenie",
+          "pattern_found": null,
+          "location_hint": null
+        },
+        {
+          "date": "2025-08-01T09:24:10.297226",
+          "field": "lokal",
+          "original": "Do ustalenia",
+          "corrected": "CENTRALA",
+          "pattern_found": null,
+          "location_hint": null
+        }
+      ],
+      "rules": {},
+      "success_count": 0
     }
   },
   "field_corrections": {
@@ -2275,21 +2955,27 @@
         "value_was:166.31",
         "value_was:1727.37",
         "value_was:282.61",
-        "value_was:158.71"
+        "value_was:158.71",
+        "value_was:1056.24",
+        "value_was:1.87",
+        "value_was:0.66",
+        "value_was:30.82",
+        "value_was:34617.3"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 24,
+      "total_attempts": 30,
       "successful_attempts": 0
     },
     "numer_faktury": {
       "wrong_patterns": [
         "value_was:Do uzupełnienia",
-        "value_was:K3/31"
+        "value_was:K3/31",
+        "value_was:FSL-4502/05/2025/RO"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 34,
+      "total_attempts": 50,
       "successful_attempts": 0
     },
     "kategoria": {
@@ -2300,11 +2986,14 @@
         "value_was:Media",
         "value_was:Wynagrodzenia",
         "value_was:Remont",
-        "value_was:Wyposażenie placówki"
+        "value_was:Wyposażenie placówki",
+        "value_was:Zakup instrumentu",
+        "value_was:Inne",
+        "value_was:Wyposażenie"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 82,
+      "total_attempts": 111,
       "successful_attempts": 0
     },
     "lokal": {
@@ -2318,11 +3007,12 @@
         "value_was:Gdańsk, Chrobrego 76",
         "value_was:Częstochowa, Obrońców Poczty Gdańskiej 8",
         "value_was:Bydgoszcz, Fordońska 199",
-        "value_was:Radom, Kazimierza Kelles-Krauza 34C"
+        "value_was:Radom, Kazimierza Kelles-Krauza 34C",
+        "value_was:Poznań, Langiewicza 23"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 91,
+      "total_attempts": 116,
       "successful_attempts": 0
     },
     "kwota_netto": {
@@ -2346,11 +3036,22 @@
         "value_was:4403.78",
         "value_was:415.74",
         "value_was:690.03",
-        "value_was:545"
+        "value_was:545",
+        "value_was:16605",
+        "value_was:4592.59",
+        "value_was:244.95",
+        "value_was:8.12",
+        "value_was:59.99",
+        "value_was:97",
+        "value_was:0.77",
+        "value_was:7.1",
+        "value_was:230",
+        "value_was:635.91",
+        "value_was:150510"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 33,
+      "total_attempts": 47,
       "successful_attempts": 0
     },
     "kontrahent": {
@@ -2362,11 +3063,16 @@
         "value_was:Kupujący:",
         "value_was:Klient:",
         "value_was:Artyz Sp. Z O.O.",
-        "value_was:castorama"
+        "value_was:castorama",
+        "value_was:Renata Tomaszewska-Fronberg",
+        "value_was:Autostrada Eksploatacja S. A..",
+        "value_was:Bricomarche",
+        "value_was:Do uzupełnienia",
+        "value_was:ME MO3 Sp. Z O.O."
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 76,
+      "total_attempts": 97,
       "successful_attempts": 0
     },
     "termin_platnosci": {
@@ -2383,11 +3089,13 @@
         "value_was:23-07-2025",
         "value_was:03-08-2025",
         "value_was:29.07.2025",
-        "value_was:04-08-2025"
+        "value_was:04-08-2025",
+        "value_was:21-06-2025",
+        "value_was:02.08.2025"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 49,
+      "total_attempts": 56,
       "successful_attempts": 0
     },
     "brutto": {
@@ -2409,11 +3117,23 @@
         "value_was:100",
         "value_was:5",
         "value_was:3967.39",
-        "value_was:14867"
+        "value_was:14867",
+        "value_was:2502.84",
+        "value_was:5648.83",
+        "value_was:702024",
+        "value_was:608130",
+        "value_was:601333",
+        "value_was:9826",
+        "value_was:9.99",
+        "value_was:137",
+        "value_was:4745",
+        "value_was:3900",
+        "value_was:9561",
+        "value_was:185127.3"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 38,
+      "total_attempts": 54,
       "successful_attempts": 0
     },
     "data_wystawienia": {
@@ -2422,11 +3142,12 @@
         "value_was:2025-07-18",
         "value_was:2025-07-22",
         "value_was:2025-07-23",
-        "value_was:2025-07-27"
+        "value_was:2025-07-27",
+        "value_was:2025-07-29"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 29,
+      "total_attempts": 33,
       "successful_attempts": 0
     },
     "nip": {
@@ -2437,19 +3158,20 @@
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 8,
+      "total_attempts": 9,
       "successful_attempts": 0
     },
     "typ": {
       "wrong_patterns": [
-        "value_was:Faktura uproszczona"
+        "value_was:Faktura uproszczona",
+        "value_was:Faktura"
       ],
       "correct_patterns": [],
       "success_rate": 0.0,
-      "total_attempts": 7,
+      "total_attempts": 12,
       "successful_attempts": 0
     }
   },
-  "total_corrections": 471,
+  "total_corrections": 615,
   "accuracy_stats": {}
 }

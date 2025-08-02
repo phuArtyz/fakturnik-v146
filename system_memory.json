@@ -1,6 +1,6 @@
 {
   "version": "1.10",
-  "last_updated": "2025-07-27T23:40:37.199498",
+  "last_updated": "2025-07-30T11:28:02.328936",
   "business_data": {
     "kategorie": [
       {
@@ -66,6 +66,11 @@
       {
         "name": "Prowizje",
         "billingType": "Ajent",
+        "multiplier": 1.0
+      },
+      {
+        "name": "Remont",
+        "billingType": "Remont",
         "multiplier": 1.0
       }
     ],
@@ -134,8 +139,10 @@
       },
       {
         "nazwa": "Szczecin, Mieszka I 62",
-        "sale": 1,
-        "notatki": ""
+        "sale": 14,
+        "notatki": "",
+        "updated_date": "2025-07-27T22:04:15.667488",
+        "created_date": "2025-07-27T22:04:15.667506"
       },
       {
         "nazwa": "Szczecin, Wierzyńskiego 7a",
@@ -195,12 +202,13 @@
       "Przeterminowana"
     ],
     "typy_kosztow": [
-      "Stały",
-      "Zmienny"
+      "Koszty własne",
+      "Koszty franczyzodawcy"
     ],
     "typy_dokumentow": [
       "Faktura",
       "Faktura uproszczona",
+      "Faktura zaliczkowa",
       "Rachunek",
       "Proforma",
       "Korekta",

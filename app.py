@@ -27,6 +27,7 @@ from blueprints.main import main_bp
 from blueprints.manage import manage_bp
 from blueprints.ajenci import ajenci_bp
 from blueprints.przychody import przychody_bp
+from blueprints.dropzone_api import dropzone_bp
 
 # Import auth system
 from auth.auth_manager import AuthManager
@@ -56,6 +57,7 @@ app.register_blueprint(main_bp)
 app.register_blueprint(manage_bp)
 app.register_blueprint(ajenci_bp)
 app.register_blueprint(przychody_bp)
+app.register_blueprint(dropzone_bp)
 
 # Bilanse blueprints
 from blueprints.bilanse import bilanse_bp

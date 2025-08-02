@@ -1,6 +1,6 @@
 {
   "version": "1.10",
-  "last_updated": "2025-07-27T20:29:40.933682",
+  "last_updated": "2025-07-30T21:34:09.396131",
   "business_data": {
     "kategorie": [
       {
@@ -70,29 +70,123 @@
       }
     ],
     "lokale": [
-      "CENTRALA",
-      "Bydgoszcz, Huzarska 6a",
-      "Bydgoszcz, Fordońska 199",
-      "Katowice, Czerwińskiego 6",
-      "Łódź, Wieniawskiego 40",
-      "Łódź, Krzemieniecka 2",
-      "Zgierz, Łódzka 13",
-      "Poznań, Langiewicza 23",
-      "Poznań, Piękna 51",
-      "Poznań, Serbska 11",
-      "Szczecin, Felczaka 20",
-      "Szczecin, Miodowa 191",
-      "Szczecin, Mieszka I 62",
-      "Szczecin, Wierzyńskiego 7a",
-      "Warszawa, Tarnowiecka 13",
-      "Warszawa, Bacha 2",
-      "Legionowo, Kościuszki 114",
-      "Kraków, Pachońskiego 9",
-      "Kraków, Os. Złotej Jesieni 7",
-      "Gdańsk, Chrobrego 76",
-      "Radom, Kazimierza Kelles-Krauza 34C",
-      "Częstochowa, Obrońców Poczty Gdańskiej 8",
-      "Zabrze, Wolności 197"
+      {
+        "nazwa": "CENTRALA",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Bydgoszcz, Huzarska 6a",
+        "sale": 2,
+        "notatki": "",
+        "updated_date": "2025-07-27T23:40:37.195179",
+        "created_date": "2025-07-27T23:40:37.195185"
+      },
+      {
+        "nazwa": "Bydgoszcz, Fordońska 199",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Katowice, Czerwińskiego 6",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Łódź, Wieniawskiego 40",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Łódź, Krzemieniecka 2",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Zgierz, Łódzka 13",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Poznań, Langiewicza 23",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Poznań, Piękna 51",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Poznań, Serbska 11",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Szczecin, Felczaka 20",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Szczecin, Miodowa 191",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Szczecin, Mieszka I 62",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Szczecin, Wierzyńskiego 7a",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Warszawa, Tarnowiecka 13",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Warszawa, Bacha 2",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Legionowo, Kościuszki 114",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Kraków, Pachońskiego 9",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Kraków, Os. Złotej Jesieni 7",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Gdańsk, Chrobrego 76",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Radom, Kazimierza Kelles-Krauza 34C",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Częstochowa, Obrońców Poczty Gdańskiej 8",
+        "sale": 1,
+        "notatki": ""
+      },
+      {
+        "nazwa": "Zabrze, Wolności 197",
+        "sale": 1,
+        "notatki": ""
+      }
     ],
     "statusy_platnosci": [
       "Nieopłacona",
@@ -101,8 +195,8 @@
       "Przeterminowana"
     ],
     "typy_kosztow": [
-      "Koszty własne",
-      "Koszty franczyzodawcy"
+      "Stały",
+      "Zmienny"
     ],
     "typy_dokumentow": [
       "Faktura",
@@ -555,5 +649,25 @@
     "total_invoices": 0,
     "last_lp": 0,
     "total_contractors": 0
-  }
+  },
+  "proforma_cache": [
+    {
+      "lp": "25-TEST01",
+      "kontrahent": "AB Bechcicki sp. z o.o.",
+      "brutto": 1500.0,
+      "numer_faktury": "PRO/001/2025",
+      "status": "Opłacona",
+      "nip": "1234567890"
+    },
+    {
+      "lp": "25-TEST02",
+      "kontrahent": "TestCorp Sp. z o.o.",
+      "brutto": 2460.0,
+      "netto": 2000.0,
+      "numer_faktury": "PRO/123/2025",
+      "status": "Opłacona",
+      "nip": "1234567890",
+      "data_wystawienia": "2025-07-25"
+    }
+  ]
 }

@@ -130,19 +130,32 @@ class AuthManager:
         """Get default permissions for role"""
         permissions = {
             'admin': [
-                'view_all_invoices', 'add_invoices', 'edit_invoices', 
-                'delete_invoices', 'manage_users', 'view_settings', 
-                'export_data', 'manage_settings'
+                # Faktury - wszystkie uprawnienia
+                'view_all_invoices', 'view_own_invoices', 'add_invoices', 
+                'edit_invoices', 'delete_invoices', 'verify_invoices',
+                # Zarządzanie
+                'manage_users', 'manage_categories', 'manage_locations',
+                'view_settings', 'manage_settings', 'export_data',
+                # Interfejs
+                'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse',
+                'view_advanced_table', 'use_bulk_actions'
             ],
             'centrala': [
-                'view_all_invoices', 'add_invoices', 'edit_invoices',
-                'export_data'
+                # Faktury - rozszerzone
+                'view_all_invoices', 'add_invoices', 'edit_invoices', 'verify_invoices',
+                'export_data', 'view_advanced_table',
+                # Interfejs
+                'view_sidebar_stats', 'view_sidebar_bilanse'
             ],
             'agent': [
-                'view_own_invoices', 'add_invoices'
+                # Faktury - tylko własne
+                'view_own_invoices', 'add_invoices', 'edit_own_invoices',
+                # Rozliczenia
+                'view_own_bilanse'
             ],
             'user': [
-                'view_all_invoices', 'add_invoices'
+                # Faktury - podstawowe
+                'view_own_invoices', 'add_invoices', 'edit_own_invoices'
             ]
         }
         return permissions.get(role, [])
@@ -226,7 +239,7 @@ class AuthManager:
                 user_role = g.user.get('role', 'user')
                 if user_role not in roles:
                     flash(f'Brak uprawnień. Wymagana rola: {", ".join(roles)}', 'danger')
-                    return redirect(url_for('main.index'))
+                    return redirect(url_for('index'))
                 
                 return f(*args, **kwargs)
             return decorated_function
@@ -244,7 +257,7 @@ class AuthManager:
                 user_permissions = g.user.get('permissions', [])
                 if permission not in user_permissions:
                     flash(f'Brak uprawnień: {permission}', 'danger')
-                    return redirect(url_for('main.index'))
+                    return redirect(url_for('index'))
                 
                 return f(*args, **kwargs)
             return decorated_function

@@ -85,6 +85,14 @@
                 <span class="nav-text">Baza AI</span>
             </a>
         </div>
+        {% if current_user and ('manage_dropzone' in current_user.get('permissions', []) or current_user.get('role') == 'admin') %}
+        <div class="nav-item">
+            <a href="/dropzone" class="nav-link {{ 'active' if request.endpoint.startswith('dropzone.') if request.endpoint else False }}">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <span class="nav-text">Dropzone</span>
+            </a>
+        </div>
+        {% endif %}
         <div class="nav-item">
             <a href="/stats" class="nav-link {{ 'active' if request.endpoint == 'stats' }}">
                 <i class="fas fa-chart-bar"></i>

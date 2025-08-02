@@ -18,22 +18,22 @@
     "count": 1
   },
   "nip_9511447942": {
-    "lokal": "Poznań, Serbska 11",
-    "kategoria": "Czynsz franczyza",
+    "lokal": "{'nazwa': 'Poznań, Serbska 11', 'sale': 1, 'notatki': ''}",
+    "kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
     "status_platnosci": "Nieopłacona",
-    "kontrahent": "Emilia Bukała Admin Plus",
+    "kontrahent": "Emilia Bukała AdminPlus",
     "nip": "9511447942",
-    "last_used": "2025-07-17 09:54:14",
-    "count": 2
+    "last_used": "2025-07-28 09:47:12",
+    "count": 4
   },
   "nip_7770003334": {
-    "lokal": "Poznań, Langiewicza 23",
-    "kategoria": "Czynsz franczyza",
+    "lokal": "{'nazwa': 'Poznań, Langiewicza 23', 'sale': 1, 'notatki': ''}",
+    "kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
     "status_platnosci": "Nieopłacona",
-    "kontrahent": "Spółdzielnia Mieszkaniowa im. H.Cegielskiego",
+    "kontrahent": "Spółdzielnia Mieszkaniowa im.H.Cegielskiego",
     "nip": "7770003334",
-    "last_used": "2025-07-17 10:00:58",
-    "count": 1
+    "last_used": "2025-07-28 09:46:36",
+    "count": 2
   },
   "nip_5260204908": {
     "lokal": "Warszawa, Bacha 2",
@@ -63,13 +63,13 @@
     "count": 1
   },
   "nip_9470006884": {
-    "lokal": "Łódź, Wieniawskiego 40",
-    "kategoria": "Media",
+    "lokal": "{'nazwa': 'Łódź, Wieniawskiego 40', 'sale': 1, 'notatki': ''}",
+    "kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
     "status_platnosci": "Nieopłacona",
     "kontrahent": "Iwona Politańska \"POLITANO\"",
     "nip": "9470006884",
-    "last_used": "2025-07-18 09:29:07",
-    "count": 3
+    "last_used": "2025-07-28 09:45:14",
+    "count": 4
   },
   "nip_9552566170": {
     "lokal": "Szczecin, Mieszka I 62",
@@ -299,11 +299,11 @@
   "nip_5272317216": {
     "lokal": "CENTRALA",
     "kategoria": "Koszty centrala",
-    "status_platnosci": "Nieopłacona",
-    "kontrahent": "Digital Virgo Polska",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "Digital Virgo Polska sp. z o.o.",
     "nip": "5272317216",
-    "last_used": "2025-07-23 11:50:06",
-    "count": 3
+    "last_used": "2025-07-28 10:13:06",
+    "count": 4
   },
   "nip_7372208663": {
     "lokal": "CENTRALA",
@@ -360,13 +360,13 @@
     "count": 1
   },
   "nip_8522629416": {
-    "lokal": "CENTRALA",
-    "kategoria": "Koszty centrala",
+    "lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+    "kategoria": "{'name': 'Koszty centrala', 'billingType': 'Brak', 'multiplier': 1.0}",
     "status_platnosci": "Nieopłacona",
-    "kontrahent": "Kancelaria Prawna LEXITUS",
+    "kontrahent": "Kancelaria Prawna LEXITUS ",
     "nip": "8522629416",
-    "last_used": "2025-07-23 14:44:42",
-    "count": 1
+    "last_used": "2025-07-28 09:43:01",
+    "count": 2
   },
   "nip_5170363974": {
     "lokal": "CENTRALA",
@@ -455,8 +455,8 @@
     "status_platnosci": "Opłacona",
     "kontrahent": "Zoom Communications, Inc.",
     "nip": "0000000000",
-    "last_used": "2025-07-27 18:21:25",
-    "count": 3
+    "last_used": "2025-07-29 13:23:17",
+    "count": 4
   },
   "nip_5260307689": {
     "lokal": "CENTRALA",
@@ -477,13 +477,13 @@
     "count": 1
   },
   "nip_5261009959": {
-    "lokal": "Radom, Kazimierza Kelles-Krauza 34C",
-    "kategoria": "Remont",
+    "lokal": "Poznań, Serbska 11",
+    "kategoria": "Wyposażenie",
     "status_platnosci": "Opłacona",
-    "kontrahent": "Castorama Poznań 2 Komorniki",
+    "kontrahent": "CASTORAMA POLSKA Sp. z 0.0",
     "nip": "5261009959",
-    "last_used": "2025-07-27 17:34:10",
-    "count": 1
+    "last_used": "2025-07-29 09:50:17",
+    "count": 2
   },
   "nip_7491342793": {
     "lokal": "CENTRALA",
@@ -523,12 +523,12 @@
   },
   "nip_9451981281": {
     "lokal": "Kraków, Os. Złotej Jesieni 7",
-    "kategoria": "Koszty centrala",
+    "kategoria": "Remont",
     "status_platnosci": "Opłacona",
     "kontrahent": "Kontener Express Magdalena Małek",
     "nip": "9451981281",
-    "last_used": "2025-07-27 18:17:24",
-    "count": 1
+    "last_used": "2025-07-30 11:30:43",
+    "count": 4
   },
   "nip_8512844774": {
     "lokal": "CENTRALA",
@@ -547,5 +547,194 @@
     "nip": "5270103385",
     "last_used": "2025-07-27 18:25:36",
     "count": 1
+  },
+  "nip_5213886898": {
+    "lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+    "kategoria": "{'name': 'Koszty centrala', 'billingType': 'Brak', 'multiplier': 1.0}",
+    "status_platnosci": "Nieopłacona",
+    "kontrahent": "TIGERS SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+    "nip": "5213886898",
+    "last_used": "2025-07-28 09:41:36",
+    "count": 1
+  },
+  "nip_5861584525": {
+    "lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+    "kategoria": "Wyposażenie",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "EUROTEL SA",
+    "nip": "5861584525",
+    "last_used": "2025-07-28 09:53:13",
+    "count": 1
+  },
+  "nip_5260212925": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Nieopłacona",
+    "kontrahent": "MLEASING SP. Z O.O.",
+    "nip": "5260212925",
+    "last_used": "2025-07-28 12:16:43",
+    "count": 2
+  },
+  "nip_7642643631": {
+    "lokal": "Poznań, Serbska 11",
+    "kategoria": "Akcesoria muzyczne",
+    "status_platnosci": "Nieopłacona",
+    "kontrahent": "Sklep Muzyczny Demo",
+    "nip": "7642643631",
+    "last_used": "2025-07-28 13:53:01",
+    "count": 1
+  },
+  "nip_6751076432": {
+    "lokal": "CENTRALA",
+    "kategoria": "Wyposażenie",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "MAREK ZAPAŁA ŁatweZakupy.pl",
+    "nip": "6751076432",
+    "last_used": "2025-07-28 20:53:21",
+    "count": 1
+  },
+  "nip_7831692777": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "BAPA S.C. B.Fronberg",
+    "nip": "7831692777",
+    "last_used": "2025-07-29 09:25:18",
+    "count": 1
+  },
+  "nip_5270011878": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "ANWIM S.A.",
+    "nip": "5270011878",
+    "last_used": "2025-07-29 09:28:35",
+    "count": 1
+  },
+  "nip_7822182433": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "Autostrada Eksploatacja S.A.",
+    "nip": "7822182433",
+    "last_used": "2025-07-29 09:33:40",
+    "count": 2
+  },
+  "nip_8520901570": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "P.H. \"AD REM\" Wojciech Teszner",
+    "nip": "8520901570",
+    "last_used": "2025-07-29 09:40:25",
+    "count": 1
+  },
+  "nip_7791011327": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "BIEDRONKA \"CODZIENNIE NISKIE CENY\" B6414",
+    "nip": "7791011327",
+    "last_used": "2025-07-31 14:05:38",
+    "count": 2
+  },
+  "nip_7811918592": {
+    "lokal": "Poznań, Serbska 11",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "Bricomarche BLUMENA Sp. z o.o.",
+    "nip": "7811918592",
+    "last_used": "2025-07-29 09:51:58",
+    "count": 1
+  },
+  "nip_9721336083": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "FR 777 Sp. Z O.O.",
+    "nip": "9721336083",
+    "last_used": "2025-07-29 09:54:13",
+    "count": 1
+  },
+  "nip_7831896379": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "Whiskey In The Jar Poznań 100 Sp. z o.o.",
+    "nip": "7831896379",
+    "last_used": "2025-07-29 10:18:21",
+    "count": 1
+  },
+  "nip_9730717146": {
+    "lokal": "Poznań, Serbska 11",
+    "kategoria": "Wyposażenie",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "RAW-WEST BIS Adam Majchrzak",
+    "nip": "9730717146",
+    "last_used": "2025-07-29 10:22:20",
+    "count": 1
+  },
+  "nip_7671714055": {
+    "lokal": "CENTRALA",
+    "kategoria": "Wyposażenie",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "ME MO3 Sp. Z O.O. MEDIAEXPERT",
+    "nip": "7671714055",
+    "last_used": "2025-07-29 10:23:28",
+    "count": 1
+  },
+  "nip_0000961115": {
+    "lokal": "Warszawa, Bacha 2",
+    "kategoria": "Instrumenty rytmika",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "Moje Bambino Sp. z o.o.",
+    "nip": "0000961115",
+    "last_used": "2025-07-29 13:27:16",
+    "count": 1
+  },
+  "nip_7851554127": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "ZAKŁAD LODZARSKI RESTAURACJA FORMANEK MAŁGORZATA",
+    "nip": "7851554127",
+    "last_used": "2025-07-30 10:21:59",
+    "count": 1
+  },
+  "nip_7541186089": {
+    "lokal": "CENTRALA",
+    "kategoria": "Wyposażenie",
+    "status_platnosci": "Nieopłacona",
+    "kontrahent": "Artim Sp. z o.o.",
+    "nip": "7541186089",
+    "last_used": "2025-07-30 10:26:32",
+    "count": 1
+  },
+  "nip_1132484969": {
+    "lokal": "CENTRALA",
+    "kategoria": "Wyposażenie",
+    "status_platnosci": "Nieopłacona",
+    "kontrahent": "P302 MEDIA MARKT POLSKA SP. Z O.O.",
+    "nip": "1132484969",
+    "last_used": "2025-07-31 06:55:22",
+    "count": 1
+  },
+  "nip_7822942140": {
+    "lokal": "CENTRALA",
+    "kategoria": "Koszty centrala",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "AUTO SPA SP. Z O.O.",
+    "nip": "7822942140",
+    "last_used": "2025-07-31 14:06:27",
+    "count": 1
+  },
+  "nip_8513239331": {
+    "lokal": "Bydgoszcz, Fordońska 199",
+    "kategoria": "Remont",
+    "status_platnosci": "Opłacona",
+    "kontrahent": "Nabywca",
+    "nip": "8513239331",
+    "last_used": "2025-08-01 13:22:10",
+    "count": 2
   }
 }

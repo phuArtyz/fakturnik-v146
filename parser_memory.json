@@ -400,16 +400,9 @@
       "domyslny_lokal": "Bydgoszcz, Fordońska 199",
       "domyslny_typ_dokumentu": "Faktura",
       "domyslny_typ_kosztu": "Zmienny",
-      "nip": "9570463500",
-      "ostatnia_aktualizacja": "2025-07-24T22:54:23.100506",
+      "nip": "8513239331",
+      "ostatnia_aktualizacja": "2025-08-01T13:22:02.116911",
       "historia": [
-        {
-          "data": "2025-07-18T09:17:56.794691",
-          "kategoria": "Media",
-          "lokal": "Łódź, Wieniawskiego 40",
-          "kwota": 124.48,
-          "numer": ""
-        },
         {
           "data": "2025-07-18T09:18:04.958402",
           "kategoria": "Media",
@@ -472,17 +465,24 @@
           "lokal": "Bydgoszcz, Fordońska 199",
           "kwota": 490,
           "numer": ""
+        },
+        {
+          "data": "2025-08-01T13:22:02.116944",
+          "kategoria": "Remont",
+          "lokal": "Bydgoszcz, Fordońska 199",
+          "kwota": 185127.3,
+          "numer": ""
         }
       ]
     },
     "Iwona Politańska \"POLITANO\"": {
       "pierwsza_wizyta": "2025-07-17T11:06:06.615972",
-      "domyslna_kategoria": "Media",
-      "domyslny_lokal": "Łódź, Wieniawskiego 40",
+      "domyslna_kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
+      "domyslny_lokal": "{'nazwa': 'Łódź, Wieniawskiego 40', 'sale': 1, 'notatki': ''}",
       "domyslny_typ_dokumentu": "Faktura",
       "domyslny_typ_kosztu": "Stały",
       "nip": "9470006884",
-      "ostatnia_aktualizacja": "2025-07-18T09:29:03.962022",
+      "ostatnia_aktualizacja": "2025-07-28T09:45:07.515978",
       "historia": [
         {
           "data": "2025-07-17T11:06:06.615993",
@@ -510,6 +510,13 @@
           "kategoria": "Media",
           "lokal": "Łódź, Wieniawskiego 40",
           "kwota": 124.48,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-28T09:45:07.516003",
+          "kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
+          "lokal": "{'nazwa': 'Łódź, Wieniawskiego 40', 'sale': 1, 'notatki': ''}",
+          "kwota": 2957.12,
           "numer": ""
         }
       ]
@@ -669,7 +676,29 @@
     "BIEDRONKA \"CODZIENNIE NISKIE CENY\" B6414": {
       "typ": "firma",
       "format": "faktura",
-      "ostatnie_widziane": "2025-07-18T17:05:09.084082"
+      "ostatnie_widziane": "2025-07-18T17:05:09.084082",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7791011327",
+      "ostatnia_aktualizacja": "2025-07-31T14:05:27.041745",
+      "historia": [
+        {
+          "data": "2025-07-29T09:42:16.578005",
+          "kategoria": "Wyposażenie",
+          "lokal": "CENTRALA",
+          "kwota": 104.64,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-31T14:05:27.041768",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 37.99,
+          "numer": ""
+        }
+      ]
     },
     "Cztery Pory Roku Krzysztof Opiela": {
       "pierwsza_wizyta": "2025-07-19T15:20:15.387892",
@@ -1747,16 +1776,37 @@
     },
     "Kontener Express Magdalena Małek": {
       "pierwsza_wizyta": "2025-07-27T18:17:17.520480",
-      "domyslna_kategoria": "Koszty centrala",
+      "domyslna_kategoria": "Remont",
       "domyslny_lokal": "Kraków, Os. Złotej Jesieni 7",
-      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_dokumentu": "Faktura",
       "domyslny_typ_kosztu": "Zmienny",
       "nip": "9451981281",
-      "ostatnia_aktualizacja": "2025-07-27T18:17:17.520526",
+      "ostatnia_aktualizacja": "2025-07-30T11:30:34.531432",
       "historia": [
         {
           "data": "2025-07-27T18:17:17.520541",
           "kategoria": "Koszty centrala",
+          "lokal": "Kraków, Os. Złotej Jesieni 7",
+          "kwota": 1512,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-30T09:45:54.209012",
+          "kategoria": "Inne",
+          "lokal": "Kraków, Os. Złotej Jesieni 7",
+          "kwota": 1512,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-30T09:50:09.159956",
+          "kategoria": "Inne",
+          "lokal": "Kraków, Os. Złotej Jesieni 7",
+          "kwota": 1512,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-30T11:30:34.531457",
+          "kategoria": "Remont",
           "lokal": "Kraków, Os. Złotej Jesieni 7",
           "kwota": 1512,
           "numer": ""
@@ -1770,13 +1820,20 @@
       "domyslny_typ_dokumentu": "Faktura",
       "domyslny_typ_kosztu": "Zmienny",
       "nip": "0000000000",
-      "ostatnia_aktualizacja": "2025-07-27T18:21:18.677556",
+      "ostatnia_aktualizacja": "2025-07-29T13:23:07.728520",
       "historia": [
         {
           "data": "2025-07-27T18:21:18.677562",
           "kategoria": "Koszty centrala",
           "lokal": "CENTRALA",
           "kwota": 4745,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-29T13:23:07.728535",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 79.99,
           "numer": ""
         }
       ]
@@ -1813,6 +1870,573 @@
           "kategoria": "Wyposażenie",
           "lokal": "CENTRALA",
           "kwota": 873.49,
+          "numer": ""
+        }
+      ]
+    },
+    "Emilia Bukała AdminPlus": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-28T09:37:27.375869",
+      "domyslna_kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
+      "domyslny_lokal": "{'nazwa': 'Poznań, Serbska 11', 'sale': 1, 'notatki': ''}",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "9511447942",
+      "ostatnia_aktualizacja": "2025-07-28T09:47:03.830633",
+      "historia": [
+        {
+          "data": "2025-07-28T09:44:04.832172",
+          "kategoria": "{'name': 'Media', 'billingType': 'Ajent', 'multiplier': 1.0}",
+          "lokal": "{'nazwa': 'Poznań, Serbska 11', 'sale': 1, 'notatki': ''}",
+          "kwota": 2502.44,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-28T09:47:03.830657",
+          "kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
+          "lokal": "{'nazwa': 'Poznań, Serbska 11', 'sale': 1, 'notatki': ''}",
+          "kwota": 9840,
+          "numer": ""
+        }
+      ]
+    },
+    "Spółdzielnia Mieszkaniowa im.H.Cegielskiego": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-28T09:37:42.361716",
+      "domyslna_kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
+      "domyslny_lokal": "{'nazwa': 'Poznań, Langiewicza 23', 'sale': 1, 'notatki': ''}",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7770003334",
+      "ostatnia_aktualizacja": "2025-07-28T09:46:28.507909",
+      "historia": [
+        {
+          "data": "2025-07-28T09:46:28.507933",
+          "kategoria": "{'name': 'Czynsz franczyza', 'billingType': 'Ajent', 'multiplier': 1.15}",
+          "lokal": "{'nazwa': 'Poznań, Langiewicza 23', 'sale': 1, 'notatki': ''}",
+          "kwota": 5648.43,
+          "numer": ""
+        }
+      ]
+    },
+    "TIGERS SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ": {
+      "pierwsza_wizyta": "2025-07-28T09:41:28.056960",
+      "domyslna_kategoria": "{'name': 'Koszty centrala', 'billingType': 'Brak', 'multiplier': 1.0}",
+      "domyslny_lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "5213886898",
+      "ostatnia_aktualizacja": "2025-07-28T09:41:28.056979",
+      "historia": [
+        {
+          "data": "2025-07-28T09:41:28.056984",
+          "kategoria": "{'name': 'Koszty centrala', 'billingType': 'Brak', 'multiplier': 1.0}",
+          "lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+          "kwota": 16605,
+          "numer": ""
+        }
+      ]
+    },
+    "Kancelaria Prawna LEXITUS ": {
+      "pierwsza_wizyta": "2025-07-28T09:42:53.989725",
+      "domyslna_kategoria": "{'name': 'Koszty centrala', 'billingType': 'Brak', 'multiplier': 1.0}",
+      "domyslny_lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Stały",
+      "nip": "8522629416",
+      "ostatnia_aktualizacja": "2025-07-28T09:42:53.989748",
+      "historia": [
+        {
+          "data": "2025-07-28T09:42:53.989755",
+          "kategoria": "{'name': 'Koszty centrala', 'billingType': 'Brak', 'multiplier': 1.0}",
+          "lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+          "kwota": 1937.25,
+          "numer": ""
+        }
+      ]
+    },
+    "EUROTEL SA": {
+      "pierwsza_wizyta": "2025-07-28T09:53:05.439948",
+      "domyslna_kategoria": "Wyposażenie",
+      "domyslny_lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "5861584525",
+      "ostatnia_aktualizacja": "2025-07-28T09:53:05.439971",
+      "historia": [
+        {
+          "data": "2025-07-28T09:53:05.439980",
+          "kategoria": "Wyposażenie",
+          "lokal": "{'nazwa': 'CENTRALA', 'sale': 1, 'notatki': ''}",
+          "kwota": 1799,
+          "numer": ""
+        }
+      ]
+    },
+    "Digital Virgo Polska sp. z o.o.": {
+      "pierwsza_wizyta": "2025-07-28T10:12:58.634807",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Stały",
+      "nip": "5272317216",
+      "ostatnia_aktualizacja": "2025-07-28T10:12:58.634828",
+      "historia": [
+        {
+          "data": "2025-07-28T10:12:58.634835",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 500,
+          "numer": ""
+        }
+      ]
+    },
+    "MLEASING SP. Z O.O.": {
+      "pierwsza_wizyta": "2025-07-28T12:12:48.488727",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "5260212925",
+      "ostatnia_aktualizacja": "2025-07-28T12:16:34.024759",
+      "historia": [
+        {
+          "data": "2025-07-28T12:12:48.488753",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 150.61,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-28T12:14:18.573584",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 150.61,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-28T12:16:34.024780",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 150.61,
+          "numer": ""
+        }
+      ]
+    },
+    "Sklep Muzyczny Demo": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-28T13:50:44.975046",
+      "domyslna_kategoria": "Akcesoria muzyczne",
+      "domyslny_lokal": "Poznań, Serbska 11",
+      "domyslny_typ_dokumentu": "Proforma",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7642643631",
+      "ostatnia_aktualizacja": "2025-07-28T13:52:51.692379",
+      "historia": [
+        {
+          "data": "2025-07-28T13:52:51.692400",
+          "kategoria": "Akcesoria muzyczne",
+          "lokal": "Poznań, Serbska 11",
+          "kwota": 396,
+          "numer": ""
+        }
+      ]
+    },
+    "MAREK ZAPAŁA ŁatweZakupy.pl": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-28T20:50:33.615557",
+      "domyslna_kategoria": "Wyposażenie",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "6751076432",
+      "ostatnia_aktualizacja": "2025-07-28T20:53:10.298712",
+      "historia": [
+        {
+          "data": "2025-07-28T20:53:10.298740",
+          "kategoria": "Wyposażenie",
+          "lokal": "CENTRALA",
+          "kwota": 244.95,
+          "numer": ""
+        }
+      ]
+    },
+    "Renata Tomaszewska-Fronberg": {
+      "typ": "osoba_fizyczna",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:21:34.204164"
+    },
+    "ANWIM S.A.": {
+      "typ": "osoba_fizyczna",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:21:42.290717",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "5270011878",
+      "ostatnia_aktualizacja": "2025-07-29T09:28:26.506030",
+      "historia": [
+        {
+          "data": "2025-07-29T09:28:26.506080",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 239.43,
+          "numer": ""
+        }
+      ]
+    },
+    "Autostrada Eksploatacja S. A..": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:21:48.815632"
+    },
+    "Autostrada Eksploatacja S.A.": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:21:56.657736",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7822182433",
+      "ostatnia_aktualizacja": "2025-07-29T09:33:30.443926",
+      "historia": [
+        {
+          "data": "2025-07-29T09:33:30.443949",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 44,
+          "numer": ""
+        }
+      ]
+    },
+    "P.H. \"AD REM\" Wojciech Teszner": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:22:06.882880",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "8520901570",
+      "ostatnia_aktualizacja": "2025-07-29T09:40:15.787749",
+      "historia": [
+        {
+          "data": "2025-07-29T09:40:15.787773",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 179.21,
+          "numer": ""
+        }
+      ]
+    },
+    "CASTORAMA POLSKA Sp. z 0.0": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:22:23.434820",
+      "domyslna_kategoria": "Wyposażenie",
+      "domyslny_lokal": "Poznań, Serbska 11",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "5261009959",
+      "ostatnia_aktualizacja": "2025-07-29T09:50:08.255413",
+      "historia": [
+        {
+          "data": "2025-07-29T09:50:08.255438",
+          "kategoria": "Wyposażenie",
+          "lokal": "Poznań, Serbska 11",
+          "kwota": 259,
+          "numer": ""
+        }
+      ]
+    },
+    "Bricomarche": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:22:31.629713"
+    },
+    "FR 777 Sp. Z O.O.": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:22:38.549228",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "9721336083",
+      "ostatnia_aktualizacja": "2025-07-29T09:54:03.486806",
+      "historia": [
+        {
+          "data": "2025-07-29T09:54:03.486832",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 169.5,
+          "numer": ""
+        }
+      ]
+    },
+    "Whiskey In The Jar Poznań 100 Sp. z o.o.": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:22:45.895896",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7831896379",
+      "ostatnia_aktualizacja": "2025-07-29T10:18:12.345203",
+      "historia": [
+        {
+          "data": "2025-07-29T10:18:12.345224",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 345.8,
+          "numer": ""
+        }
+      ]
+    },
+    "ME MO3 Sp. Z O.O.": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T09:23:00.349461"
+    },
+    "BAPA S.C. B.Fronberg": {
+      "pierwsza_wizyta": "2025-07-29T09:25:07.724995",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7831692777",
+      "ostatnia_aktualizacja": "2025-07-29T09:25:07.725021",
+      "historia": [
+        {
+          "data": "2025-07-29T09:25:07.725030",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 131.5,
+          "numer": ""
+        }
+      ]
+    },
+    "Autostrada Eksploatacja S. A.": {
+      "pierwsza_wizyta": "2025-07-29T09:29:24.011957",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7822182433",
+      "ostatnia_aktualizacja": "2025-07-29T09:29:24.011977",
+      "historia": [
+        {
+          "data": "2025-07-29T09:29:24.011984",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 44.44,
+          "numer": ""
+        }
+      ]
+    },
+    "Bricomarche BLUMENA Sp. z o.o.": {
+      "pierwsza_wizyta": "2025-07-29T09:51:37.279656",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "Poznań, Serbska 11",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7811918592",
+      "ostatnia_aktualizacja": "2025-07-29T09:51:50.328946",
+      "historia": [
+        {
+          "data": "2025-07-29T09:51:37.279681",
+          "kategoria": "Koszty centrala",
+          "lokal": "Poznań, Serbska 11",
+          "kwota": 84.45,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-29T09:51:50.328964",
+          "kategoria": "Koszty centrala",
+          "lokal": "Poznań, Serbska 11",
+          "kwota": 84.45,
+          "numer": ""
+        }
+      ]
+    },
+    "RAW-WEST BIS Adam Majchrzak": {
+      "pierwsza_wizyta": "2025-07-29T10:22:10.239983",
+      "domyslna_kategoria": "Wyposażenie",
+      "domyslny_lokal": "Poznań, Serbska 11",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "9730717146",
+      "ostatnia_aktualizacja": "2025-07-29T10:22:10.240004",
+      "historia": [
+        {
+          "data": "2025-07-29T10:22:10.240009",
+          "kategoria": "Wyposażenie",
+          "lokal": "Poznań, Serbska 11",
+          "kwota": 49.92,
+          "numer": ""
+        }
+      ]
+    },
+    "ME MO3 Sp. Z O.O. MEDIAEXPERT": {
+      "pierwsza_wizyta": "2025-07-29T10:23:20.514370",
+      "domyslna_kategoria": "Wyposażenie",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7671714055",
+      "ostatnia_aktualizacja": "2025-07-29T10:23:20.514394",
+      "historia": [
+        {
+          "data": "2025-07-29T10:23:20.514402",
+          "kategoria": "Wyposażenie",
+          "lokal": "CENTRALA",
+          "kwota": 59.99,
+          "numer": ""
+        }
+      ]
+    },
+    "Moje Bambino Sp. z o.o.": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-29T13:08:47.824712",
+      "domyslna_kategoria": "Instrumenty rytmika",
+      "domyslny_lokal": "Warszawa, Bacha 2",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "0000961115",
+      "ostatnia_aktualizacja": "2025-07-29T13:27:08.279345",
+      "historia": [
+        {
+          "data": "2025-07-29T13:27:08.279365",
+          "kategoria": "Instrumenty rytmika",
+          "lokal": "Warszawa, Bacha 2",
+          "kwota": 132.7,
+          "numer": ""
+        }
+      ]
+    },
+    "ZAKŁAD LODZARSKI RESTAURACJA FORMANEK MAŁGORZATA": {
+      "pierwsza_wizyta": "2025-07-30T10:21:50.289125",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7851554127",
+      "ostatnia_aktualizacja": "2025-07-30T10:21:50.289146",
+      "historia": [
+        {
+          "data": "2025-07-30T10:21:50.289153",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 97,
+          "numer": ""
+        }
+      ]
+    },
+    "Artim Sp. z o.o.": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-07-30T10:24:06.190762",
+      "domyslna_kategoria": "Wyposażenie",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Proforma",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7541186089",
+      "ostatnia_aktualizacja": "2025-07-30T10:26:23.071988",
+      "historia": [
+        {
+          "data": "2025-07-30T10:26:23.072005",
+          "kategoria": "Wyposażenie",
+          "lokal": "CENTRALA",
+          "kwota": 764.83,
+          "numer": ""
+        }
+      ]
+    },
+    "P302 MEDIA MARKT POLSKA SP. Z O.O.": {
+      "pierwsza_wizyta": "2025-07-31T06:55:14.718985",
+      "domyslna_kategoria": "Wyposażenie",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Proforma",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "1132484969",
+      "ostatnia_aktualizacja": "2025-07-31T10:13:20.926782",
+      "historia": [
+        {
+          "data": "2025-07-31T06:55:14.719013",
+          "kategoria": "Wyposażenie",
+          "lokal": "CENTRALA",
+          "kwota": 3171.7,
+          "numer": ""
+        },
+        {
+          "data": "2025-07-31T10:13:20.926822",
+          "kategoria": "Wyposażenie",
+          "lokal": "CENTRALA",
+          "kwota": 3171.7,
+          "numer": ""
+        }
+      ]
+    },
+    "AUTO SPA SP. Z O.O.": {
+      "pierwsza_wizyta": "2025-07-31T14:06:17.027870",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura uproszczona",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7822942140",
+      "ostatnia_aktualizacja": "2025-07-31T14:06:17.027895",
+      "historia": [
+        {
+          "data": "2025-07-31T14:06:17.027903",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 230,
+          "numer": ""
+        }
+      ]
+    },
+    "Firmao Polska Sp. z o. o.": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-08-01T07:58:25.481448",
+      "domyslna_kategoria": "Koszty centrala",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Proforma",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "7252063825",
+      "ostatnia_aktualizacja": "2025-08-01T08:02:01.057740",
+      "historia": [
+        {
+          "data": "2025-08-01T08:02:01.057762",
+          "kategoria": "Koszty centrala",
+          "lokal": "CENTRALA",
+          "kwota": 635.91,
+          "numer": ""
+        }
+      ]
+    },
+    "F4U Spółka z ograniczoną odpowiedzialnością": {
+      "pierwsza_wizyta": "2025-08-01T09:24:10.312250",
+      "domyslna_kategoria": "Wyposażenie",
+      "domyslny_lokal": "CENTRALA",
+      "domyslny_typ_dokumentu": "Faktura",
+      "domyslny_typ_kosztu": "Zmienny",
+      "nip": "8513239331",
+      "ostatnia_aktualizacja": "2025-08-01T09:24:10.312274",
+      "historia": [
+        {
+          "data": "2025-08-01T09:24:10.312281",
+          "kategoria": "Wyposażenie",
+          "lokal": "CENTRALA",
+          "kwota": 111076.36,
           "numer": ""
         }
       ]

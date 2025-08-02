@@ -1,0 +1,1928 @@
+{% extends 'base.html' %}
+
+{% block title %}💰 Koszty - Fakturnik{% endblock %}
+
+{% block header_title %}💰 Koszty{% endblock %}
+
+{% block header_actions %}
+<!-- Widok -->
+<select id="viewSelector" class="header-control">
+    <option value="compact">🔥 Kompaktowy</option>
+    <option value="financial">💰 Finansowy</option>
+    <option value="detailed" selected>📋 Szczegółowy</option>
+    <option value="google_sheets">📊 Google Sheets</option>
+</select>
+
+<!-- Okres - submenu -->
+<div class="header-submenu">
+    <button class="header-control submenu-toggle" id="periodToggle">📅 Okres</button>
+    <div class="submenu-dropdown" id="periodSubmenu">
+        <button data-action="clear-filter">📋 Pokaż wszystkie</button>
+        <hr style="margin: 5px 0; border: 1px solid #ddd;">
+        <button data-period="current-month">Bieżący miesiąc</button>
+        <button data-period="previous-month">Poprzedni miesiąc</button>
+        <button data-period="current-period">Bieżący okres</button>
+        <button data-period="previous-period">Poprzedni okres</button>
+        <div class="date-range-section">
+            <label>Własny zakres:</label>
+            <div class="date-inputs-row">
+                <input type="date" id="dateFrom" value="2025-01-01" class="header-date-small">
+                <span class="date-separator">-</span>
+                <input type="date" id="dateTo" value="2025-12-31" class="header-date-small">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Szukaj -->
+<input type="text" id="globalSearch" placeholder="🔍 Szukaj..." class="header-control header-search">
+
+<!-- Zarządzanie widokami -->
+<div class="header-submenu">
+    <button class="header-control header-btn" id="viewsToggle">🎨 Widoki</button>
+    <div class="submenu-dropdown" id="viewsSubmenu">
+        <button onclick="saveCurrentLayout()">💾 Zapisz obecny układ</button>
+        <button onclick="toggleColumnConfig()">⚙️ Konfiguruj kolumny</button>
+        <button onclick="resetViewBuilder()">🔄 Reset kolumn</button>
+    </div>
+</div>
+
+<!-- Przyciski -->
+<button class="header-control header-btn" onclick="syncToSheets()" id="syncBtn">🔄 Sync Google Sheets</button>
+<button class="header-control header-btn" onclick="exportData()">📊 Export</button>
+
+
+<!-- Sumowanie -->
+<div class="header-submenu">
+    <button class="header-control header-btn" id="sumToggle" onclick="showSummaryDropdown(event)">∑</button>
+    <div class="submenu-dropdown" id="sumSubmenu">
+        <div style="padding: 10px; background: #f8f9fa; border-radius: 4px; margin-bottom: 8px;">
+            <div style="font-weight: bold; margin-bottom: 5px; color: #143134;">📊 Sumy przefiltrowanych danych:</div>
+            <div id="summaryNetto" style="color: #28a745; font-size: 14px;">Netto: <span style="font-weight: bold;">obliczam...</span></div>
+            <div id="summaryVat" style="color: #ffc107; font-size: 14px;">VAT: <span style="font-weight: bold;">obliczam...</span></div>
+            <div id="summaryBrutto" style="color: #AFD117; font-size: 14px;">Brutto: <span style="font-weight: bold;">obliczam...</span></div>
+            <div id="summaryCount" style="color: #6c757d; font-size: 12px; margin-top: 5px;">Pozycji: <span style="font-weight: bold;">obliczam...</span></div>
+        </div>
+        <span id="summaryDisplay" style="margin-left: 15px; color: #AFD117; font-weight: bold; display: none;"></span>
+    </div>
+</div>
+
+<button class="header-control header-btn clear" id="clearFilters">🗑️ Wyczyść</button>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Header controls - style dla kontrolek w ciemnej belce */
+    .header-control {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 6px 12px;
+        border-radius: 4px;
+        font-size: 13px;
+        margin: 0 3px;
+    }
+    
+    .header-control:focus {
+        outline: none;
+        border-color: #AFD117;
+    }
+    
+    /* Submenu styling */
+    .header-submenu {
+        position: relative;
+        display: inline-block;
+    }
+    
+    .submenu-dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background: #143134;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 4px;
+        min-width: 220px; /* Szersze dla dat */
+        z-index: 1000;
+        display: none;
+        padding: 8px 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Wider dropdown for summaries */
+    #sumSubmenu {
+        min-width: 280px;
+        padding: 12px;
+        right: 0;
+        left: auto;
+    }
+    
+    .submenu-dropdown.show {
+        display: block;
+    }
+    
+    .submenu-dropdown button {
+        width: 100%;
+        background: none;
+        border: none;
+        color: white;
+        padding: 8px 12px;
+        text-align: left;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    
+    .submenu-dropdown button:hover {
+        background: rgba(175, 209, 23, 0.2);
+    }
+    
+    .date-range-section {
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        margin-top: 8px;
+        padding: 8px 12px;
+    }
+    
+    .date-range-section label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 12px;
+        color: #AFD117;
+    }
+    
+    .date-inputs-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    
+    .header-date-small {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 4px 6px;
+        border-radius: 3px;
+        font-size: 11px;
+        width: 85px;
+        flex-shrink: 0;
+    }
+    
+    .date-separator {
+        color: #9ca3af;
+        font-size: 12px;
+    }
+
+    /* Dodamy więcej padding-top żeby filtry były widoczne pod fixed headerem */
+    .main-content {
+        padding-top: 30px !important; /* Zmniejszam bo teraz mniej rzeczy w filtrach */
+    }
+
+    /* Filtry i kontrolki - zmieniam nazwę żeby nie kolidowała z .compact-header z sidebar.css */
+    .filters-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-top: 0; /* Usuwam margin bo padding-top wystarczy */
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 10px 15px;
+        border-radius: 8px;
+    }
+    
+    .header-group {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .header-group label {
+        font-size: 13px;
+        color: #9ca3af;
+        font-weight: 500;
+        min-width: max-content;
+    }
+    
+    .header-select,
+    .header-date,
+    .header-search {
+        background: white;
+        border: 1px solid #ddd;
+        color: #2d3436;
+        padding: 6px 8px;
+        border-radius: 4px;
+        font-size: 13px;
+    }
+    
+    .header-select {
+        min-width: 120px;
+    }
+    
+    .header-date {
+        width: 130px;
+    }
+    
+    /* Fix for date input calendar icon */
+    .header-date::-webkit-calendar-picker-indicator {
+        background: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23666'%3e%3cpath fill-rule='evenodd' d='M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z' clip-rule='evenodd'/%3e%3c/svg%3e") no-repeat center;
+        background-size: 16px 16px;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        opacity: 0.8;
+    }
+    
+    .header-date::-webkit-calendar-picker-indicator:hover {
+        opacity: 1;
+    }
+    
+    .header-search {
+        min-width: 180px;
+    }
+    
+    .header-btn {
+        background: #AFD117;
+        border: 1px solid #AFD117;
+        color: white;
+        padding: 6px 10px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.3s;
+    }
+    
+    .header-btn:hover {
+        background: #A9C81E;
+        border-color: #A9C81E;
+        color: white;
+    }
+    
+    .header-btn.clear {
+        background: #dc3545;
+        border-color: #dc3545;
+    }
+    
+    .header-btn.clear:hover {
+        background: #bb2d3b;
+        border-color: #bb2d3b;
+    }
+    
+    .header-btn.success {
+        background: #28a745;
+        border-color: #28a745;
+    }
+    
+    .header-btn.success:hover {
+        background: #218838;
+        border-color: #218838;
+    }
+    
+    .header-info {
+        margin-left: auto;
+        font-size: 13px;
+        color: #AFD117;
+        font-weight: 500;
+    }
+    
+    /* Table Container - zgodny z innymi stronami */
+    .table-container {
+        background: #ffffff;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    
+    .table-wrapper {
+        overflow-x: auto;
+        overflow-y: visible;
+        max-height: 600px;
+        position: relative;
+    }
+    
+    /* Only apply vertical scroll when not editing */
+    .table-wrapper:not(.editing-active) {
+        overflow-y: auto;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+    
+    th {
+        background: #f8f9fa;
+        color: #2d3436;
+        padding: 8px 12px;
+        text-align: left;
+        font-weight: 600;
+        border-bottom: 2px solid #e9ecef;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        min-width: 80px;
+        position: relative;
+        font-size: 13px;
+    }
+    
+    /* Column-specific widths - ograniczone max-width dla lepszego dopasowania */
+    th.col-lp { width: 80px; min-width: 70px; max-width: 90px; }
+    th.col-kontrahent { width: 180px; min-width: 120px; max-width: 200px; }
+    th.col-przedmiot { width: 150px; min-width: 100px; max-width: 180px; }
+    th.col-kwota_brutto, th.col-kwota_netto { width: 90px; min-width: 80px; max-width: 100px; }
+    th.col-data_wystawienia { width: 100px; min-width: 90px; max-width: 110px; }
+    th.col-status_platnosci { width: 110px; min-width: 90px; max-width: 130px; }
+    th.col-kategoria { width: 100px; min-width: 80px; max-width: 120px; }
+    th.col-lokal { width: 130px; min-width: 100px; max-width: 150px; }
+    th.col-nip { width: 100px; min-width: 90px; max-width: 120px; }
+    th.col-numer_faktury { width: 120px; min-width: 100px; max-width: 140px; }
+    th.col-typ { width: 80px; min-width: 70px; max-width: 100px; }
+    th.col-vat { width: 80px; min-width: 70px; max-width: 90px; }
+    th.col-google_drive_link { 
+        width: 60px; 
+        min-width: 60px; 
+        max-width: 60px; 
+        text-align: center;
+        padding: 8px 4px;
+    }
+    td.col-google_drive_link { 
+        width: 60px; 
+        min-width: 60px; 
+        max-width: 60px; 
+        text-align: center; 
+        padding: 6px 4px;
+        white-space: nowrap;
+        overflow: visible;
+    }
+    
+    /* Komórki - ograniczona szerokość z ellipsis */
+    td {
+        padding: 8px 12px;
+        border-bottom: 1px solid #e9ecef;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 200px;
+        font-size: 13px;
+    }
+    
+    tr:hover {
+        background: #f8f9fa;
+    }
+    
+    .status-paid { color: #AFD117; font-weight: bold; } /* Zielony nasz - Opłacona */
+    .status-unpaid { color: #dc3545; font-weight: bold; } /* Czerwony - Nieopłacona */
+    .status-partial { color: #fd7e14; font-weight: bold; } /* Pomarańcz - Do opłacenia */
+    .status-replaced { color: #007bff; font-weight: bold; } /* Niebieski - Zastąpiona */
+    
+    .weryfikacja-toggle {
+        cursor: pointer;
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 1px solid;
+        border-radius: 2px;
+        text-align: center;
+        line-height: 12px;
+        font-size: 10px;
+        font-weight: bold;
+        user-select: none;
+    }
+    
+    /* Center checkbox in weryfikacja column */
+    .col-weryfikacja {
+        text-align: center !important;
+        width: 80px !important;
+        padding: 8px 4px !important;
+    }
+    
+    .weryfikacja-toggle.checked {
+        background-color: white;
+        border-color: #AFD117;
+        color: #AFD117;
+    }
+    
+    .weryfikacja-toggle.unchecked {
+        background-color: white;
+        border-color: #dc3545;
+        color: transparent;
+    }
+    
+    .currency { font-family: monospace; text-align: right; }
+    .date { font-family: monospace; }
+    .lp { font-family: monospace; font-weight: bold; color: #AFD117; }
+    
+    /* Column Header Filters (Excel-style) */
+    .column-header {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+    
+    .column-filter-btn {
+        background: none;
+        border: none;
+        color: #9ca3af;
+        cursor: pointer;
+        padding: 2px 4px;
+        margin-left: 4px;
+        border-radius: 3px;
+        font-size: 12px;
+        opacity: 0;
+        transition: all 0.2s;
+    }
+    
+    th:hover .column-filter-btn,
+    .column-filter-btn.active {
+        opacity: 1;
+    }
+    
+    .column-filter-btn:hover {
+        background: rgba(175, 209, 23, 0.2);
+        color: #AFD117;
+    }
+    
+    .column-filter-btn.has-filter {
+        opacity: 1;
+        color: #AFD117;
+        background: rgba(175, 209, 23, 0.2);
+    }
+    
+    /* Column Filter Dropdown */
+    .column-filter-dropdown {
+        position: fixed; /* Changed from absolute to fixed */
+        background: white; /* Zmieniono na białe */
+        border: 2px solid #AFD117; /* Nasz zielony border */
+        border-radius: 6px;
+        padding: 8px;
+        min-width: 180px;
+        max-width: 300px;
+        max-height: 400px; /* Limit height to prevent overflow */
+        overflow-y: auto; /* Allow scrolling if too many options */
+        z-index: 10000; /* Higher z-index to ensure it's on top */
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        display: none;
+        color: #2d3436; /* Ciemny tekst */
+    }
+    
+    .column-filter-dropdown.show {
+        display: block;
+    }
+    
+    .filter-search {
+        width: calc(100% - 4px);
+        box-sizing: border-box;
+        background: white;
+        border: 1px solid #ddd;
+        color: #2d3436;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+    
+    .filter-options {
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    
+    .filter-option {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px;
+        font-size: 12px;
+        cursor: pointer;
+        color: #2d3436; /* Ciemny tekst */
+        font-weight: normal; /* Ensure normal font weight */
+        border-radius: 4px;
+        transition: background-color 0.2s;
+    }
+    
+    .filter-option:hover {
+        background: rgba(175, 209, 23, 0.1);
+    }
+    
+    .filter-option.selected {
+        background: rgba(175, 209, 23, 0.2);
+        color: #2d3436;
+        font-weight: 500;
+    }
+    
+    .filter-option.selected:hover {
+        background: rgba(175, 209, 23, 0.3);
+    }
+    
+    .filter-option input[type="checkbox"] {
+        margin: 0;
+        accent-color: #AFD117; /* Modern browsers - green checkboxes */
+        width: 14px;
+        height: 14px;
+    }
+    
+    /* Fallback for older browsers */
+    .filter-option input[type="checkbox"]:checked {
+        background-color: #AFD117;
+        border-color: #AFD117;
+    }
+    
+    .filter-option span {
+        font-weight: normal; /* Ensure location names are not bold */
+    }
+    
+    .no-results {
+        padding: 12px 8px;
+        text-align: center;
+        color: #6b7280;
+        font-size: 12px;
+        font-style: italic;
+    }
+    
+    .no-results .filter-action-btn {
+        margin-top: 8px;
+        font-style: normal;
+    }
+    
+    .filter-actions {
+        border-top: 1px solid #ddd;
+        margin-top: 8px;
+        padding-top: 8px;
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+    
+    .filter-action-btn {
+        background: #6b7280;
+        border: 1px solid #6b7280;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex: 1;
+        min-width: 70px;
+    }
+    
+    .filter-action-btn:hover {
+        background: #4b5563;
+        border-color: #4b5563;
+    }
+    
+    .filter-action-btn.filter-apply {
+        background: #AFD117;
+        border-color: #AFD117;
+        color: #2d3436;
+        font-weight: 500;
+    }
+    
+    .filter-action-btn.filter-apply:hover {
+        background: #8fb814;
+        border-color: #8fb814;
+    }
+    
+    /* Pagination */
+    .pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin: 20px 0;
+        font-size: 14px;
+    }
+    
+    .pagination button {
+        background: #374151;
+        border: 1px solid #4b5563;
+        color: white;
+        padding: 8px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .pagination button:hover:not(:disabled) {
+        background: #AFD117;
+        border-color: #AFD117;
+        color: #000;
+    }
+    
+    .pagination button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .pagination .current-page {
+        background: #AFD117;
+        color: #000;
+        font-weight: bold;
+    }
+    
+    /* Invoice count info na dole */
+    .invoice-count-info {
+        text-align: center;
+        margin: 15px 0;
+        padding: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 8px;
+        font-size: 14px;
+        color: #666;
+    }
+
+    /* Kompaktowy konfigurator kolumn */
+    .column-config {
+        background: #ffffff;
+        border: 1px solid #e9ecef;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        overflow: hidden;
+    }
+    
+    .config-header {
+        background: #f8f9fa;
+        padding: 10px 15px;
+        border-bottom: 1px solid #e9ecef;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .config-header h4 {
+        margin: 0;
+        font-size: 14px;
+        color: #2d3436;
+    }
+    
+    .close-btn {
+        background: none;
+        border: none;
+        color: #666;
+        cursor: pointer;
+        font-size: 16px;
+        padding: 0;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .close-btn:hover {
+        color: #000;
+    }
+    
+    .config-content {
+        padding: 15px;
+    }
+    
+    .columns-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    
+    .column-toggle {
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        color: #2d3436;
+        padding: 6px 12px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.2s;
+        user-select: none;
+    }
+    
+    .column-toggle.visible {
+        background: #AFD117;
+        color: white;
+        border-color: #AFD117;
+    }
+    
+    .column-toggle:hover {
+        border-color: #AFD117;
+    }
+    
+    /* Przyciski w konfiguratorze */
+    .config-btn {
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        color: #2d3436;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.2s;
+    }
+    
+    .config-btn:hover {
+        background: #e9ecef;
+        border-color: #AFD117;
+    }
+    
+    .config-btn-primary {
+        background: #AFD117;
+        color: white;
+        border-color: #AFD117;
+    }
+    
+    .config-btn-primary:hover {
+        background: #A9C81E;
+        border-color: #A9C81E;
+    }
+    
+    .config-btn-danger {
+        background: #dc3545;
+        color: white;
+        border-color: #dc3545;
+    }
+    
+    .config-btn-danger:hover {
+        background: #bb2d3b;
+        border-color: #bb2d3b;
+    }
+    
+    /* Lista zapisanych widoków */
+    .saved-view-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px;
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 4px;
+        margin-bottom: 4px;
+        font-size: 12px;
+    }
+    
+    .saved-view-name {
+        flex: 1;
+        color: #2d3436;
+    }
+    
+    .saved-view-actions {
+        display: flex;
+        gap: 4px;
+    }
+    
+    .saved-view-actions button {
+        padding: 2px 6px;
+        font-size: 11px;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+    }
+
+    /* Summary Controls - ukrywamy stare */
+    .summary-controls {
+        display: none; /* Ukrywamy bo mamy teraz w header */
+    }
+    
+    .summary-btn {
+        background: #374151;
+        border: 1px solid #4b5563;
+        color: white;
+        padding: 6px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.3s;
+    }
+    
+    .summary-btn:hover {
+        background: #AFD117;
+        border-color: #AFD117;
+        color: #000;
+    }
+    
+    /* Custom View Builder */
+    .view-builder {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid #4b5563;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 20px 0;
+        display: none;
+    }
+    
+    .view-builder.active {
+        display: block;
+    }
+    
+    .available-columns, .selected-columns {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid #4b5563;
+        border-radius: 6px;
+        padding: 10px;
+        min-height: 200px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    
+    .column-item {
+        background: #374151;
+        border: 1px solid #4b5563;
+        color: white;
+        padding: 6px 10px;
+        margin: 4px 0;
+        border-radius: 4px;
+        cursor: grab;
+        transition: all 0.3s;
+    }
+    
+    .column-item:hover {
+        background: #AFD117;
+        border-color: #AFD117;
+        color: #000;
+    }
+    
+    .column-item.dragging {
+        opacity: 0.5;
+    }
+    
+    .builder-actions {
+        margin-top: 15px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    
+    .builder-btn {
+        background: #059669;
+        border: 1px solid #059669;
+        color: white;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 13px;
+    }
+    
+    .builder-btn:hover {
+        background: #047857;
+    }
+    
+    .builder-btn.secondary {
+        background: #6b7280;
+        border-color: #6b7280;
+    }
+    
+    .builder-btn.secondary:hover {
+        background: #4b5563;
+    }
+    
+    /* Action buttons styles */
+    .action-buttons {
+        display: flex;
+        gap: 4px;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .action-btn {
+        border: none;
+        padding: 4px 8px;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.3s;
+        min-width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .delete-btn {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .delete-btn:hover {
+        background: #c82333;
+        transform: scale(1.1);
+    }
+    
+    .delete-btn:active {
+        transform: scale(0.95);
+    }
+    
+    /* Column width for actions */
+    .col-actions {
+        width: 80px;
+        text-align: center;
+    }
+
+    /* Inline editing styles */
+    .editable-cell {
+        cursor: pointer;
+        position: relative;
+    }
+    
+    .editable-cell:hover:not(.editing) {
+        background-color: #f8f9fa;
+        outline: 1px solid #AFD117;
+    }
+    
+    .editable-cell.editing {
+        padding: 0;
+        outline: none; /* Usuń outline podczas edycji */
+        background: transparent; /* Przezroczyste tło */
+    }
+    
+    .inline-input,
+    .inline-select {
+        width: 100%;
+        border: 2px solid #AFD117;
+        padding: 4px 8px;
+        font-size: 13px;
+        font-family: inherit;
+        background: white;
+        border-radius: 3px;
+    }
+    
+    .inline-select {
+        cursor: pointer;
+        min-height: 28px;
+        appearance: auto;
+        -webkit-appearance: menulist;
+        color: #2d3436;
+    }
+    
+    .inline-select option {
+        padding: 4px 8px;
+        background: white;
+        color: #2d3436;
+    }
+    
+    .inline-input:focus,
+    .inline-select:focus {
+        outline: none;
+        border-color: #8fb814;
+        box-shadow: 0 0 0 3px rgba(175, 209, 23, 0.1);
+    }
+    
+    /* Weryfikacja toggle styles */
+    .weryfikacja-toggle {
+        font-size: 20px;
+        font-weight: bold;
+        cursor: pointer;
+        user-select: none;
+        display: inline-block;
+        transition: all 0.2s ease;
+        padding: 2px 4px;
+    }
+    
+    .weryfikacja-toggle:hover {
+        transform: scale(1.15);
+        opacity: 0.8;
+    }
+    
+    .weryfikacja-toggle[data-checked="true"] {
+        color: #28a745;
+    }
+    
+    .weryfikacja-toggle[data-checked="false"] {
+        color: #dc3545;
+    }
+    
+    /* Custom dropdown styles */
+    .custom-dropdown-container {
+        position: relative;
+        width: 100%;
+    }
+    
+    .custom-dropdown-input {
+        width: 100%;
+        border: 2px solid #AFD117;
+        padding: 4px 8px;
+        font-size: 13px;
+        font-family: inherit;
+        background: white;
+        border-radius: 3px;
+        cursor: pointer;
+    }
+    
+    .custom-dropdown-list {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        min-width: 200px; /* Minimalna szerokość */
+        width: max-content; /* Dopasuj do zawartości */
+        max-width: 300px; /* Maksymalna szerokość */
+        background: white;
+        border: 2px solid #AFD117;
+        border-top: none;
+        border-radius: 0 0 4px 4px;
+        max-height: 200px;
+        overflow-y: auto;
+        z-index: 9999;
+        display: none;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    /* Ensure dropdown appears above table overflow */
+    .editable-cell.editing {
+        position: relative;
+        z-index: 100;
+        overflow: visible !important;
+    }
+    
+    /* Allow dropdown to overflow table only during editing */
+    .table-wrapper {
+        position: relative;
+        overflow: auto; /* Normalne scrollowanie */
+    }
+    
+    .table-wrapper.editing-active {
+        /* Prevent dropdown cutoff during editing while minimizing layout shift */
+        overflow-x: auto;
+        overflow-y: visible;
+    }
+    
+    /* Upewnij się że tabela nie przycina dropdownów */
+    table {
+        position: relative;
+        z-index: 1;
+    }
+    
+    .custom-dropdown-list.show {
+        display: block;
+    }
+    
+    .custom-dropdown-option {
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: background-color 0.2s;
+        position: relative;
+        z-index: 10000;
+        user-select: none;
+        white-space: nowrap; /* Zapobiega łamaniu tekstu */
+        border: none; /* Usuń wszystkie obramowania */
+        outline: none; /* Usuń outline */
+    }
+    
+    .custom-dropdown-option:hover {
+        background-color: #f0f0f0;
+    }
+    
+    .custom-dropdown-option.selected {
+        background-color: #AFD117;
+        color: white;
+        font-weight: bold;
+    }
+    
+    .custom-dropdown-option.selected:hover {
+        background-color: #8fb814;
+    }
+    
+    /* Status colors in dropdown options */
+    .custom-dropdown-option.status-paid {
+        color: #AFD117; /* Zielony nasz - Opłacona */
+        font-weight: bold;
+    }
+    
+    .custom-dropdown-option.status-unpaid {
+        color: #dc3545; /* Czerwony - Nieopłacona */
+        font-weight: bold;
+    }
+    
+    .custom-dropdown-option.status-partial {
+        color: #fd7e14; /* Pomarańcz - Do opłacenia */
+        font-weight: bold;
+    }
+    
+    .custom-dropdown-option.status-replaced {
+        color: #007bff; /* Niebieski - Zastąpiona */
+        font-weight: bold;
+    }
+    
+    /* Override colors when selected */
+    .custom-dropdown-option.selected.status-paid,
+    .custom-dropdown-option.selected.status-unpaid,
+    .custom-dropdown-option.selected.status-partial,
+    .custom-dropdown-option.selected.status-replaced {
+        color: white;
+        background-color: #AFD117;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="main-content">
+    <!-- Pozostałe filtry (Excel-style column filters zostają) -->
+    <div class="filters-header" style="display: none;"> 
+        <!-- Sekcja ukryta - wszystko przeniesione do header -->
+    </div>
+
+    <!-- Kompaktowy konfigurator kolumn -->
+    <div class="column-config" id="columnConfig" style="display: none;">
+        <div class="config-header">
+            <h4>⚙️ Konfiguracja kolumn</h4>
+            <button onclick="toggleColumnConfig()" class="close-btn">✕</button>
+        </div>
+        <div class="config-content">
+            <p style="margin-bottom: 15px; color: #666; font-size: 13px;">
+                Kliknij kolumny aby je ukryć/pokazać. 
+                <span id="columnCount" style="font-weight: bold; color: #AFD117;"></span>
+            </p>
+            <div class="columns-list" id="columnsList">
+                <!-- Populated by JavaScript -->
+            </div>
+            
+            <!-- Sekcja filtrów -->
+            <div class="filters-section" style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #e9ecef;">
+                <h5 style="margin: 0 0 10px 0; color: #2d3436; font-size: 13px; font-weight: 600;">🔍 Filtry widoku</h5>
+                <p style="margin-bottom: 10px; color: #666; font-size: 12px;">
+                    Aktualnie zastosowane filtry zostaną zapisane z widokiem:
+                </p>
+                <div id="activeFiltersList" style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; padding: 8px; background: #f8f9fa; border-radius: 4px;">
+                    <!-- Populated by JavaScript with active filters -->
+                    <span style="color: #9ca3af; font-size: 12px;">Brak aktywnych filtrów</span>
+                </div>
+            </div>
+            
+            <!-- Zarządzanie widokami -->
+            <div class="view-management" style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #e9ecef;">
+                <h5 style="margin: 0 0 10px 0; color: #2d3436; font-size: 13px; font-weight: 600;">💾 Zarządzanie widokami</h5>
+                
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                    <input type="text" id="viewNameInput" placeholder="Nazwa widoku..." 
+                           style="flex: 1; background: white; border: 1px solid #ddd; color: #2d3436; padding: 6px 8px; border-radius: 4px; font-size: 12px;">
+                    <button onclick="saveViewFromConfig()" class="config-btn config-btn-primary">💾 Zapisz</button>
+                </div>
+                
+                <div class="saved-views-list" id="savedViewsList">
+                    <!-- Populated by JavaScript -->
+                </div>
+                
+                <div style="margin-top: 10px;">
+                    <button onclick="showSavedViews()" class="config-btn">📋 Pokaż wszystkie</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <div class="table-wrapper">
+            <table id="invoiceTable">
+                <thead id="tableHead">
+                    <!-- Dynamic headers -->
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Dynamic content -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Summary Controls -->
+    <div class="summary-controls">
+        <strong>🧮 Sumowanie:</strong>
+        <button class="summary-btn" onclick="toggleSummary('kwota_netto')">∑ Netto</button>
+        <button class="summary-btn" onclick="toggleSummary('kwota_brutto')">∑ Brutto</button>
+        <button class="summary-btn" onclick="toggleSummary('vat')">∑ VAT</button>
+        <span id="summaryDisplay" style="margin-left: 15px; color: #AFD117; font-weight: bold;"></span>
+    </div>
+    
+    <div class="pagination" id="pagination">
+        <button id="prevPage" onclick="changePage(-1)">⬅️ Poprzednia</button>
+        <span>Strona <span class="current-page" id="currentPageDisplay">1</span> z <span id="totalPages">1</span></span>
+        <button id="nextPage" onclick="changePage(1)">Następna ➡️</button>
+        <span style="margin-left: 20px;">
+            <select id="perPageSelect" onchange="changePerPage()">
+                <option value="100">100 na stronę</option>
+                <option value="300" selected>300 na stronę</option>
+                <option value="500">500 na stronę</option>
+                <option value="1000">1000 na stronę</option>
+            </select>
+        </span>
+    </div>
+    
+    <!-- Info o liczbie faktur -->
+    <div class="invoice-count-info">
+        <span id="totalCount">0 faktur</span>
+        <span id="summaryDisplayBottom" style="margin-left: 20px; color: #AFD117; font-weight: bold;"></span>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Table modules - load in dependency order -->
+<script src="{{ url_for('static', filename='js/table-utils.js') }}?v=1.3.0"></script>
+<script src="{{ url_for('static', filename='js/table-summary.js') }}?v=1.0.0"></script>
+<script src="{{ url_for('static', filename='js/table-pagination.js') }}?v=1.0.0"></script>
+<script src="{{ url_for('static', filename='js/table-filters.js') }}?v=1.1.0"></script>
+<script src="{{ url_for('static', filename='js/table-edit.js') }}?v=1.0.0"></script>
+<script src="{{ url_for('static', filename='js/tabela_zaawansowana.js') }}?v=2.8.0"></script>
+<script>
+// Pass current user to JavaScript
+window.currentUser = {
+    username: '{{ current_user.username }}',
+    id: '{{ current_user.id }}',
+    role: '{{ current_user.role }}'
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(() => {
+        const savedPreset = localStorage.getItem('tablePreset') || 'compact';
+        const viewSelector = document.getElementById('viewSelector');
+        console.log(`🔄 FALLBACK: Setting viewSelector to ${savedPreset}`);
+        if (viewSelector && savedPreset) {
+            viewSelector.value = savedPreset;
+            console.log(`✅ FALLBACK: viewSelector set to ${savedPreset}`);
+        }
+    }, 1000); // Wait 1 second to ensure all JS is loaded
+    
+});
+
+// Update main view selector with saved views
+function updateMainViewSelector() {
+    const viewSelector = document.getElementById('viewSelector');
+    if (!viewSelector) return;
+    
+    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    
+    // Get current selected value
+    const currentValue = viewSelector.value;
+    
+    // Remove existing custom options (keep only predefined ones)
+    const predefinedOptions = ['compact', 'financial', 'detailed', 'google_sheets'];
+    Array.from(viewSelector.options).forEach(option => {
+        if (!predefinedOptions.includes(option.value)) {
+            option.remove();
+        }
+    });
+    
+    // Add saved views as options
+    if (savedViews.length > 0) {
+        // Add separator
+        const separator = document.createElement('option');
+        separator.disabled = true;
+        separator.textContent = '── Zapisane widoki ──';
+        viewSelector.appendChild(separator);
+        
+        // Add saved views
+        savedViews.forEach(view => {
+            const option = document.createElement('option');
+            option.value = 'custom_' + view.name;
+            option.textContent = '👤 ' + view.name;
+            viewSelector.appendChild(option);
+        });
+    }
+    
+    // Restore selected value if it still exists
+    if (currentValue && Array.from(viewSelector.options).some(opt => opt.value === currentValue)) {
+        viewSelector.value = currentValue;
+    }
+}
+
+// Header submenu functionality
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize saved views in main selector on page load
+    updateMainViewSelector();
+    
+    // Period submenu toggle
+    const periodToggle = document.getElementById('periodToggle');
+    const periodSubmenu = document.getElementById('periodSubmenu');
+    
+    periodToggle.addEventListener('click', function(e) {
+        e.stopPropagation();
+        periodSubmenu.classList.toggle('show');
+        // Close sum submenu if open
+        document.getElementById('sumSubmenu').classList.remove('show');
+    });
+    
+    // Views submenu toggle
+    const viewsToggle = document.getElementById('viewsToggle');
+    const viewsSubmenu = document.getElementById('viewsSubmenu');
+    
+    viewsToggle.addEventListener('click', function(e) {
+        e.stopPropagation();
+        viewsSubmenu.classList.toggle('show');
+        // Close other submenus
+        periodSubmenu.classList.remove('show');
+        document.getElementById('sumSubmenu').classList.remove('show');
+    });
+
+    // Sum submenu toggle - handled by onclick in HTML
+    const sumSubmenu = document.getElementById('sumSubmenu');
+    
+    // Close submenu when clicking outside
+    document.addEventListener('click', function() {
+        periodSubmenu.classList.remove('show');
+        viewsSubmenu.classList.remove('show');
+        sumSubmenu.classList.remove('show');
+    });
+    
+    // Prevent submenu close when clicking inside
+    periodSubmenu.addEventListener('click', function(e) {
+        console.log('🔍 Period submenu clicked, target:', e.target);
+        e.stopPropagation();
+        
+        // Handle period button clicks
+        if (e.target.hasAttribute('data-period')) {
+            const period = e.target.getAttribute('data-period');
+            console.log(`📅 Period selected: ${period}`);
+            console.log('📌 window.setPeriod available?', typeof window.setPeriod);
+            if (typeof window.setPeriod === 'function') {
+                window.setPeriod(period);
+                // Close the submenu after selection
+                periodSubmenu.classList.remove('show');
+            } else {
+                console.error('❌ window.setPeriod is not a function!');
+                // Try to load it
+                if (window.TableFilters && window.TableFilters.setPeriod) {
+                    console.log('✅ Found setPeriod in TableFilters');
+                    window.TableFilters.setPeriod(period);
+                    periodSubmenu.classList.remove('show');
+                }
+            }
+        }
+        
+        // Handle clear filter button
+        if (e.target.hasAttribute('data-action') && e.target.getAttribute('data-action') === 'clear-filter') {
+            console.log('🗑️ Clearing date filters');
+            if (typeof window.clearDateFilter === 'function') {
+                window.clearDateFilter();
+                // Close the submenu after clearing
+                periodSubmenu.classList.remove('show');
+            }
+        }
+    });
+    
+    viewsSubmenu.addEventListener('click', function(e) {
+        e.stopPropagation();
+    });
+    
+    sumSubmenu.addEventListener('click', function(e) {
+        e.stopPropagation();
+    });
+});
+
+// Period selection functions - MOVED TO tabela_zaawansowana.js
+
+// Summary toggle function
+function toggleSummary(type) {
+    console.log('🔧 HTML toggleSummary called with:', type);
+    
+    // Call main JS function
+    if (typeof window.toggleSummary !== 'undefined') {
+        console.log('✅ Calling window.toggleSummary');
+        window.toggleSummary(type);
+    } else {
+        console.error('❌ window.toggleSummary not found - JS not loaded yet');
+    }
+}
+
+// View management functions
+function resetViewBuilder() {
+    // Close submenu
+    document.getElementById('viewsSubmenu').classList.remove('show');
+    
+    // Call existing reset function from main JS
+    if (typeof window.resetViewBuilder !== 'undefined') {
+        window.resetViewBuilder();
+    } else {
+        console.log('Reset kolumn');
+        // Fallback - reload page to reset
+        location.reload();
+    }
+}
+
+function saveViewFromConfig() {
+    console.log('saveViewFromConfig called');
+    
+    const viewNameInput = document.getElementById('viewNameInput');
+    console.log('viewNameInput element:', viewNameInput);
+    
+    if (!viewNameInput) {
+        alert('Błąd: nie znaleziono pola nazwy widoku');
+        return;
+    }
+    
+    const viewName = viewNameInput.value.trim();
+    console.log('viewName:', viewName);
+    
+    if (!viewName) {
+        alert('Podaj nazwę widoku');
+        return;
+    }
+    
+    // Get current column configuration
+    const visibleToggles = document.querySelectorAll('.column-toggle.visible');
+    console.log('visibleToggles:', visibleToggles.length);
+    
+    const visibleColumns = Array.from(visibleToggles)
+        .map(toggle => toggle.getAttribute('data-column-id'));
+    
+    console.log('visibleColumns:', visibleColumns);
+    
+    console.log('Using fallback save - saving to localStorage');
+    
+    // Save to localStorage
+    const currentView = {
+        name: viewName,
+        columns: visibleColumns,
+        timestamp: new Date().toISOString()
+    };
+    
+    console.log('currentView to save:', currentView);
+    
+    let savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    console.log('existing savedViews:', savedViews);
+    
+    // Check if view with same name exists
+    const existingIndex = savedViews.findIndex(v => v.name === viewName);
+    if (existingIndex >= 0) {
+        if (confirm(`Widok "${viewName}" już istnieje. Zastąpić?`)) {
+            savedViews[existingIndex] = currentView;
+        } else {
+            return;
+        }
+    } else {
+        savedViews.push(currentView);
+    }
+    
+    localStorage.setItem('savedViews', JSON.stringify(savedViews));
+    console.log('Saved to localStorage');
+    
+    // Clear input and reload saved views
+    viewNameInput.value = '';
+    loadSavedViews();
+    
+    // Update main view selector to include new saved view
+    updateMainViewSelector();
+    
+    showNotification(`Widok "${viewName}" został zapisany!`);
+}
+
+function showSavedViews() {
+    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    if (savedViews.length === 0) {
+        alert('Brak zapisanych widoków');
+        return;
+    }
+    
+    const viewsList = savedViews.map((view, index) => 
+        `${index + 1}. ${view.name} (${new Date(view.timestamp).toLocaleDateString()}) - ${view.columns.length} kolumn`
+    ).join('\n');
+    alert('Wszystkie zapisane widoki:\n\n' + viewsList);
+}
+
+function loadView(viewName) {
+    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    const view = savedViews.find(v => v.name === viewName);
+    
+    if (!view) {
+        alert('Nie znaleziono widoku');
+        return;
+    }
+    
+    console.log('=== LOADING VIEW ===');
+    console.log('View name:', viewName);
+    console.log('View columns:', view.columns);
+    console.log('View columns count:', view.columns.length);
+    
+    // Set main view selector to this custom view  
+    const viewSelector = document.getElementById('viewSelector');
+    console.log('Current view selector value:', viewSelector ? viewSelector.value : 'NOT FOUND');
+    
+    // Always switch to Google Sheets first to ensure all columns are available
+    if (viewSelector) {
+        console.log('Switching to google_sheets view first...');
+        viewSelector.value = 'google_sheets';
+        
+        // Trigger change event to reload table with all columns
+        try {
+            viewSelector.dispatchEvent(new Event('change'));
+            console.log('View change event dispatched successfully');
+        } catch (error) {
+            console.error('Error during view change:', error);
+            // If main view switching fails, try to apply configuration anyway
+            applyColumnConfiguration(view.columns);
+            showNotification(`Widok "${viewName}" załadowany (może nie wszystkie kolumny)`);
+            return;
+        }
+        
+        // Wait longer for table to fully reload
+        setTimeout(() => {
+            console.log('Now applying column configuration...');
+            
+            // Check how many columns are available after reload
+            const availableHeaders = document.querySelectorAll('#tableHead th[class*="col-"]');
+            console.log('Available headers after reload:', availableHeaders.length);
+            
+            try {
+                applyColumnConfiguration(view.columns);
+                
+                // Set selector back to custom view
+                viewSelector.value = 'custom_' + viewName;
+                
+                showNotification(`Załadowano widok "${viewName}" (${view.columns.length} kolumn)`);
+            } catch (error) {
+                console.error('Error applying column configuration:', error);
+                showNotification(`Błąd ładowania widoku "${viewName}"`);
+            }
+        }, 1000); // Increased timeout
+    } else {
+        console.log('View selector not found!');
+    }
+    
+    // Close configurator
+    const columnConfig = document.getElementById('columnConfig');
+    if (columnConfig) {
+        columnConfig.style.display = 'none';
+    }
+}
+
+function applyColumnConfiguration(visibleColumns) {
+    console.log('applyColumnConfiguration called with:', visibleColumns);
+    
+    // Get all available headers
+    const allHeaders = document.querySelectorAll('#tableHead th[class*="col-"]');
+    console.log('Found headers:', allHeaders.length);
+    
+    // First show all columns to ensure they're available
+    allHeaders.forEach(header => {
+        const className = Array.from(header.classList).find(cls => cls.startsWith('col-'));
+        if (className) {
+            const columnId = className.replace('col-', '');
+            header.style.display = '';
+            
+            // Show all cells in this column
+            const cells = document.querySelectorAll(`#tableBody td.col-${columnId}`);
+            cells.forEach(cell => {
+                cell.style.display = '';
+            });
+        }
+    });
+    
+    // Then hide columns that shouldn't be visible
+    allHeaders.forEach(header => {
+        const className = Array.from(header.classList).find(cls => cls.startsWith('col-'));
+        if (className) {
+            const columnId = className.replace('col-', '');
+            console.log(`Column ${columnId}: should be visible =`, visibleColumns.includes(columnId));
+            
+            if (!visibleColumns.includes(columnId)) {
+                console.log(`Hiding column ${columnId}`);
+                hideTableColumn(columnId);
+            }
+        }
+    });
+    
+    console.log('Column configuration applied');
+}
+
+function deleteView(viewName) {
+    if (!confirm(`Czy na pewno usunąć widok "${viewName}"?`)) {
+        return;
+    }
+    
+    let savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    savedViews = savedViews.filter(v => v.name !== viewName);
+    localStorage.setItem('savedViews', JSON.stringify(savedViews));
+    
+    // Reload the list and update main selector
+    loadSavedViews(); 
+    updateMainViewSelector();
+}
+
+function editView(viewName) {
+    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    const view = savedViews.find(v => v.name === viewName);
+    
+    if (!view) {
+        alert('Nie znaleziono widoku');
+        return;
+    }
+    
+    // Fill input with current name for editing
+    const viewNameInput = document.getElementById('viewNameInput');
+    viewNameInput.value = viewName;
+    
+    // Set current columns based on saved view
+    console.log('Editing view:', viewName, 'with columns:', view.columns);
+    
+    // Apply the view configuration to toggles
+    const allToggles = document.querySelectorAll('.column-toggle');
+    allToggles.forEach(toggle => {
+        const columnId = toggle.getAttribute('data-column-id');
+        if (view.columns.includes(columnId)) {
+            toggle.classList.add('visible');
+        } else {
+            toggle.classList.remove('visible');
+        }
+    });
+    
+    // Update column count
+    updateColumnCount();
+    
+    showNotification(`Załadowano widok "${viewName}" do edycji`);
+}
+
+// Column configuration functions
+function toggleColumnConfig() {
+    // Close submenu
+    document.getElementById('viewsSubmenu').classList.remove('show');
+    
+    const config = document.getElementById('columnConfig');
+    const isVisible = config.style.display !== 'none';
+    
+    if (isVisible) {
+        config.style.display = 'none';
+    } else {
+        config.style.display = 'block';
+        loadColumnConfig();
+    }
+}
+
+function loadColumnConfig() {
+    const columnsList = document.getElementById('columnsList');
+    
+    // All possible columns with their mapping to table structure
+    const availableColumns = [
+        { name: 'LP', id: 'lp' },
+        { name: 'Kontrahent', id: 'kontrahent' },
+        { name: 'Przedmiot', id: 'przedmiot' }, 
+        { name: 'Kwota brutto', id: 'kwota_brutto' },
+        { name: 'Kwota netto', id: 'kwota_netto' },
+        { name: 'Data wystawienia', id: 'data_wystawienia' },
+        { name: 'Status płatności', id: 'status_platnosci' },
+        { name: 'Kategoria', id: 'kategoria' },
+        { name: 'Lokal', id: 'lokal' },
+        { name: 'NIP', id: 'nip' },
+        { name: 'Numer faktury', id: 'numer_faktury' },
+        { name: 'Typ', id: 'typ' },
+        { name: 'VAT', id: 'vat' }
+    ];
+    
+    columnsList.innerHTML = availableColumns.map(col => {
+        // Check if column exists in DOM and is visible
+        const header = document.querySelector(`#tableHead th.col-${col.id}`);
+        let isVisible = false;
+        
+        if (header) {
+            // Column exists in DOM - check if it's hidden
+            isVisible = header.style.display !== 'none';
+        } else {
+            // Column doesn't exist in DOM - check if it should be visible based on current view
+            // For now, assume not visible if not in DOM
+            isVisible = false;
+        }
+        
+        return `
+            <div class="column-toggle ${isVisible ? 'visible' : ''}" 
+                 onclick="toggleColumn('${col.name}', '${col.id}')" 
+                 data-column="${col.name}"
+                 data-column-id="${col.id}">
+                ${col.name}
+            </div>
+        `;
+    }).join('');
+    
+    // Update column count
+    const visibleCount = availableColumns.filter(col => {
+        const header = document.querySelector(`#tableHead th.col-${col.id}`);
+        return header && header.style.display !== 'none';
+    }).length;
+    
+    const totalCount = availableColumns.length;
+    document.getElementById('columnCount').textContent = `(${visibleCount}/${totalCount} widocznych)`;
+    
+    // Load saved views
+    loadSavedViews();
+    
+    // Update main view selector with saved views
+    updateMainViewSelector();
+}
+
+function loadSavedViews() {
+    const savedViewsList = document.getElementById('savedViewsList');
+    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    
+    if (savedViews.length === 0) {
+        savedViewsList.innerHTML = '<p style="color: #999; font-size: 11px; margin: 5px 0;">Brak zapisanych widoków</p>';
+        return;
+    }
+    
+    // Show only first few views, rest in "show all"
+    const visibleViews = savedViews.slice(0, 3);
+    
+    savedViewsList.innerHTML = visibleViews.map(view => `
+        <div class="saved-view-item">
+            <span class="saved-view-name">${view.name}</span>
+            <div class="saved-view-actions">
+                <button onclick="loadView('${view.name}')" class="config-btn" title="Załaduj widok">✓</button>
+                <button onclick="editView('${view.name}')" class="config-btn" title="Edytuj widok">✏️</button>
+                <button onclick="deleteView('${view.name}')" class="config-btn-danger" title="Usuń widok">✕</button>
+            </div>
+        </div>
+    `).join('');
+    
+    if (savedViews.length > 3) {
+        savedViewsList.innerHTML += `<p style="color: #999; font-size: 11px; margin: 5px 0;">...i ${savedViews.length - 3} więcej (kliknij "Pokaż wszystkie")</p>`;
+    }
+}
+
+function toggleColumn(columnName, columnId) {
+    const toggle = document.querySelector(`[data-column="${columnName}"]`);
+    const isVisible = toggle.classList.contains('visible');
+    
+    if (isVisible) {
+        // Hide column
+        toggle.classList.remove('visible');
+        hideTableColumn(columnId);
+    } else {
+        // Show column  
+        toggle.classList.add('visible');
+        showTableColumn(columnId);
+    }
+    
+    // Update column count after change
+    updateColumnCount();
+}
+
+function updateColumnCount() {
+    const visibleToggles = document.querySelectorAll('.column-toggle.visible').length;
+    const totalToggles = document.querySelectorAll('.column-toggle').length;
+    document.getElementById('columnCount').textContent = `(${visibleToggles}/${totalToggles} widocznych)`;
+}
+
+function hideTableColumn(columnId) {
+    // Hide header by class
+    const header = document.querySelector(`#tableHead th.col-${columnId}`);
+    if (header) {
+        header.style.display = 'none';
+    }
+    
+    // Hide all cells in this column by class
+    const cells = document.querySelectorAll(`#tableBody td.col-${columnId}`);
+    cells.forEach(cell => {
+        cell.style.display = 'none';
+    });
+}
+
+function showTableColumn(columnId) {
+    // Show header by class
+    const header = document.querySelector(`#tableHead th.col-${columnId}`);
+    if (header) {
+        // Column exists, just show it
+        header.style.display = '';
+        
+        // Show all cells in this column by class
+        const cells = document.querySelectorAll(`#tableBody td.col-${columnId}`);
+        cells.forEach(cell => {
+            cell.style.display = '';
+        });
+    } else {
+        // Column doesn't exist in DOM - create custom view
+        console.log(`Adding column ${columnId} - switching to custom view`);
+        
+        // Automatically switch to Google Sheets view (which has all columns)
+        const viewSelector = document.getElementById('viewSelector');
+        if (viewSelector) {
+            // Change to Google Sheets view without asking
+            viewSelector.value = 'google_sheets';
+            
+            // Trigger change event to reload table
+            viewSelector.dispatchEvent(new Event('change'));
+            
+            // After reload, the column should be available
+            // Wait a bit and then show the column
+            setTimeout(() => {
+                const newHeader = document.querySelector(`#tableHead th.col-${columnId}`);
+                if (newHeader) {
+                    newHeader.style.display = '';
+                    const newCells = document.querySelectorAll(`#tableBody td.col-${columnId}`);
+                    newCells.forEach(cell => {
+                        cell.style.display = '';
+                    });
+                }
+                
+                // Update the configurator to reflect new state
+                loadColumnConfig();
+            }, 500);
+        }
+        
+        // Show info message
+        const columnNames = {
+            'lp': 'LP',
+            'kontrahent': 'Kontrahent', 
+            'przedmiot': 'Przedmiot',
+            'kwota_brutto': 'Kwota brutto',
+            'kwota_netto': 'Kwota netto',
+            'data_wystawienia': 'Data wystawienia',
+            'status_platnosci': 'Status płatności',
+            'kategoria': 'Kategoria',
+            'lokal': 'Lokal',
+            'nip': 'NIP',
+            'numer_faktury': 'Numer faktury',
+            'typ': 'Typ',
+            'vat': 'VAT'
+        };
+        
+        // Show non-blocking notification
+        showNotification(`Dodano kolumnę "${columnNames[columnId]}" - przełączono na widok z wszystkimi kolumnami`);
+    }
+}
+
+// Simple notification system
+function showNotification(message) {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        background: #AFD117;
+        color: white;
+        padding: 12px 20px;
+        border-radius: 6px;
+        font-size: 14px;
+        z-index: 10000;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        max-width: 300px;
+        animation: slideIn 0.3s ease;
+    `;
+    notification.textContent = message;
+    
+    // Add animation styles
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+    
+    document.body.appendChild(notification);
+    
+    // Remove after 3 seconds
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease forwards';
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.parentNode.removeChild(notification);
+            }
+        }, 300);
+    }, 3000);
+}
+
+// 🔄 Google Sheets Synchronization
+async function syncToSheets() {
+    const btn = document.getElementById('syncBtn');
+    const originalText = btn.textContent;
+    
+    try {
+        // Disable button and show loading
+        btn.disabled = true;
+        btn.textContent = '🔄 Syncing...';
+        btn.style.opacity = '0.6';
+        
+        console.log('🔄 Starting manual sync to Google Sheets...');
+        
+        const response = await fetch('/api/v2/sync-to-sheets', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            console.log('✅ Sync successful:', data);
+            showNotification(`✅ Synchronizacja zakończona! Zsynchronizowano ${data.stats.synced} faktur`, 'success');
+            
+            // Refresh table to show updated sync status
+            if (typeof loadTableData === 'function') {
+                loadTableData();
+            }
+        } else {
+            console.error('❌ Sync failed:', data);
+            showNotification(`❌ Błąd synchronizacji: ${data.message || data.error}`, 'error');
+        }
+        
+    } catch (error) {
+        console.error('❌ Sync error:', error);
+        showNotification('❌ Błąd połączenia podczas synchronizacji', 'error');
+    } finally {
+        // Restore button
+        btn.disabled = false;
+        btn.textContent = originalText;
+        btn.style.opacity = '1';
+    }
+}
+
+// Drive links functionality moved to separate JS file
+</script>
+{% endblock %}
