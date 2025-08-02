@@ -27,36 +27,46 @@
                 <span class="nav-text">Koszty</span>
             </a>
         </div>
+        {% if current_user and 'manage_users' in current_user.get('permissions', []) %}
         <div class="nav-item">
-            <a href="/users" class="nav-link {{ 'active' if request.endpoint in ['users', 'add_user', 'edit_user', 'api_users'] }}">
+            <a href="/users" class="nav-link {{ 'active' if request.endpoint in ['users', 'manage.add_user', 'manage.edit_user'] }}">
                 <i class="fas fa-users"></i>
                 <span class="nav-text">Użytkownicy</span>
             </a>
         </div>
+        {% endif %}
+        {% if current_user and ('view_sidebar_manage' in current_user.get('permissions', []) or current_user.get('role') == 'admin') %}
         <div class="nav-item">
             <a href="/ajenci" class="nav-link {{ 'active' if request.endpoint == 'ajenci.ajenci_page' }}">
                 <i class="fas fa-user-tie"></i>
                 <span class="nav-text">Ajenci</span>
             </a>
         </div>
+        {% endif %}
+        {% if current_user and ('view_sidebar_stats' in current_user.get('permissions', []) or current_user.get('role') == 'admin') %}
         <div class="nav-item">
             <a href="/przychody" class="nav-link {{ 'active' if request.endpoint.startswith('przychody.') if request.endpoint else False }}">
                 <i class="fas fa-chart-line"></i>
                 <span class="nav-text">Przychody</span>
             </a>
         </div>
+        {% endif %}
+        {% if current_user and ('view_sidebar_bilanse' in current_user.get('permissions', []) or current_user.get('role') == 'admin') %}
         <div class="nav-item">
             <a href="/admin/bilanse" class="nav-link {{ 'active' if request.endpoint.startswith('admin_bilanse.') if request.endpoint else False }}">
                 <i class="fas fa-chart-pie"></i>
                 <span class="nav-text">Bilanse Admin</span>
             </a>
         </div>
+        {% endif %}
+        {% if current_user and ('view_own_bilanse' in current_user.get('permissions', []) or current_user.get('role') in ['admin', 'agent']) %}
         <div class="nav-item">
             <a href="/bilanse-indywidualne" class="nav-link {{ 'active' if request.endpoint.startswith('bilanse_indywidualne.') if request.endpoint else False }}">
                 <i class="fas fa-user-chart"></i>
                 <span class="nav-text">Bilanse indywidualne</span>
             </a>
         </div>
+        {% endif %}
         <div class="nav-item">
             <a href="/kategorie" class="nav-link {{ 'active' if request.endpoint == 'kategorie' }}">
                 <i class="fas fa-tags"></i>

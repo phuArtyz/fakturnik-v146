@@ -1,0 +1,82 @@
+# Dependencies
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Logs
+*.log
+app-output.log
+clean-app.log
+server*.log
+/var/log/
+
+# Temporary files
+uploads/
+/tmp/
+*.tmp
+
+# Data files (contains sensitive information)
+data/
+*.db
+*.json.backup*
+system_memory_backup_*.json
+kontrahenci_baza.json.backup
+backup_old_json/
+backups/
+
+# Environment variables
+.env
+.env.*
+
+# Credentials (IMPORTANT\!)
+*credentials*.json
+workspace-credentials.json
+google-credentials*.json
+faktury-system-credentials.json
+
+# Archive files (large binary files)
+archive/
+*.tar.gz
+*.zip
+
+# Cache files
+currency_cache.json
+parser_memory.json
+parser_learning.json
+
+# API keys and sensitive configs (CRITICAL\!)
+*.key
+*.pem
+cookies.txt
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Backup files
+*.backup
+*.bak
+*~
+
+# Development artifacts
+test_*.py
+simple_*.py
+analyze_*.py
+check_*.py
+fix_*.py
+import_*.py
+*.csv

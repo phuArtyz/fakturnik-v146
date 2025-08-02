@@ -17,6 +17,10 @@ logger = logging.getLogger(__name__)
 @ajenci_bp.route('/ajenci')
 def ajenci_page():
     """Strona zarządzania ajentami"""
+    from flask import g
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+        
     memory = get_system_memory()
     ajenci = memory.get_ajenci()
     return render_template('manage/ajenci.html', ajenci=ajenci)
@@ -27,6 +31,10 @@ def ajenci_page():
 def get_ajenci():
     """Pobiera listę ajentów"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+        
         memory = get_system_memory()
         ajenci = memory.get_ajenci()
         return jsonify({'success': True, 'ajenci': ajenci})
@@ -38,6 +46,10 @@ def get_ajenci():
 def add_ajent():
     """Dodaje nowego ajenta"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         memory = get_system_memory()
         
@@ -65,6 +77,10 @@ def add_ajent():
 def update_ajent(ajent_id):
     """Aktualizuje ajenta"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         memory = get_system_memory()
         
@@ -86,6 +102,10 @@ def update_ajent(ajent_id):
 def delete_ajent(ajent_id):
     """Usuwa ajenta"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+        
         memory = get_system_memory()
         
         success = memory.remove_ajent(ajent_id)
@@ -106,6 +126,10 @@ def delete_ajent(ajent_id):
 def assign_lokal_to_ajent(ajent_id):
     """Przypisuje lokal do ajenta"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         lokal_name = data.get('lokal_name', '').strip()
         
@@ -152,6 +176,10 @@ def assign_lokal_to_ajent(ajent_id):
 def remove_lokal_from_ajent(ajent_id):
     """Usuwa lokal od ajenta"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         lokal_name = data.get('lokal_name', '').strip()
         
@@ -192,6 +220,10 @@ def remove_lokal_from_ajent(ajent_id):
 def get_lokale():
     """Pobiera listę lokali"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+        
         memory = get_system_memory()
         lokale = memory.get_lokale()
         return jsonify({'success': True, 'lokale': lokale})
@@ -203,6 +235,10 @@ def get_lokale():
 def add_business_unit_to_ajent(ajent_id):
     """Dodaje jednostkę biznesową do ajenta"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         
         # Validate required fields
@@ -260,6 +296,10 @@ def add_business_unit_to_ajent(ajent_id):
 def update_business_unit_for_ajent(ajent_id, business_unit_id):
     """Aktualizuje jednostkę biznesową ajenta"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         
         # Validate required fields
@@ -325,6 +365,10 @@ def update_business_unit_for_ajent(ajent_id, business_unit_id):
 def remove_business_unit_from_ajent(ajent_id, business_unit_id):
     """Usuwa jednostkę biznesową od ajenta"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+        
         memory = get_system_memory()
         
         # Get agent
@@ -369,6 +413,10 @@ def remove_business_unit_from_ajent(ajent_id, business_unit_id):
 def clear_test_data():
     """Clear test revenue data and optionally test agents"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         clear_agents = data.get('clear_agents', False)
         

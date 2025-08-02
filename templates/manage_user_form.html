@@ -1,11 +1,18 @@
-{% extends "manage/base.html" %}
+{% extends "base.html" %}
 
 {% block title %}{{ 'Edytuj' if user else 'Dodaj' }} użytkownika{% endblock %}
+
+{% block header_title %}{{ '✏️ Edytuj użytkownika' if user else '➕ Dodaj użytkownika' }}{% endblock %}
+
+{% block header_actions %}
+<a href="{{ url_for('manage.users_list') }}" class="google-btn drive-btn">
+    <span>🔙</span> Powrót
+</a>
+{% endblock %}
 
 {% block content %}
 <div class="container">
     <div class="form-container">
-        <h1>{{ '✏️ Edytuj' if user else '➕ Dodaj' }} użytkownika</h1>
         
         <!-- Flash Messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -70,9 +77,11 @@
                         <option value="agent" {% if user and user.role == 'agent' %}selected{% endif %}>
                             Agent - tylko swoje rozliczenia
                         </option>
+                        {% if current_user.role == 'admin' %}
                         <option value="admin" {% if user and user.role == 'admin' %}selected{% endif %}>
                             Admin - pełne uprawnienia
                         </option>
+                        {% endif %}
                     </select>
                 </div>
                 
@@ -113,7 +122,7 @@
         </form>
         
         {% if user %}
-        <div class="user-info">
+        <div class="user-details-info">
             <h3>📊 Informacje o użytkowniku</h3>
             <ul>
                 <li><strong>Utworzony:</strong> {{ user.created_at|truncate(19, True, '') }}</li>
@@ -146,12 +155,12 @@
 }
 
 .form-container {
-    max-width: 800px;
+    max-width: 1000px;
     margin: 0 auto;
     background: white;
-    border-radius: 15px;
-    padding: 30px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
 }
 
 .user-form {
@@ -182,28 +191,28 @@
     font-size: 0.85em;
 }
 
-.user-info {
+.user-details-info {
     margin-top: 40px;
     padding-top: 30px;
     border-top: 2px solid #e5e7eb;
 }
 
-.user-info h3 {
+.user-details-info h3 {
     margin-bottom: 20px;
     color: #374151;
 }
 
-.user-info ul {
+.user-details-info ul {
     list-style: none;
     padding: 0;
 }
 
-.user-info li {
+.user-details-info li {
     margin-bottom: 10px;
     color: #6b7280;
 }
 
-.user-info strong {
+.user-details-info strong {
     color: #374151;
 }
 
@@ -272,28 +281,90 @@
 }
 
 /* Form Styling */
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.form-group {
+    margin-bottom: 0;
+}
+
+.form-group.col-12 {
+    grid-column: 1 / -1;
+}
+
 .form-group label {
     color: var(--artyz-dark);
     font-weight: 600;
-    margin-bottom: 8px;
+    margin-bottom: 5px;
     display: block;
+    font-size: 13px;
 }
 
 .form-group input,
 .form-group select {
-    border: 2px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 12px 16px;
-    font-size: 16px;
-    transition: all 0.3s ease;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 14px;
+    transition: all 0.2s ease;
     width: 100%;
+    height: 36px;
+    box-sizing: border-box;
 }
 
 .form-group input:focus,
 .form-group select:focus {
     outline: none;
     border-color: var(--artyz-green-primary);
-    box-shadow: 0 0 0 3px rgba(175, 209, 23, 0.1);
+    box-shadow: 0 0 0 2px rgba(175, 209, 23, 0.1);
+}
+
+.form-actions {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.btn {
+    padding: 8px 16px;
+    font-size: 14px;
+    border-radius: 4px;
+    text-decoration: none;
+    display: inline-block;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+}
+
+.form-hint {
+    font-size: 11px;
+    color: #6b7280;
+    margin-top: 3px;
+    display: block;
+}
+
+.checkbox-group {
+    margin-top: 5px;
+}
+
+.checkbox-group input[type="checkbox"] {
+    width: auto !important;
+    height: auto !important;
+    margin-right: 8px;
+}
+
+.checkbox-group label {
+    display: inline !important;
+    font-weight: normal !important;
+    margin-bottom: 0 !important;
+    font-size: 14px !important;
 }
 </style>
 {% endblock %}

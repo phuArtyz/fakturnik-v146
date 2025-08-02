@@ -16,6 +16,10 @@ logger = logging.getLogger(__name__)
 def lokale_page():
     """Main lokale management page"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         memory = get_system_memory()
         lokale = memory.get_lokale()
         
@@ -34,6 +38,10 @@ def lokale_page():
 def get_lokale():
     """Get all lokale with room counts"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         memory = get_system_memory()
         lokale_list = memory.get_lokale()
         
@@ -69,6 +77,10 @@ def get_lokale():
 def add_lokal():
     """Add new lokal with room count"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         
         nazwa = data.get('nazwa', '').strip()
@@ -118,6 +130,10 @@ def add_lokal():
 def update_lokal(nazwa):
     """Update existing lokal"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         
         new_nazwa = data.get('nazwa', '').strip()
@@ -181,6 +197,10 @@ def update_lokal(nazwa):
 def delete_lokal(nazwa):
     """Delete lokal"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         memory = get_system_memory()
         
         # Check if lokal is assigned to any agent
@@ -228,6 +248,10 @@ def delete_lokal(nazwa):
 def get_ajenci_for_lokale():
     """Get all agents for lokale assignment display"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         memory = get_system_memory()
         ajenci = memory.get_ajenci()
         
@@ -256,6 +280,10 @@ def get_ajenci_for_lokale():
 def get_lokale_stats():
     """Get comprehensive lokale statistics"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         memory = get_system_memory()
         lokale_list = memory.get_lokale()
         ajenci = memory.get_ajenci()

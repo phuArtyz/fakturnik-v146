@@ -9,7 +9,7 @@
 <select id="viewSelector" class="header-control">
     <option value="compact">🔥 Kompaktowy</option>
     <option value="financial">💰 Finansowy</option>
-    <option value="detailed">📋 Szczegółowy</option>
+    <option value="detailed" selected>📋 Szczegółowy</option>
     <option value="google_sheets">📊 Google Sheets</option>
 </select>
 
@@ -28,7 +28,7 @@
             <div class="date-inputs-row">
                 <input type="date" id="dateFrom" value="2025-01-01" class="header-date-small">
                 <span class="date-separator">-</span>
-                <input type="date" id="dateTo" value="2025-07-28" class="header-date-small">
+                <input type="date" id="dateTo" value="2025-12-31" class="header-date-small">
             </div>
         </div>
     </div>
@@ -48,7 +48,9 @@
 </div>
 
 <!-- Przyciski -->
+<button class="header-control header-btn" onclick="syncToSheets()" id="syncBtn">🔄 Sync Google Sheets</button>
 <button class="header-control header-btn" onclick="exportData()">📊 Export</button>
+
 
 <!-- Sumowanie -->
 <div class="header-submenu">
@@ -263,6 +265,16 @@
         border-color: #bb2d3b;
     }
     
+    .header-btn.success {
+        background: #28a745;
+        border-color: #28a745;
+    }
+    
+    .header-btn.success:hover {
+        background: #218838;
+        border-color: #218838;
+    }
+    
     .header-info {
         margin-left: auto;
         font-size: 13px;
@@ -324,6 +336,22 @@
     th.col-numer_faktury { width: 120px; min-width: 100px; max-width: 140px; }
     th.col-typ { width: 80px; min-width: 70px; max-width: 100px; }
     th.col-vat { width: 80px; min-width: 70px; max-width: 90px; }
+    th.col-google_drive_link { 
+        width: 60px; 
+        min-width: 60px; 
+        max-width: 60px; 
+        text-align: center;
+        padding: 8px 4px;
+    }
+    td.col-google_drive_link { 
+        width: 60px; 
+        min-width: 60px; 
+        max-width: 60px; 
+        text-align: center; 
+        padding: 6px 4px;
+        white-space: nowrap;
+        overflow: visible;
+    }
     
     /* Komórki - ograniczona szerokość z ellipsis */
     td {
@@ -415,9 +443,13 @@
     }
     
     .column-filter-btn.has-filter {
-        opacity: 1;
-        color: #AFD117;
-        background: rgba(175, 209, 23, 0.2);
+        opacity: 1 !important;
+        color: #AFD117 !important;
+        background: rgba(175, 209, 23, 0.3) !important;
+        font-weight: bold !important;
+        border: 1px solid #AFD117 !important;
+        border-radius: 3px !important;
+        padding: 2px 4px !important;
     }
     
     /* Column Filter Dropdown */
@@ -844,6 +876,48 @@
         background: #4b5563;
     }
     
+    /* Action buttons styles */
+    .action-buttons {
+        display: flex;
+        gap: 4px;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .action-btn {
+        border: none;
+        padding: 4px 8px;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 12px;
+        transition: all 0.3s;
+        min-width: 28px;
+        height: 28px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .delete-btn {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .delete-btn:hover {
+        background: #c82333;
+        transform: scale(1.1);
+    }
+    
+    .delete-btn:active {
+        transform: scale(0.95);
+    }
+    
+    /* Column width for actions */
+    .col-actions {
+        width: 80px;
+        text-align: center;
+    }
+
     /* Inline editing styles */
     .editable-cell {
         cursor: pointer;
@@ -1140,15 +1214,21 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/tabela_zaawansowana.js') }}?v=1.4.2"></script>
+<!-- Table modules - load in dependency order -->
+<script src="{{ url_for('static', filename='js/table-utils.js') }}?v=1.3.0"></script>
+<script src="{{ url_for('static', filename='js/table-summary.js') }}?v=1.0.0"></script>
+<script src="{{ url_for('static', filename='js/table-pagination.js') }}?v=1.0.0"></script>
+<script src="{{ url_for('static', filename='js/table-filters.js') }}?v=1.1.0"></script>
+<script src="{{ url_for('static', filename='js/table-edit.js') }}?v=1.0.0"></script>
+<script src="{{ url_for('static', filename='js/tabela_zaawansowana.js') }}?v=2.8.0"></script>
 <script>
-// DEBUG: Test function directly in HTML
-window.testPeriodFilter = function(period) {
-    console.log(`🧪 TEST: Period button clicked: ${period}`);
-    alert(`Test: Period ${period} clicked!`);
+// Pass current user to JavaScript
+window.currentUser = {
+    username: '{{ current_user.username }}',
+    id: '{{ current_user.id }}',
+    role: '{{ current_user.role }}'
 };
 
-// BACKUP: Set viewSelector after page loads (fallback if main code fails)
 document.addEventListener('DOMContentLoaded', function() {
     setTimeout(() => {
         const savedPreset = localStorage.getItem('tablePreset') || 'compact';
@@ -1160,33 +1240,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }, 1000); // Wait 1 second to ensure all JS is loaded
     
-    console.log('🧪 DEBUG: Adding test event listeners...');
-    console.log('🧪 DEBUG: Checking if window.setPeriod exists:', typeof window.setPeriod);
-    console.log('🧪 DEBUG: Checking if window.applyDateFilter exists:', typeof window.applyDateFilter);
-    
-    const periodButtons = document.querySelectorAll('[data-period]');
-    console.log(`🧪 DEBUG: Found ${periodButtons.length} period buttons`);
-    
-    periodButtons.forEach(button => {
-        console.log(`🧪 DEBUG: Adding test listener to: ${button.dataset.period}`);
-        button.addEventListener('click', function(e) {
-            const period = e.target.dataset.period;
-            console.log(`🧪 DEBUG: Test click event: ${period}`);
-            console.log(`🧪 DEBUG: window.setPeriod type at click time:`, typeof window.setPeriod);
-            
-            // Try calling the actual function
-            if (typeof window.setPeriod === 'function') {
-                console.log('🧪 DEBUG: Calling window.setPeriod...');
-                console.log('🧪 DEBUG: window.setPeriod source:', window.setPeriod.toString().substring(0, 200));
-                window.setPeriod(period);
-            } else {
-                console.log('❌ DEBUG: window.setPeriod is not available!');
-            }
-            
-            window.testPeriodFilter(period);
-            e.stopPropagation();
-        });
-    });
 });
 
 // Update main view selector with saved views
@@ -1270,7 +1323,38 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Prevent submenu close when clicking inside
     periodSubmenu.addEventListener('click', function(e) {
+        console.log('🔍 Period submenu clicked, target:', e.target);
         e.stopPropagation();
+        
+        // Handle period button clicks
+        if (e.target.hasAttribute('data-period')) {
+            const period = e.target.getAttribute('data-period');
+            console.log(`📅 Period selected: ${period}`);
+            console.log('📌 window.setPeriod available?', typeof window.setPeriod);
+            if (typeof window.setPeriod === 'function') {
+                window.setPeriod(period);
+                // Close the submenu after selection
+                periodSubmenu.classList.remove('show');
+            } else {
+                console.error('❌ window.setPeriod is not a function!');
+                // Try to load it
+                if (window.TableFilters && window.TableFilters.setPeriod) {
+                    console.log('✅ Found setPeriod in TableFilters');
+                    window.TableFilters.setPeriod(period);
+                    periodSubmenu.classList.remove('show');
+                }
+            }
+        }
+        
+        // Handle clear filter button
+        if (e.target.hasAttribute('data-action') && e.target.getAttribute('data-action') === 'clear-filter') {
+            console.log('🗑️ Clearing date filters');
+            if (typeof window.clearDateFilter === 'function') {
+                window.clearDateFilter();
+                // Close the submenu after clearing
+                periodSubmenu.classList.remove('show');
+            }
+        }
     });
     
     viewsSubmenu.addEventListener('click', function(e) {
@@ -1572,6 +1656,7 @@ function loadColumnConfig() {
         { name: 'Kwota netto', id: 'kwota_netto' },
         { name: 'Data wystawienia', id: 'data_wystawienia' },
         { name: 'Status płatności', id: 'status_platnosci' },
+        { name: 'Potwierdzenie', id: 'potwierdzenie' },
         { name: 'Kategoria', id: 'kategoria' },
         { name: 'Lokal', id: 'lokal' },
         { name: 'NIP', id: 'nip' },
@@ -1796,5 +1881,54 @@ function showNotification(message) {
         }, 300);
     }, 3000);
 }
+
+// 🔄 Google Sheets Synchronization
+async function syncToSheets() {
+    const btn = document.getElementById('syncBtn');
+    const originalText = btn.textContent;
+    
+    try {
+        // Disable button and show loading
+        btn.disabled = true;
+        btn.textContent = '🔄 Syncing...';
+        btn.style.opacity = '0.6';
+        
+        console.log('🔄 Starting manual sync to Google Sheets...');
+        
+        const response = await fetch('/api/v2/sync-to-sheets', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            console.log('✅ Sync successful:', data);
+            showNotification(`✅ Synchronizacja zakończona! Zsynchronizowano ${data.stats.synced} faktur`, 'success');
+            
+            // Refresh table to show updated sync status
+            if (typeof loadTableData === 'function') {
+                loadTableData();
+            }
+        } else {
+            console.error('❌ Sync failed:', data);
+            showNotification(`❌ Błąd synchronizacji: ${data.message || data.error}`, 'error');
+        }
+        
+    } catch (error) {
+        console.error('❌ Sync error:', error);
+        showNotification('❌ Błąd połączenia podczas synchronizacji', 'error');
+    } finally {
+        // Restore button
+        btn.disabled = false;
+        btn.textContent = originalText;
+        btn.style.opacity = '1';
+    }
+}
+
+// Drive links functionality moved to separate JS file
 </script>
 {% endblock %}

@@ -1,9 +1,105 @@
-{% extends "manage/base.html" %}
+{% extends "base.html" %}
 
 <!-- Force cache refresh with timestamp -->
 <!-- Cache-Buster: {{ timestamp() }} -->
 
 {% block title %}Zarządzanie użytkownikami{% endblock %}
+
+{% block extra_css %}
+<style>
+.table-container {
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f8f9fa;
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #2d3436;
+    border-bottom: 2px solid #e9ecef;
+    font-size: 13px;
+}
+
+.data-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 13px;
+}
+
+.data-table tr:hover {
+    background: #f8f9fa;
+}
+
+.btn-action {
+    padding: 6px 12px;
+    margin: 0 3px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-edit {
+    background: #6563E3;
+    color: white;
+}
+
+.btn-edit:hover {
+    background: #5859A3;
+    color: white;
+    text-decoration: none;
+}
+
+.btn-permissions {
+    background: #AFD117;
+    color: white;
+}
+
+.btn-permissions:hover {
+    background: #A9C81E;
+    color: white;
+    text-decoration: none;
+}
+
+.badge {
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.badge-admin {
+    background: #143134;
+    color: white;
+}
+
+.badge-user {
+    background: #9995FA;
+    color: white;
+}
+
+.status-active {
+    color: #AFD117;
+    font-weight: 600;
+}
+
+.text-muted {
+    color: #6c757d;
+}
+</style>
+{% endblock %}
 
 {% block content %}
 <div class="container">
@@ -31,7 +127,7 @@
     {% endwith %}
 
     <!-- Users Table -->
-    <div class="users-table-container">
+    <div class="table-container">
         <table class="data-table">
             <thead>
                 <tr>
@@ -61,7 +157,7 @@
                     </td>
                     <td>{{ user.email }}</td>
                     <td>
-                        <span class="badge badge-{{ 'danger' if user.role == 'admin' else 'primary' if user.role == 'centrala' else 'success' if user.role == 'agent' else 'secondary' }}">
+                        <span class="badge badge-{{ 'admin' if user.role == 'admin' else 'user' }}">
                             {{ user.role|upper }}
                         </span>
                     </td>
@@ -82,13 +178,17 @@
                     <td>
                         <div class="action-buttons">
                             <a href="{{ url_for('manage.edit_user', username=user.username) }}" 
-                               class="btn btn-sm btn-primary">
+                               class="btn-action btn-edit">
                                 ✏️ Edytuj
+                            </a>
+                            <a href="{{ url_for('manage.user_permissions', username=user.username) }}" 
+                               class="btn-action btn-permissions">
+                                🔐 Uprawnienia
                             </a>
                             {% if user.username != 'admin' %}
                                 <button onclick="toggleUser('{{ user.username }}')" 
-                                        class="btn btn-sm btn-{{ 'danger' if user.active else 'success' }}">
-                                    {% if user.active %}🔒 Wyłącz{% else %}🔓 Włącz{% endif %}
+                                        class="btn-action" style="background: {{ '#F4C1E9' if user.active else '#AFD117' }}; color: {{ '#143134' if user.active else 'white' }};">
+                                    {% if user.active %}Wyłącz{% else %}Włącz{% endif %}
                                 </button>
                             {% endif %}
                         </div>

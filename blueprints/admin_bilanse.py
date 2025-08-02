@@ -16,6 +16,13 @@ logger = logging.getLogger(__name__)
 @admin_bilanse_bp.route('/admin/bilanse')
 def admin_dashboard():
     """Admin dashboard - przegląd wszystkich ajentów i bilansów"""
+    from flask import g, redirect, url_for, flash
+    if not g.get('user'):
+        return redirect(url_for('auth.login'))
+    if g.user.get('role') not in ['admin', 'centrala']:
+        flash('Brak uprawnień do panelu administracyjnego', 'danger')
+        return redirect(url_for('main.index'))
+        
     memory = get_system_memory()
     ajenci = memory.get_ajenci()
     return render_template('admin/bilanse_dashboard.html', ajenci=ajenci)
@@ -23,6 +30,10 @@ def admin_dashboard():
 @admin_bilanse_bp.route('/admin/bilanse/agent/<int:agent_id>')
 def agent_details(agent_id):
     """Szczegóły ajenta - full breakdown jak u Aleksandry"""
+    from flask import g
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+        
     memory = get_system_memory()
     agent = memory.get_ajent(agent_id)
     
@@ -38,6 +49,10 @@ def agent_details(agent_id):
 @admin_bilanse_bp.route('/api/admin/bilanse/calculate-all/<period>')
 def calculate_all_balances(period):
     """
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
     Oblicza bilanse dla wszystkich aktywnych ajentów za okres
     
     Args:
@@ -138,6 +153,10 @@ def calculate_all_balances(period):
 @admin_bilanse_bp.route('/api/admin/bilanse/agent/<int:agent_id>/period/<period>/details')
 def get_agent_balance_details(agent_id, period):
     """
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
     Pobiera szczegółowy bilans ajenta (drill-down)
     
     Args:
@@ -178,6 +197,10 @@ def get_agent_balance_details(agent_id, period):
 @admin_bilanse_bp.route('/api/admin/bilanse/recalculate', methods=['POST'])
 def recalculate_balances():
     """
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
     Manual trigger - przelicz bilanse ponownie
     Używane gdy admin chce odświeżyć dane po dodaniu faktur lub poprawkach
     """
@@ -245,6 +268,10 @@ def recalculate_balances():
 @admin_bilanse_bp.route('/api/admin/bilanse/status/<period>')
 def get_billing_status(period):
     """
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
     Status rozliczenia - czy przychody wgrane, faktury kompletne etc.
     """
     try:
@@ -288,6 +315,10 @@ def get_billing_status(period):
 @admin_bilanse_bp.route('/api/agent/<int:agent_id>/period/<period>')
 def get_agent_period_details(agent_id, period):
     """
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
     API endpoint - zwraca szczegóły okresu dla ajenta
     
     Returns:

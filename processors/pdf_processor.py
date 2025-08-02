@@ -8,6 +8,7 @@ from io import BytesIO
 
 from services.google_ai import extract_with_google_doc_ai, GOOGLE_DOC_AI_AVAILABLE
 from processors.image_processor import process_image_for_ocr, ImageProcessor
+from services.invoice_page_merger import process_multipage_invoice
 
 logger = logging.getLogger(__name__)
 
@@ -123,8 +124,27 @@ def extract_text_from_image(image_file, filename):
         return None, None
 
 def extract_text_from_pdf(pdf_file):
-    """GŁÓWNY PIPELINE: Google Doc AI → PyPDF2"""
+    """GŁÓWNY PIPELINE: Page Merger → Google Doc AI → PyPDF2"""
     try:
+        # 🆕 NOWY: Sprawdź czy to wielostronicowa faktura do mergowania
+        logger.info("🔍 Sprawdzam czy dokument wymaga łączenia stron...")
+        pdf_file.seek(0)
+        is_multipage, merged_contexts, merge_error = process_multipage_invoice(pdf_file)
+        
+        if merge_error:
+            logger.warning(f"⚠️ Błąd podczas analizy stron: {merge_error}")
+        elif is_multipage:
+            logger.info(f"✅ Wykryto wielostronicową fakturę - przetwarzam jako jedną: {len(merged_contexts[0])} znaków")
+            # Zwróć pierwszą (i jedyną) zmergowaną fakturę
+            return merged_contexts[0], {"multipage_merged": True, "original_pages": len(merged_contexts)}
+        elif len(merged_contexts) > 1:
+            logger.info(f"📄 Wykryto {len(merged_contexts)} osobnych dokumentów - przetwarzam pierwszy")
+            # Dla wielu osobnych dokumentów, weź pierwszy
+            return merged_contexts[0], {"separate_documents": len(merged_contexts)}
+        
+        # Kontynuuj standardowy pipeline jeśli merger nie zadziałał lub to pojedyncza strona
+        pdf_file.seek(0)
+        
         if GOOGLE_DOC_AI_AVAILABLE:
             text, structured_data = extract_with_google_doc_ai(pdf_file)
             
@@ -227,29 +247,44 @@ def is_single_multi_page_document(pdf_file):
     """
     logger.info(f"🔍 === is_single_multi_page_document START ===")
     try:
+        # Przygotuj do analizy
+        pages_text = []
+        total_text_length = 0
+        num_pages = 0
+        
         # Handle both file objects and file paths
         if isinstance(pdf_file, str):
             with open(pdf_file, 'rb') as f:
                 pdf_reader = PyPDF2.PdfReader(f)
-                pages = [pdf_reader.pages[i] for i in range(len(pdf_reader.pages))]
+                num_pages = len(pdf_reader.pages)
+                
+                if num_pages <= 1:
+                    return True  # Single page = JEDEN dokument
+                
+                # Wyciągnij tekst z pierwszych 2-3 stron
+                max_pages_to_check = min(3, num_pages)
+                
+                for i in range(max_pages_to_check):
+                    page_text = pdf_reader.pages[i].extract_text()
+                    pages_text.append(page_text)
+                    total_text_length += len(page_text)
+                    logger.info(f"📄 Strona {i+1}: {len(page_text)} znaków tekstu")
         else:
             pdf_file.seek(0)
             pdf_reader = PyPDF2.PdfReader(pdf_file)
-            pages = pdf_reader.pages
-        
-        if len(pages) <= 1:
-            return True  # Single page = JEDEN dokument
-        
-        # Wyciągnij tekst z pierwszych 2-3 stron
-        pages_text = []
-        max_pages_to_check = min(3, len(pages))
-        total_text_length = 0
-        
-        for i in range(max_pages_to_check):
-            page_text = pages[i].extract_text()
-            pages_text.append(page_text)
-            total_text_length += len(page_text)
-            logger.info(f"📄 Strona {i+1}: {len(page_text)} znaków tekstu")
+            num_pages = len(pdf_reader.pages)
+            
+            if num_pages <= 1:
+                return True  # Single page = JEDEN dokument
+                
+            # Wyciągnij tekst z pierwszych 2-3 stron
+            max_pages_to_check = min(3, num_pages)
+            
+            for i in range(max_pages_to_check):
+                page_text = pdf_reader.pages[i].extract_text()
+                pages_text.append(page_text)
+                total_text_length += len(page_text)
+                logger.info(f"📄 Strona {i+1}: {len(page_text)} znaków tekstu")
         
         logger.info(f"🔍 Sprawdzam {max_pages_to_check} stron pod kątem jednego dokumentu")
         
@@ -270,19 +305,19 @@ def is_single_multi_page_document(pdf_file):
             # 1. Szukaj numerów dokumentów
             import re
             
-            # Patterns dla numerów faktur/proform - BARDZIEJ ELASTYCZNE
+            # Patterns dla numerów faktur/proform - BARDZIEJ PRECYZYJNE
             number_patterns = [
-                # Wzorce z nr/numer
-                r'[Nn]r[\s:]*([0-9A-Za-z\-\/\\]+)',  # Nr 25-00081, Nr 0689\2025
-                r'[Nn]umer[\s:]*([0-9A-Za-z\-\/\\]+)',
-                # Wzorce faktura/proforma z numerem
-                r'[Ff]aktura[\s\w]*nr[\s:]*([0-9A-Za-z\-\/\\]+)',  # Faktura VAT nr 0689\2025
-                r'[Pp]roforma[\s\w]*nr[\s:]*([0-9A-Za-z\-\/\\]+)',
-                # Samodzielne wzorce
-                r'FV[\s\-]*([0-9A-Za-z\-\/]+)',
-                r'PF[\s\-]*([0-9A-Za-z\-\/]+)',
-                # Rachunek
-                r'[Rr]achunek[\s\w]*nr[\s:]*([0-9A-Za-z\-\/\\]+)'
+                # Faktura/Proforma z numerem - najbardziej specyficzne
+                r'[Ff]aktura[\s\w]*[Nn][Rr][\s:]*([0-9]{5,}[0-9A-Za-z\-\/]*)',  # Faktura VAT nr 1120054017
+                r'[Pp]roforma[\s\w]*[Nn][Rr][\s:]*([0-9]{5,}[0-9A-Za-z\-\/]*)',
+                r'[Rr]achunek[\s\w]*[Nn][Rr][\s:]*([0-9]{5,}[0-9A-Za-z\-\/]*)',
+                # Wzorce z NR: i przynajmniej 5 cyframi
+                r'NR[\s:]+([0-9]{5,}[0-9A-Za-z\-\/]*)',  # NR: 1120054017
+                # Samodzielne wzorce dokumentów
+                r'FV[\s\-\/]*([0-9]{3,}[0-9A-Za-z\-\/]*)',
+                r'PF[\s\-\/]*([0-9]{3,}[0-9A-Za-z\-\/]*)',
+                # Wzorce typu 25-00081 (rok-numer)
+                r'\b([0-9]{2}\-[0-9]{4,})\b'
             ]
             
             for pattern in number_patterns:
@@ -309,15 +344,39 @@ def is_single_multi_page_document(pdf_file):
         logger.info(f"🔍 Znaleziono {len(document_numbers)} unikalnych numerów: {document_numbers}")
         logger.info(f"🔍 Wskaźniki paginacji: {'TAK' if has_page_indicators else 'NIE'}")
         
-        # DECYZJA:
-        if len(document_numbers) <= 1 and (has_page_indicators or len(document_numbers) == 1):
-            logger.info(f"✅ JEDEN dokument - NIE dzielić")
-            return True
-        elif len(document_numbers) > 1:
-            logger.info(f"❌ WIELE dokumentów ({len(document_numbers)}) - dzielić")
+        # Oczyszczanie numerów - usuń podobne (różniące się tylko przyrostkami)
+        cleaned_numbers = set()
+        for num in document_numbers:
+            # Usuń typowe przyrostki
+            base_num = num.rstrip('data').rstrip('DATA').rstrip()
+            # Dodaj tylko jeśli jest wystarczająco długi
+            if len(base_num) >= 5 and any(c.isdigit() for c in base_num):
+                cleaned_numbers.add(base_num)
+        
+        logger.info(f"🔍 Po oczyszczeniu: {len(cleaned_numbers)} numerów: {cleaned_numbers}")
+        
+        # DECYZJA POPRAWIONA - bardziej liberalna dla dwustronnych faktur:
+        if len(cleaned_numbers) <= 1:
+            # Jeśli mamy co najwyżej jeden numer dokumentu (lub brak):
+            if len(cleaned_numbers) == 1:
+                logger.info(f"✅ JEDEN dokument (numer: {list(cleaned_numbers)[0]}) - NIE dzielić")
+                return True
+            elif has_page_indicators:
+                logger.info(f"✅ JEDEN dokument (paginacja bez numerów) - NIE dzielić")
+                return True
+            elif num_pages == 2:
+                # NOWE: Dla 2-stronicowych PDF - domyślnie zakładaj jeden dokument
+                logger.info(f"✅ Dwustronicowy PDF bez wyraźnych numerów - zakładam JEDEN dokument")
+                return True
+            else:
+                # Więcej niż 2 strony bez numerów - dziel
+                logger.info(f"⚠️ {num_pages} stron bez numerów dokumentów - dzielę dla bezpieczeństwa")
+                return False
+        elif len(cleaned_numbers) > 1:
+            logger.info(f"❌ WIELE dokumentów ({len(cleaned_numbers)}) - dzielić")
             return False
         else:
-            # Brak wyraźnych wskaźników - bezpieczne założenie
+            # Fallback
             logger.info(f"⚠️ Niejednoznaczne - domyślnie dzielić")
             return False
             

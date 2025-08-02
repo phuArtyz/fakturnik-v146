@@ -350,6 +350,152 @@ class SystemMemory:
         """Aktualizuje ostatni numer LP"""
         self.memory["statistics"]["last_lp"] = lp
         self.save_memory()
+    
+    # === PROFORMA CACHE METHODS ===
+    
+    def get_proforma_cache(self) -> List[Dict]:
+        """Zwraca cache proform z statusem 'Opłacona'"""
+        if "proforma_cache" not in self.memory:
+            self.memory["proforma_cache"] = []
+        return self.memory["proforma_cache"]
+    
+    def add_proforma_to_cache(self, proforma_data: Dict) -> bool:
+        """Dodaje proformę do cache"""
+        try:
+            cache = self.get_proforma_cache()
+            
+            # Sprawdź czy proforma już istnieje (po LP)
+            for existing in cache:
+                if existing.get("lp") == proforma_data.get("lp"):
+                    logger.info(f"🔄 Aktualizuję istniejącą proformę w cache: {proforma_data.get('lp')}")
+                    existing.update(proforma_data)
+                    return self.save_memory()
+            
+            # Dodaj nową proformę
+            cache.append(proforma_data)
+            logger.info(f"✅ Dodano proformę do cache: {proforma_data.get('lp')}")
+            return self.save_memory()
+            
+        except Exception as e:
+            logger.error(f"❌ Błąd dodawania proformy do cache: {e}")
+            return False
+    
+    def update_proforma_status_in_cache(self, lp: str, status: str) -> bool:
+        """Aktualizuje status proformy w cache"""
+        try:
+            cache = self.get_proforma_cache()
+            
+            for proforma in cache:
+                if proforma.get("lp") == lp:
+                    proforma["status"] = status
+                    proforma["last_updated"] = datetime.now().isoformat()
+                    logger.info(f"✅ Zaktualizowano status proformy {lp} na '{status}'")
+                    return self.save_memory()
+            
+            logger.warning(f"⚠️ Nie znaleziono proformy {lp} w cache")
+            return False
+            
+        except Exception as e:
+            logger.error(f"❌ Błąd aktualizacji statusu proformy: {e}")
+            return False
+    
+    def find_proforma_by_pattern(self, kontrahent: str, kwota: float, tolerance: float = 0.05) -> Optional[Dict]:
+        """Wyszukuje proformę w cache po kontrahentcie i kwocie"""
+        try:
+            cache = self.get_proforma_cache()
+            
+            for proforma in cache:
+                # Sprawdź tylko proformy z statusem "Opłacona" lub "Aktywna"
+                if proforma.get("status") not in ["Opłacona", "Aktywna"]:
+                    continue
+                
+                # Sprawdź kontrahenta (podobieństwo)
+                proforma_kontrahent = proforma.get("kontrahent", "").lower()
+                if (kontrahent.lower() in proforma_kontrahent or 
+                    proforma_kontrahent in kontrahent.lower()):
+                    
+                    # Sprawdź kwotę z tolerancją
+                    proforma_kwota = float(proforma.get("brutto", 0))
+                    if abs(proforma_kwota - kwota) <= (kwota * tolerance):
+                        logger.info(f"✅ Znaleziono proformę w cache: {proforma.get('lp')}")
+                        return proforma
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"❌ Błąd wyszukiwania proformy w cache: {e}")
+            return None
+    
+    def find_proforma_by_reference(self, reference_number: str) -> Optional[Dict]:
+        """Wyszukuje proformę w cache po numerze referencyjnym"""
+        try:
+            cache = self.get_proforma_cache()
+            
+            for proforma in cache:
+                proforma_number = proforma.get("numer_faktury", "")
+                
+                # Sprawdź różne warianty dopasowania numeru
+                if (reference_number in proforma_number or 
+                    proforma_number.endswith(reference_number) or
+                    reference_number.replace('/', '').replace('-', '') in 
+                    proforma_number.replace('/', '').replace('-', '')):
+                    
+                    logger.info(f"✅ Znaleziono proformę po numerze: {proforma.get('lp')}")
+                    return proforma
+            
+            return None
+            
+        except Exception as e:
+            logger.error(f"❌ Błąd wyszukiwania proformy po numerze: {e}")
+            return None
+    
+    def remove_proforma_from_cache(self, lp: str) -> bool:
+        """Usuwa proformę z cache"""
+        try:
+            cache = self.get_proforma_cache()
+            original_count = len(cache)
+            
+            self.memory["proforma_cache"] = [p for p in cache if p.get("lp") != lp]
+            
+            if len(self.memory["proforma_cache"]) < original_count:
+                logger.info(f"✅ Usunięto proformę {lp} z cache")
+                return self.save_memory()
+            
+            return False
+            
+        except Exception as e:
+            logger.error(f"❌ Błąd usuwania proformy z cache: {e}")
+            return False
+    
+    def sync_proforma_cache_from_sheets(self, sheets_data: List[Dict]) -> bool:
+        """Synchronizuje cache proform z danymi z Google Sheets"""
+        try:
+            # Wyczyść obecny cache
+            self.memory["proforma_cache"] = []
+            
+            proformy_count = 0
+            for row_data in sheets_data:
+                if row_data.get("typ") == "Proforma" and row_data.get("status") == "Opłacona":
+                    self.memory["proforma_cache"].append({
+                        "lp": row_data.get("lp"),
+                        "numer_faktury": row_data.get("numer_faktury"),
+                        "kontrahent": row_data.get("kontrahent"),
+                        "brutto": float(row_data.get("brutto", 0)),
+                        "netto": float(row_data.get("netto", 0)),
+                        "status": row_data.get("status"),
+                        "data_wystawienia": row_data.get("data_wystawienia"),
+                        "nip": row_data.get("nip"),
+                        "last_updated": datetime.now().isoformat(),
+                        "source": "google_sheets_sync"
+                    })
+                    proformy_count += 1
+            
+            logger.info(f"✅ Zsynchronizowano {proformy_count} proform z Google Sheets")
+            return self.save_memory()
+            
+        except Exception as e:
+            logger.error(f"❌ Błąd synchronizacji cache proform: {e}")
+            return False
 
 # Singleton instance
 _system_memory = None

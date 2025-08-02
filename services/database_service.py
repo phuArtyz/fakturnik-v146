@@ -105,7 +105,11 @@ class DatabaseService:
                     sheets_sync_date TIMESTAMP,
                     
                     -- Full text search
-                    search_text TEXT
+                    search_text TEXT,
+                    
+                    -- Soft delete
+                    deleted_at TIMESTAMP NULL,
+                    deleted_by VARCHAR(100) NULL
                 )
             """)
             
@@ -116,6 +120,7 @@ class DatabaseService:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_kategoria ON faktury(kategoria)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_kontrahent ON faktury(kontrahent)")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_status ON faktury(status_platnosci)")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_deleted_at ON faktury(deleted_at)")
             
             # Invoice history table (audit log)
             cursor.execute("""
@@ -161,11 +166,41 @@ class DatabaseService:
             """)
             
             conn.commit()
+            
+            # Add soft delete columns if they don't exist (database migration)
+            self._add_soft_delete_columns()
+            
             logger.info("✅ Database tables created/verified")
+    
+    def _add_soft_delete_columns(self):
+        """Add soft delete columns if they don't exist (database migration)"""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            
+            # Check if columns exist
+            cursor.execute("PRAGMA table_info(faktury)")
+            columns = [row[1] for row in cursor.fetchall()]
+            
+            if 'deleted_at' not in columns:
+                logger.info("🔧 Adding deleted_at column for soft delete...")
+                cursor.execute("ALTER TABLE faktury ADD COLUMN deleted_at TIMESTAMP NULL")
+                
+            if 'deleted_by' not in columns:
+                logger.info("🔧 Adding deleted_by column for soft delete...")
+                cursor.execute("ALTER TABLE faktury ADD COLUMN deleted_by VARCHAR(100) NULL")
+                
+            # Add index if it doesn't exist
+            try:
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_deleted_at ON faktury(deleted_at)")
+                logger.info("✅ Soft delete columns added/verified")
+            except Exception as e:
+                logger.warning(f"⚠️ Could not create deleted_at index: {e}")
+                
+            conn.commit()
     
     # === CREATE OPERATIONS ===
     
-    def save_invoice(self, invoice_data: Dict[str, Any], user_id: Optional[int] = None) -> Tuple[bool, str]:
+    def save_invoice(self, invoice_data: Dict[str, Any], user_id: Optional[str] = None) -> Tuple[bool, str]:
         """
         Save invoice to database
         Returns: (success, message/error)
@@ -178,7 +213,7 @@ class DatabaseService:
                 columns = [
                     'lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury',
                     'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto',
-                    'weryfikacja', 'status_platnosci', 'termin_platnosci', 'typ_kosztu',
+                    'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 'typ_kosztu',
                     'kategoria', 'lokal', 'numer_konta', 'nip', 'drive_link',
                     'currency', 'exchange_rate', 'dodane_przez', 'uploaded_by_user_id',
                     'ajent_id', 'visibility', 'search_text', 'local_file_path'
@@ -189,7 +224,10 @@ class DatabaseService:
                     str(invoice_data.get('kontrahent', '')),
                     str(invoice_data.get('numer_faktury', '')),
                     str(invoice_data.get('przedmiot', '')),
-                    str(invoice_data.get('nip', ''))
+                    str(invoice_data.get('nip', '')),
+                    str(invoice_data.get('kwota_netto', '')),
+                    str(invoice_data.get('vat', '')),
+                    str(invoice_data.get('brutto', ''))
                 ])
                 
                 values = [
@@ -205,6 +243,7 @@ class DatabaseService:
                     invoice_data.get('brutto'),  # Note: field name difference
                     invoice_data.get('weryfikacja', False),
                     invoice_data.get('status_platnosci', 'Nieopłacona'),
+                    invoice_data.get('potwierdzenie', ''),
                     invoice_data.get('termin_platnosci'),
                     invoice_data.get('typ_kosztu'),
                     invoice_data.get('kategoria'),
@@ -281,27 +320,36 @@ class DatabaseService:
             logger.error(f"❌ Error generating LP: {e}")
             return f"{datetime.now().year % 100:02d}-00001"
     
-    def get_invoices_for_user(self, user_id: int, user_role: str, ajent_id: Optional[int] = None,
-                             filters: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    def get_invoices_for_user(self, user_id: str, user_role: str, ajent_id: Optional[int] = None,
+                             filters: Optional[Dict[str, Any]] = None, user_permissions: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """
         Get invoices filtered by user permissions
         
         Args:
-            user_id: ID of requesting user
-            user_role: Role of user (admin, ajent, user)
+            user_id: Username of requesting user
+            user_role: Role of user (admin, ajent, user) - DEPRECATED, use user_permissions
             ajent_id: Ajent ID for ajent users
             filters: Additional filters (kategoria, lokal, date_range, etc.)
+            user_permissions: List of user permissions (preferred over role)
         """
         try:
             with self.get_connection() as conn:
                 cursor = conn.cursor()
                 
-                # Base query
-                query = "SELECT * FROM faktury WHERE 1=1"
+                # Base query - exclude soft deleted invoices by default
+                query = "SELECT * FROM faktury WHERE deleted_at IS NULL"
                 params = []
                 
-                # Apply permission filters
-                if user_role != 'admin':
+                # Apply permission filters based on user permissions (preferred) or role (fallback)
+                permissions = user_permissions or []
+                has_view_all = 'view_all_invoices' in permissions
+                
+                # If user has view_all_invoices permission, show everything (no additional filter)
+                if has_view_all:
+                    # Admin/centrala with view_all_invoices can see all invoices - no filter needed
+                    pass
+                else:
+                    # Otherwise, show only user's own invoices or agent's invoices
                     if user_role == 'ajent' and ajent_id:
                         query += " AND (ajent_id = ? OR visibility = 'public')"
                         params.append(ajent_id)
@@ -398,8 +446,16 @@ class DatabaseService:
                                 query += " AND weryfikacja = 0"
 
                     if filters.get('search'):
-                        query += " AND search_text LIKE ?"
-                        params.append(f"%{filters['search']}%")
+                        search_term = filters['search']
+                        # Search in text fields and amounts
+                        query += """ AND (
+                            search_text LIKE ? OR 
+                            CAST(kwota_netto AS TEXT) LIKE ? OR 
+                            CAST(kwota_brutto AS TEXT) LIKE ? OR
+                            CAST(vat AS TEXT) LIKE ?
+                        )"""
+                        # Add the same search term for each field
+                        params.extend([f"%{search_term}%"] * 4)
                 
                 # Add ordering
                 query += " ORDER BY lp DESC"
@@ -535,7 +591,7 @@ class DatabaseService:
                     cursor.execute(query, params)
                     conn.commit()
                     
-                    logger.info(f"✅ Updated invoice {invoice_id} with {len(set_clauses)-1} changes")
+                    logger.info(f"✅ Updated invoice {invoice_id} with {len(set_clauses)-2} changes")
                     return True
                 else:
                     logger.info(f"ℹ️ No changes for invoice {invoice_id}")

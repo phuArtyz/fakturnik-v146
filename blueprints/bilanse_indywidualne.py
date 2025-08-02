@@ -16,6 +16,10 @@ logger = logging.getLogger(__name__)
 @bilanse_indywidualne_bp.route('/bilanse-indywidualne')
 def individual_balances():
     """Bilanse indywidualne - quick agent selector"""
+    from flask import g, redirect, url_for
+    if not g.get('user'):
+        return redirect(url_for('auth.login'))
+    
     memory = get_system_memory()
     ajenci = memory.get_ajenci()
     
@@ -32,6 +36,10 @@ def get_individual_agent_balance(agent_id):
     Returns:
         JSON z danymi ajenta i jego bilansami za ostatnie okresy
     """
+    from flask import g
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+        
     try:
         from services.system_memory import get_system_memory
         memory = get_system_memory()
@@ -128,6 +136,10 @@ def get_individual_agent_balance(agent_id):
 @bilanse_indywidualne_bp.route('/api/bilanse-indywidualne/agent/<int:agent_id>/period/<period>')
 def get_individual_agent_period(agent_id, period):
     """
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
     API endpoint - pobiera szczegóły konkretnego okresu dla ajenta
     """
     try:

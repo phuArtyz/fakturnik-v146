@@ -120,8 +120,9 @@ class BackupService:
                 invoice.get('kwota_netto', ''),
                 invoice.get('vat', ''),
                 invoice.get('kwota_brutto', ''),
-                invoice.get('weryfikacja', False),
+                'TRUE' if invoice.get('weryfikacja', False) else 'FALSE',
                 invoice.get('status_platnosci', 'Nieopłacona'),
+                invoice.get('potwierdzenie', ''),
                 convert_date(invoice.get('termin_platnosci', '')),
                 invoice.get('typ_kosztu', ''),
                 invoice.get('kategoria', ''),
@@ -135,7 +136,7 @@ class BackupService:
             ]
             
             # Update wiersza
-            range_name = f'A{row_number}:V{row_number}'
+            range_name = f'A{row_number}:W{row_number}'
             values_body = {'values': [row_data]}
             
             service.spreadsheets().values().update(
@@ -268,3 +269,118 @@ def run_nightly_backup(hours_back: int = 24) -> Dict[str, Any]:
     """🌙 Funkcja do wywołania z cron/scheduler"""
     backup_service = get_backup_service()
     return backup_service.run_backup(hours_back)
+
+def run_manual_sync() -> Dict[str, Any]:
+    """🔄 Ręczna synchronizacja z interfejsu - tylko niezsynchronizowane faktury"""
+    backup_service = get_backup_service()
+    
+    # Dla ręcznej synchronizacji sprawdź tylko faktury niezsynchronizowane
+    # (hours_back = małe, ale głównie sheets_synced != 1)
+    return backup_service.run_manual_sync_specific()
+
+# === DODAJ NA KOŃCU KLASY BackupService ===
+BackupService.run_manual_sync_specific = lambda self: self._run_manual_sync_specific()
+
+def _run_manual_sync_specific(self) -> Dict[str, Any]:
+    """🔄 Ręczna synchronizacja - tylko faktury niezsynchronizowane"""
+    stats = {
+        'total_checked': 0,
+        'needs_sync': 0,
+        'synced_success': 0,
+        'errors': [],
+        'start_time': datetime.now(),
+        'end_time': None
+    }
+    
+    logger.info("🔄 Manual sync - sprawdzam faktury niezsynchronizowane...")
+    
+    try:
+        # Pobierz tylko faktury niezsynchronizowane
+        with self.db_service.get_connection() as conn:
+            cursor = conn.cursor()
+            
+            # Faktury z sheets_synced != 1 lub NULL
+            query = """
+                SELECT * FROM faktury 
+                WHERE (sheets_synced != 1 OR sheets_synced IS NULL)
+                AND deleted_at IS NULL
+                ORDER BY updated_at DESC
+            """
+            
+            cursor.execute(query)
+            
+            invoices = []
+            for row in cursor.fetchall():
+                invoice = dict(row)
+                invoices.append(invoice)
+            
+            stats['total_checked'] = len(invoices)
+            logger.info(f"📊 Found {len(invoices)} invoices needing sync")
+            
+            if not invoices:
+                logger.info("✅ All invoices are already synced")
+                stats['end_time'] = datetime.now()
+                stats['duration_seconds'] = (stats['end_time'] - stats['start_time']).total_seconds()
+                stats['success_rate'] = 100.0
+                return stats
+            
+            # Uruchom synchronizację
+            service = self.get_sheets_service()
+            synced_ids = []
+            
+            for invoice in invoices:
+                lp = invoice.get('lp', '')
+                
+                try:
+                    # Znajdź wiersz w sheets
+                    row_number = self.find_invoice_row_in_sheets(service, lp)
+                    
+                    if row_number:
+                        # Aktualizuj istniejący wiersz
+                        success = self.update_invoice_in_sheets(service, invoice, row_number)
+                        if success:
+                            synced_ids.append(invoice['id'])
+                            stats['synced_success'] += 1
+                    else:
+                        # Faktura nie istnieje w sheets - może być nowa
+                        logger.warning(f"⚠️ LP {lp} not found in sheets - skipping manual sync")
+                        continue
+                        
+                except Exception as e:
+                    error_msg = f"LP {invoice.get('lp', 'unknown')}: {str(e)}"
+                    stats['errors'].append(error_msg)
+                    logger.error(f"❌ {error_msg}")
+                    continue
+            
+            # Oznacz zsynchronizowane faktury
+            if synced_ids:
+                placeholders = ','.join(['?' for _ in synced_ids])
+                query = f"""
+                    UPDATE faktury 
+                    SET sheets_synced = 1, sheets_sync_date = CURRENT_TIMESTAMP
+                    WHERE id IN ({placeholders})
+                """
+                
+                cursor.execute(query, synced_ids)
+                conn.commit()
+                logger.info(f"✅ Marked {len(synced_ids)} invoices as synced")
+            
+    except Exception as e:
+        logger.error(f"❌ Manual sync error: {e}")
+        stats['errors'].append(f"Critical error: {str(e)}")
+    
+    # Finalizuj stats
+    stats['end_time'] = datetime.now()
+    duration = (stats['end_time'] - stats['start_time']).total_seconds()
+    stats['duration_seconds'] = duration
+    
+    if stats['total_checked'] > 0:
+        stats['success_rate'] = (stats['synced_success'] / stats['total_checked']) * 100
+    else:
+        stats['success_rate'] = 100.0
+    
+    logger.info(f"🔄 Manual sync summary: {stats['synced_success']}/{stats['total_checked']} synced")
+    
+    return stats
+
+BackupService._run_manual_sync_specific = _run_manual_sync_specific

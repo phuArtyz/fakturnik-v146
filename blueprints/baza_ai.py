@@ -22,6 +22,10 @@ PARSER_LEARNING_JSON = 'parser_learning.json'
 def baza_ai_dashboard():
     """Main AI database dashboard"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         # Load AI database stats
         stats = get_ai_database_stats()
         
@@ -37,6 +41,10 @@ def baza_ai_dashboard():
 def get_kontrahenci():
     """Get all contractors from universal parser"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         kontrahenci = load_kontrahenci()
         
         # Convert to list with search/filter capabilities
@@ -73,6 +81,10 @@ def get_kontrahenci():
 def update_kontrahent(nip):
     """Update contractor data (category override, etc.)"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         
         kontrahenci = load_kontrahenci()
@@ -107,6 +119,10 @@ def update_kontrahent(nip):
 def get_parser_stats():
     """Get universal parser statistics"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         stats = get_ai_database_stats()
         
         return jsonify({
@@ -122,6 +138,10 @@ def get_parser_stats():
 def retrain_parser():
     """Trigger parser retraining (placeholder for future ML integration)"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         retrain_type = data.get('type', 'full')  # full, categories, contractors
         
@@ -144,6 +164,10 @@ def retrain_parser():
 def search_ai_data():
     """Search through AI database"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         query = request.args.get('q', '').lower()
         search_type = request.args.get('type', 'all')  # all, nip, nazwa, kategoria
         

@@ -18,6 +18,17 @@ let currentPayrollIndex = 0;
 let currentPayrollEntry = null;
 
 // NOWE ZMIENNE BATCH WORKFLOW
+
+// ==================== MULTIPAGE SUPPORT GLOBALS ====================
+// Global function for multipage manager to continue upload
+window.continueNormalUpload = function(file) {
+    console.log('🔄 Continuing normal upload after multipage decision:', file.name);
+    processFileWithProgress(file);
+};
+
+// Store current file for multipage manager
+window.currentUploadFile = null;
+
 let batchResults = [];
 let currentBatchIndex = 0;
 let currentBatchEntry = null;
@@ -277,6 +288,44 @@ function handleFileSelect(e, type) {
     }
 }
 
+
+// ==================== MULTIPAGE CHECK FUNCTION ====================
+async function checkMultipageBeforeUpload(file) {
+    // Check if multipage manager is available and this is a PDF
+    if (window.multipageManager && file.type === 'application/pdf' && file.size > 1000) {
+        try {
+            console.log('🔍 Checking multipage for:', file.name);
+            const needsMultipageUI = await window.multipageManager.checkMultipage(file);
+            if (needsMultipageUI) {
+                console.log('🔍 Multipage interface shown, waiting for user decision');
+                return true; // Stop processing, let user decide
+            }
+        } catch (error) {
+            console.warn('⚠️ Multipage check failed, continuing with normal upload:', error);
+        }
+    }
+    return false; // Continue with normal processing
+}
+
+async function checkAndProcessSingleFile(file) {
+    console.log('📄 Processing single file with multipage check:', file.name);
+    
+    // Store file for multipage manager
+    window.currentUploadFile = file;
+    
+    // First check if this needs multipage handling
+    const needsMultipageUI = await checkMultipageBeforeUpload(file);
+    
+    if (needsMultipageUI) {
+        // Multipage interface is shown, don't continue with upload
+        // The multipage manager will handle the rest
+        return;
+    }
+    
+    // Continue with normal single file processing
+    processFileWithProgress(file);
+}
+
 // ==================== PRZETWARZANIE PLIKÓW ====================
 async function processFiles(files, type) {
     console.log('🔄 processFiles called with:', files.length, 'files, type:', type);
@@ -296,7 +345,7 @@ async function processFiles(files, type) {
 
     // Użyj progress bar dla WSZYSTKICH pojedynczych plików (żeby mieć wielostronicowe PDF)
     if (files.length === 1) {
-        processFileWithProgress(files[0]);
+        checkAndProcessSingleFile(files[0]);
     } else {
         processFilesSync(files, type);
     }

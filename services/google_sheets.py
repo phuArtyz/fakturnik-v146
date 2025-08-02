@@ -74,6 +74,131 @@ def get_next_lp_v105():
         logger.error(f"❌ Błąd LP: {str(e)}")
         return f"{datetime.now().year % 100:02d}-00001"
 
+def check_duplicates_local(kontrahent, kwota_netto, kwota_brutto, data, numer_faktury=None, nip=None, document_type=None):
+    """🆕 IMPROVED: Sprawdza duplikaty używając lokalnej bazy SQLite (szybsze)"""
+    try:
+        logger.info(f"🔍 === SPRAWDZANIE DUPLIKATÓW (LOKALNA BAZA) ===")
+        logger.info(f"🔍 INPUT: kontrahent='{kontrahent}', netto={kwota_netto}, brutto={kwota_brutto}, data='{data}', numer='{numer_faktury}', nip='{nip}', typ='{document_type}'")
+        
+        from services.database_service import get_database_service
+        db_service = get_database_service()
+        
+        # Przygotuj filtry dla bazy danych
+        filters = {
+            'limit': 500,  # Sprawdź ostatnie 500 dokumentów
+            'typ': document_type if document_type else ['Faktura', 'Faktura uproszczona', 'Faktura zaliczkowa', 'Korekta', 'Rachunek']
+        }
+        
+        # Pobierz dokumenty z lokalnej bazy
+        with db_service.get_connection() as conn:
+            cursor = conn.cursor()
+            
+            # Buduj query dla sprawdzania duplikatów
+            if document_type:
+                query = """
+                    SELECT lp, typ, kontrahent, kwota_netto, kwota_brutto, data_wystawienia, 
+                           numer_faktury, nip 
+                    FROM faktury 
+                    WHERE typ = ?
+                    ORDER BY created_at DESC 
+                    LIMIT 500
+                """
+                cursor.execute(query, (document_type,))
+            else:
+                # Sprawdź wszystkie typy faktur
+                query = """
+                    SELECT lp, typ, kontrahent, kwota_netto, kwota_brutto, data_wystawienia, 
+                           numer_faktury, nip 
+                    FROM faktury 
+                    WHERE typ IN ('Faktura', 'Faktura uproszczona', 'Faktura zaliczkowa', 'Korekta', 'Rachunek')
+                    ORDER BY created_at DESC 
+                    LIMIT 500
+                """
+                cursor.execute(query)
+        
+            documents = cursor.fetchall()
+        duplicates = []
+        
+        logger.info(f"📊 Sprawdzam {len(documents)} dokumentów z lokalnej bazy")
+        
+        for row in documents:
+            try:
+                row_lp = row[0]
+                row_typ = row[1] 
+                row_kontrahent = row[2] or ""
+                row_netto = float(row[3]) if row[3] else 0
+                row_brutto = float(row[4]) if row[4] else 0
+                row_data = row[5] or ""
+                row_numer_faktury = row[6] or ""
+                row_nip = row[7] or ""
+                
+                # NOWA LOGIKA DUPLIKATÓW (identyczna jak w oryginalnej funkcji):
+                # 1. Ten sam typ dokumentu (już przefiltrowane w query)
+                # 2. NIP + numer faktury muszą się zgadzać
+                # 3. Kwota (netto lub brutto) musi się zgadzać
+                
+                # 🔧 STRICT MATCH: Sprawdź NIP (tylko exact match)
+                nip_match = False
+                if nip and row_nip:
+                    nip_norm = ''.join(filter(str.isdigit, str(nip)))
+                    row_nip_norm = ''.join(filter(str.isdigit, str(row_nip)))
+                    
+                    # Tylko dokładne dopasowanie NIP
+                    if nip_norm == row_nip_norm and len(nip_norm) == 10:
+                        nip_match = True
+                        logger.info(f"✅ NIP EXACT MATCH: '{nip}' == '{row_nip}'")
+                    else:
+                        logger.info(f"❌ NIP NO MATCH: '{nip_norm}' != '{row_nip_norm}'")
+                
+                # 🔧 STRICT MATCH: Sprawdź numer faktury (tylko exact match)
+                numer_match = False
+                if numer_faktury and row_numer_faktury:
+                    # Porównanie dokładne bez normalizacji
+                    if str(numer_faktury).strip() == str(row_numer_faktury).strip():
+                        numer_match = True
+                        logger.info(f"✅ NUMER EXACT MATCH: '{numer_faktury}' == '{row_numer_faktury}'")
+                    else:
+                        logger.info(f"❌ NUMER NO MATCH: '{numer_faktury}' != '{row_numer_faktury}'")
+                
+                # 🔧 STRICT MATCH: Sprawdź kwotę brutto (tylko exact match)
+                kwota_match = False
+                if kwota_brutto and abs(float(kwota_brutto) - row_brutto) < 0.01:
+                    kwota_match = True
+                    logger.info(f"✅ KWOTA BRUTTO EXACT MATCH: {kwota_brutto} == {row_brutto}")
+                else:
+                    logger.info(f"❌ KWOTA NO MATCH: brutto {kwota_brutto} != {row_brutto}")
+                
+                # 🔧 STRICT: DUPLIKAT = wszystkie 4 warunki muszą być spełnione (typ już sprawdzony w query)
+                if nip_match and numer_match and kwota_match:
+                    logger.info(f"🚨 DUPLIKAT ZNALEZIONY!")
+                    logger.info(f"🚨 LP: {row_lp}, Typ: {row_typ}, Kontrahent: {row_kontrahent}")
+                    
+                    duplicates.append({
+                        'lp_number': row_lp,  # upload.js expects lp_number
+                        'typ': row_typ,
+                        'kontrahent': row_kontrahent,
+                        'kwota_netto': row_netto,
+                        'kwota_brutto': row_brutto,
+                        'data_wystawienia': row_data,  # upload.js expects data_wystawienia
+                        'numer_faktury': row_numer_faktury,
+                        'nip': row_nip,
+                        'typ_duplikatu': 'strict_match_all_4_fields'
+                    })
+                    
+            except (ValueError, TypeError) as e:
+                continue
+        
+        logger.info(f"🔍 === WYNIK SPRAWDZANIA DUPLIKATÓW (LOKALNA BAZA) ===")
+        logger.info(f"🔍 Znaleziono {len(duplicates)} duplikatów")
+        
+        return duplicates
+        
+    except Exception as e:
+        logger.error(f"❌ Błąd check_duplicates_local: {str(e)}")
+        # Fallback do Google Sheets
+        logger.info("🔄 Fallback do Google Sheets...")
+        return check_duplicates(kontrahent, kwota_netto, kwota_brutto, data, numer_faktury, nip, document_type)
+
 def check_duplicates(kontrahent, kwota_netto, kwota_brutto, data, numer_faktury=None, nip=None, document_type=None):
     """🆕 NOWA LOGIKA DUPLIKATÓW:
     1. Ten sam typ dokumentu
@@ -148,7 +273,7 @@ def check_duplicates(kontrahent, kwota_netto, kwota_brutto, data, numer_faktury=
                 # Sprawdzaj duplikaty tylko wśród dokumentów tego samego typu co aktualnie dodawany
                 if document_type and row_typ == document_type:
                     pass  # Sprawdź duplikaty tego samego typu
-                elif not document_type and row_typ in ['Faktura', 'Faktura uproszczona', 'Korekta', 'Rachunek']:
+                elif not document_type and row_typ in ['Faktura', 'Faktura uproszczona', 'Faktura zaliczkowa', 'Korekta', 'Rachunek']:
                     pass  # Fallback dla starych wywołań bez document_type
                 else:
                     continue  # Pomiń inne typy dokumentów
@@ -370,6 +495,144 @@ def check_payroll_duplicates(kontrahent, kwota, data):
     except Exception as e:
         logger.error(f"❌ Błąd check payroll duplicates: {str(e)}")
         return []
+
+def detect_proforma_match_v2(kontrahent, kwota, invoice_text, invoice_date=None, invoice_nip=None):
+    """🆕 IMPROVED: Szuka proformy używając cache + lokalna baza + Google Sheets fallback"""
+    try:
+        logger.info(f"🔍 === DETECT PROFORMA MATCH V2 (CACHE + LOCAL DB) ===")
+        logger.info(f"🔍 Szukam proformy dla: {kontrahent}, {kwota} PLN, data: {invoice_date}")
+        
+        # ETAP 1: Sprawdź cache proform w system_memory
+        from services.system_memory import get_system_memory
+        system_memory = get_system_memory()
+        
+        # Sprawdź wzorce tekstowe w fakturze
+        proforma_patterns = [
+            r'do proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)',
+            r'proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)',
+            r'podstawie proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)',
+            r'na podstawie.*?proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)',
+            r'z proform[yaeyą][\s]*nr[\s:]*([0-9\-\/]+)',
+        ]
+        
+        referenced_proforma = None
+        for pattern in proforma_patterns:
+            match = re.search(pattern, invoice_text, re.IGNORECASE)
+            if match:
+                referenced_proforma = match.group(1)
+                logger.info(f"✅ ZNALEZIONO odniesienie do proformy: '{referenced_proforma}'")
+                break
+        
+        # Jeśli znaleziono referencję, szukaj w cache
+        if referenced_proforma:
+            cached_proforma = system_memory.find_proforma_by_reference(referenced_proforma)
+            if cached_proforma:
+                logger.info(f"✅ CACHE HIT: Znaleziono proformę w cache: {cached_proforma.get('lp')}")
+                return {
+                    'lp': cached_proforma.get('lp'),
+                    'kontrahent': cached_proforma.get('kontrahent'),
+                    'kwota': cached_proforma.get('brutto'),
+                    'match_type': 'cache_reference',
+                    'source': 'system_memory_cache'
+                }
+        
+        # ETAP 2: Szukaj po podobieństwie w cache
+        cached_proforma = system_memory.find_proforma_by_pattern(kontrahent, kwota, tolerance=0.05)
+        if cached_proforma:
+            logger.info(f"✅ CACHE HIT: Znaleziono proformę po podobieństwie: {cached_proforma.get('lp')}")
+            return {
+                'lp': cached_proforma.get('lp'),
+                'kontrahent': cached_proforma.get('kontrahent'),
+                'kwota': cached_proforma.get('brutto'),
+                'match_type': 'cache_similarity',
+                'source': 'system_memory_cache'
+            }
+        
+        # ETAP 3: Sprawdź lokalną bazę danych
+        try:
+            from services.database_service import get_database_service
+            db_service = get_database_service()
+            
+            with db_service.get_connection() as conn:
+                cursor = conn.cursor()
+                
+                # Szukaj proform z statusem "Opłacona" w lokalnej bazie
+                query = """
+                    SELECT lp, kontrahent, kwota_brutto, numer_faktury, nip, data_wystawienia
+                    FROM faktury 
+                    WHERE typ = 'Proforma' AND status_platnosci = 'Opłacona'
+                    ORDER BY data_wystawienia DESC
+                    LIMIT 100
+                """
+                
+                cursor.execute(query)
+                local_proformy = cursor.fetchall()
+                
+                logger.info(f"📊 Sprawdzam {len(local_proformy)} proform z lokalnej bazy")
+                
+                # Sprawdź referencję numeryczną
+                if referenced_proforma:
+                    for row in local_proformy:
+                        row_lp, row_kontrahent, row_brutto, row_numer, row_nip, row_data = row
+                        
+                        if (referenced_proforma in str(row_numer) or 
+                            str(row_numer).endswith(referenced_proforma)):
+                            logger.info(f"✅ LOCAL DB HIT: Znaleziono proformę po numerze: {row_lp}")
+                            return {
+                                'lp': row_lp,
+                                'kontrahent': row_kontrahent,
+                                'kwota': float(row_brutto),
+                                'match_type': 'local_db_reference',
+                                'source': 'local_database'
+                            }
+                
+                # Sprawdź podobieństwo kontrahent + kwota
+                for row in local_proformy:
+                    row_lp, row_kontrahent, row_brutto, row_numer, row_nip, row_data = row
+                    
+                    if (kontrahent.lower() in str(row_kontrahent).lower() or 
+                        str(row_kontrahent).lower() in kontrahent.lower()):
+                        
+                        if abs(float(row_brutto) - kwota) <= (kwota * 0.05):
+                            logger.info(f"✅ LOCAL DB HIT: Znaleziono proformę po podobieństwie: {row_lp}")
+                            return {
+                                'lp': row_lp,
+                                'kontrahent': row_kontrahent,
+                                'kwota': float(row_brutto),
+                                'match_type': 'local_db_similarity',
+                                'source': 'local_database'
+                            }
+            
+        except Exception as db_error:
+            logger.warning(f"⚠️ Błąd lokalnej bazy: {db_error}")
+        
+        # ETAP 4: Fallback do Google Sheets
+        logger.info("🔄 Fallback do Google Sheets...")
+        sheets_result = detect_proforma_match(kontrahent, kwota, invoice_text, invoice_date, invoice_nip)
+        
+        if sheets_result:
+            sheets_result['source'] = 'google_sheets_fallback'
+            
+            # Dodaj znalezioną proformę do cache dla przyszłych wyszukiwań
+            proforma_data = {
+                'lp': sheets_result.get('lp'),
+                'kontrahent': sheets_result.get('kontrahent'),
+                'brutto': sheets_result.get('kwota'),
+                'numer_faktury': referenced_proforma or '',
+                'status': 'Opłacona',
+                'data_wystawienia': invoice_date,
+                'nip': invoice_nip or '',
+                'last_updated': datetime.now().isoformat(),
+                'source': 'google_sheets_import'
+            }
+            system_memory.add_proforma_to_cache(proforma_data)
+            
+        return sheets_result
+        
+    except Exception as e:
+        logger.error(f"❌ Błąd detect_proforma_match_v2: {str(e)}")
+        # Ultimate fallback
+        return detect_proforma_match(kontrahent, kwota, invoice_text, invoice_date, invoice_nip)
 
 def detect_proforma_match(kontrahent, kwota, invoice_text, invoice_date=None, invoice_nip=None):
     """🆕 Szuka proformy do zastąpienia - IMPROVED PATTERNS + INTENSIVE DEBUG"""
@@ -632,6 +895,26 @@ def detect_proforma_match(kontrahent, kwota, invoice_text, invoice_date=None, in
         return None
 
 
+def detect_existing_invoice_for_proforma_v2(proforma_number, kontrahent, kwota, proforma_text, proforma_date=None):
+    """🆕 IMPROVED: Szuka faktury dla proformy używając cache + Google Sheets jako fallback"""
+    try:
+        logger.info(f"🔍 === SZUKAM FAKTURY DLA PROFORMY V2 (CACHE) ===")
+        logger.info(f"🔍 Proforma: {proforma_number}, {kontrahent}, {kwota} PLN")
+        
+        # ETAP 1: Sprawdź cache proform w system_memory
+        from services.system_memory import get_system_memory
+        system_memory = get_system_memory()
+        
+        # Sprawdź czy ta proforma może być już obsłużona (czy istnieje powiązana faktura w cache)
+        # TO DO: W przyszłości można dodać cache faktur również
+        
+        # ETAP 2: Szukaj w Google Sheets (fallback)
+        return detect_existing_invoice_for_proforma(proforma_number, kontrahent, kwota, proforma_text, proforma_date)
+        
+    except Exception as e:
+        logger.error(f"❌ Błąd detect existing invoice v2: {str(e)}")
+        return None
+
 def detect_existing_invoice_for_proforma(proforma_number, kontrahent, kwota, proforma_text, proforma_date=None):
     """🆕 Szuka faktury dla dodawanej proformy (mechanizm odwrotny)"""
     try:
@@ -687,10 +970,10 @@ def detect_existing_invoice_for_proforma(proforma_number, kontrahent, kwota, pro
                 continue
                 
             invoices_found += 1
-            row_kontrahent = row[2] if len(row) > 2 else ""
-            row_brutto = float(row[9]) if len(row) > 9 and row[9] else 0
-            row_data_wystawienia = row[5] if len(row) > 5 else ""
-            row_lp = row[0] if len(row) > 0 else ""
+            row_kontrahent = row[5] if len(row) > 5 else ""  # F - Kontrahent
+            row_brutto = float(row[9]) if len(row) > 9 and row[9] else 0  # J - Brutto
+            row_data_wystawienia = row[3] if len(row) > 3 else ""  # D - Data wystawienia
+            row_lp = row[0] if len(row) > 0 else ""  # A - LP
             
             # Sprawdź czy faktura zawiera odniesienie do naszej proformy
             # (sprawdzamy kolumnę opisową lub całą linię)
@@ -928,9 +1211,26 @@ def add_proforma_as_paid(invoice_data, proforma_number, existing_invoice):
         return None
 
 
-def save_to_google_sheets_v105(invoice_data):
+def save_to_google_sheets_v105(invoice_data, user_id=None):
     """🆕 v1.05 - Zapisuje dane do Google Sheets z nową strukturą + waluty"""
     try:
+        # 🆕 HYBRID SAVE: Najpierw zapisz do lokalnej bazy danych
+        from services.database_service import get_database_service
+        db_service = get_database_service()
+        
+        # Przygotuj dane dla bazy (dopasuj nazwy pól)
+        db_data = invoice_data.copy()
+        if 'brutto' in db_data and 'kwota_brutto' not in db_data:
+            db_data['kwota_brutto'] = db_data['brutto']
+        
+        # Zapisz do lokalnej bazy
+        db_success, db_message = db_service.save_invoice(db_data, user_id)
+        if not db_success:
+            logger.warning(f"⚠️ Nie udało się zapisać do lokalnej bazy: {db_message}")
+        else:
+            logger.info(f"✅ Zapisano do lokalnej bazy danych")
+        
+        # Kontynuuj zapis do Google Sheets
         credentials_path = GOOGLE_CREDENTIALS_PATH
         
         if not os.path.exists(credentials_path):
@@ -1084,7 +1384,7 @@ def save_to_google_sheets_v105(invoice_data):
         # 🔄 HYBRYDOWY ZAPIS: Zapisz również do SQLite bazy danych
         try:
             db_service = get_database_service()
-            sqlite_success, sqlite_message = db_service.save_invoice(invoice_data)
+            sqlite_success, sqlite_message = db_service.save_invoice(invoice_data, user_id)
             
             if sqlite_success:
                 logger.info(f"✅ Zapisano do SQLite (LP: {invoice_data.get('lp')})")
@@ -1199,6 +1499,30 @@ def update_drive_link_by_lp(lp, drive_link):
             return False, "Brak LP lub drive_link"
         
         logger.info(f"🔗 Aktualizuję Google Drive link dla LP: {lp}")
+        
+        # 🆕 HYBRID UPDATE: Najpierw zaktualizuj lokalną bazę danych
+        from services.database_service import get_database_service
+        db_service = get_database_service()
+        
+        # Znajdź fakturę po LP i zaktualizuj drive_link
+        with db_service.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT id FROM faktury WHERE lp = ?", (lp,))
+            result = cursor.fetchone()
+            
+            if result:
+                invoice_id = result['id']
+                update_success = db_service.update_invoice(
+                    invoice_id=invoice_id,
+                    updates={'drive_link': drive_link},
+                    user_id='System'  # System update
+                )
+                if update_success:
+                    logger.info(f"✅ Zaktualizowano drive_link w lokalnej bazie dla LP: {lp}")
+                else:
+                    logger.warning(f"⚠️ Nie udało się zaktualizować lokalnej bazy dla LP: {lp}")
+            else:
+                logger.warning(f"⚠️ Nie znaleziono faktury z LP {lp} w lokalnej bazie")
         
         credentials_path = GOOGLE_CREDENTIALS_PATH
         if not os.path.exists(credentials_path):

@@ -766,11 +766,25 @@
                             <div class="form-group">
                                 <label for="typ">🏷️ Typ dokumentu</label>
                                 <select id="typ" name="typ" required>
-                                    <option value="Faktura" selected>📄 Faktura</option>
-                                    <option value="Faktura uproszczona">🆕 Faktura uproszczona (paragon)</option>
-                                    <option value="Proforma">📋 Proforma</option>
-                                    <option value="Korekta">🔧 Korekta</option>
-                                    <option value="Rachunek">💰 Rachunek</option>
+                                    {% for typ in typy_dokumentow %}
+                                        {% if typ == 'Faktura' %}
+                                            <option value="{{ typ }}" selected>📄 {{ typ }}</option>
+                                        {% elif typ == 'Faktura uproszczona' %}
+                                            <option value="{{ typ }}">🆕 {{ typ }}</option>
+                                        {% elif typ == 'Faktura zaliczkowa' %}
+                                            <option value="{{ typ }}">💰 {{ typ }}</option>
+                                        {% elif typ == 'Proforma' %}
+                                            <option value="{{ typ }}">📋 {{ typ }}</option>
+                                        {% elif typ == 'Korekta' %}
+                                            <option value="{{ typ }}">🔧 {{ typ }}</option>
+                                        {% elif typ == 'Rachunek' %}
+                                            <option value="{{ typ }}">💰 {{ typ }}</option>
+                                        {% elif typ == 'Rachunek kadrowy' %}
+                                            <option value="{{ typ }}">👨‍💼 {{ typ }}</option>
+                                        {% else %}
+                                            <option value="{{ typ }}">{{ typ }}</option>
+                                        {% endif %}
+                                    {% endfor %}
                                 </select>
                             </div>
 
@@ -898,15 +912,31 @@
                                 <label for="numer_konta">🏦 Numer konta</label>
                                 <input type="text" id="numer_konta" name="numer_konta" maxlength="28" placeholder="PL12345678901234567890123456">
                             </div>
+
                         </div>
 
                         <!-- PRZYCISKI I CHECKBOX -->
                         <div class="form-actions" style="display: flex; justify-content: space-between; align-items: center;">
                             <div>
-                                <label class="checkbox-label" style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                                <label class="checkbox-label" style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px;">
                                     <input type="checkbox" id="sendToSaldeo" name="send_to_saldeo" checked style="margin: 0;">
                                     <span>📧 Wyślij do Saldeo po zapisie</span>
                                 </label>
+                                <div>
+                                    <label class="checkbox-label" style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 4px;">
+                                        <input type="checkbox" id="potwierdzenieCheckbox" onchange="handlePotwierdzenieChange()" style="margin: 0;">
+                                        <span>📧 Wyślij potwierdzenie płatności</span>
+                                    </label>
+                                    <!-- Email input pokazuje się poniżej checkboxa -->
+                                    <div id="potwierdzenieEmailContainer" style="display: none; margin-left: 22px; margin-top: 4px;">
+                                        <input type="email" 
+                                               id="potwierdzenieEmail" 
+                                               name="potwierdzenie" 
+                                               placeholder="Email do potwierdzenia (np. kontrahent@firma.pl)" 
+                                               style="font-size: 12px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px; width: 280px;"
+                                               onkeyup="updatePotwierdzenieValue()">
+                                    </div>
+                                </div>
                             </div>
                             
                             <!-- Drive filename info -->
@@ -946,5 +976,51 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{{ url_for('static', filename='script.js') }}?v=1.2.005"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=1.2.006-multipage"></script>
+    <script src="/static/js/multipage-manager.js?v=20250802"></script>
+    <script>
+        // Funkcje obsługi potwierdzenie email - wersja inline
+        function handlePotwierdzenieChange() {
+            const checkbox = document.getElementById("potwierdzenieCheckbox");
+            const emailContainer = document.getElementById("potwierdzenieEmailContainer");
+            const emailInput = document.getElementById("potwierdzenieEmail");
+            
+            if (checkbox.checked) {
+                // Pokaż pole email
+                emailContainer.style.display = "block";
+                // Focus na pole email
+                setTimeout(() => emailInput.focus(), 100);
+            } else {
+                // Ukryj pole email i wyczyść wartość
+                emailContainer.style.display = "none";
+                emailInput.value = "";
+            }
+        }
+
+        function updatePotwierdzenieValue() {
+            // Ta funkcja jest wywoływana przy każdym wpisaniu znaku
+            const emailInput = document.getElementById("potwierdzenieEmail");
+            const checkbox = document.getElementById("potwierdzenieCheckbox");
+            const emailContainer = document.getElementById("potwierdzenieEmailContainer");
+            
+            // Jeśli użytkownik wyczyści email, odznacz checkbox
+            if (!emailInput.value.trim()) {
+                checkbox.checked = false;
+                emailContainer.style.display = "none";
+            }
+        }
+
+        // Inicjalizacja przy załadowaniu strony
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkbox = document.getElementById('potwierdzenieCheckbox');
+            const emailInput = document.getElementById('potwierdzenieEmail');
+            const emailContainer = document.getElementById('potwierdzenieEmailContainer');
+            
+            // Jeśli email już jest wypełniony (np. przy edycji), pokaż pole i zaznacz checkbox
+            if (emailInput && emailInput.value) {
+                checkbox.checked = true;
+                emailContainer.style.display = "block";
+            }
+        });
+    </script>
 {% endblock %}

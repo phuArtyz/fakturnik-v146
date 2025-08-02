@@ -1309,7 +1309,18 @@ def parse_document_universal(text: str, google_ai_data: Dict = None) -> Dict:
     
     # 3. Wykryj typ dokumentu
     is_no_vat = detect_no_vat_invoice(text)
-    doc_type = 'Rachunek' if 'RACHUNEK NR' in text.upper() else 'Faktura'
+    
+    # Wykryj różne typy dokumentów
+    text_upper = text.upper()
+    if 'RACHUNEK NR' in text_upper:
+        doc_type = 'Rachunek'
+    elif any(phrase in text_upper for phrase in ['FAKTURA ZALICZKOWA', 'ZALICZKOWA', 'ADVANCE INVOICE']):
+        doc_type = 'Faktura zaliczkowa'
+        logger.info("💰 Universal Parser: Wykryto fakturę zaliczkową!")
+    elif any(phrase in text_upper for phrase in ['PROFORMA', 'PRO FORMA']):
+        doc_type = 'Proforma'
+    else:
+        doc_type = 'Faktura'
     
     # 🆕 3.5. Wykryj korekty - automatyczne rozpoznawanie + numer oryginalnej faktury
     is_correction, original_invoice_number = detect_correction_universal(text)

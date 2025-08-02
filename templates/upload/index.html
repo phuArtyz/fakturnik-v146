@@ -167,6 +167,7 @@
                                         <select class="form-select" id="typ_dokumentu" name="typ_dokumentu" required onchange="handleTypDocumentChange()">
                                             <option value="Faktura">Faktura</option>
                                             <option value="Faktura uproszczona">Faktura uproszczona</option>
+                                            <option value="Faktura zaliczkowa">Faktura zaliczkowa</option>
                                             <option value="Rachunek">Rachunek</option>
                                             <option value="Proforma">Proforma</option>
                                             <option value="Korekta">Korekta</option>
@@ -189,6 +190,15 @@
                                     <div class="col-md-3" id="termin_platnosci_container">
                                         <label class="form-label">Termin płatności</label>
                                         <input type="date" class="form-control" id="termin_platnosci" name="termin_platnosci">
+                                    </div>
+                                </div>
+
+                                <!-- Row 1.5: Potwierdzenie płatności -->
+                                <div class="row mb-3">
+                                    <div class="col-md-12">
+                                        <label class="form-label">Potwierdzenie płatności</label>
+                                        <input type="email" class="form-control" id="potwierdzenie" name="potwierdzenie" placeholder="Email do wysłania potwierdzenia przelewu (opcjonalne)">
+                                        <div class="form-text">Opcjonalnie: adres email gdzie ma być wysłane potwierdzenie przelewu</div>
                                     </div>
                                 </div>
 
@@ -343,6 +353,7 @@
 
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/multipage-manager.js?v=20250802"></script>
     <script src="/static/js/upload.js?v=20250720-aggressive"></script>
     <script>
         function toggleMobileSidebar() {

@@ -45,8 +45,8 @@ def initialize_google_drive():
         logger.error(f"❌ Błąd Google Drive init: {str(e)}")
         return None
 
-def upload_to_google_drive(file_path, lp_number, kontrahent, kwota_netto):
-    """🔧 v1.05 FIX - Upload pliku do Google Drive z nową nazwą + debug"""
+def upload_to_google_drive(file_path, lp_number, kontrahent, kwota_brutto):
+    """🔧 v1.06 FIX - Upload pliku do Google Drive z nazwą opartą na danych zatwierdzonych przez użytkownika"""
     try:
         logger.info(f"📁 Rozpoczynam upload: {file_path}")
         
@@ -62,18 +62,24 @@ def upload_to_google_drive(file_path, lp_number, kontrahent, kwota_netto):
         file_size = os.path.getsize(file_path)
         logger.info(f"📄 Rozmiar pliku: {file_size} bajtów")
         
-        # Czyść nazwę kontrahenta dla nazwy pliku
-        clean_kontrahent = re.sub(r'[^\w\s-]', '', kontrahent)[:30]
-        clean_kontrahent = clean_kontrahent.replace(' ', '_')
+        # Czyść nazwę kontrahenta dla nazwy pliku - lepsze oczyszczanie
+        clean_kontrahent = re.sub(r'[^\w\s\-ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]', '', kontrahent)  # Zachowaj polskie znaki
+        clean_kontrahent = clean_kontrahent.strip()[:35]  # Zwiększ limit znaków
+        clean_kontrahent = re.sub(r'\s+', '_', clean_kontrahent)  # Zamień wielokrotne spacje na pojedyncze podkreślenia
         
-        # Format nazwy: 25-00001_KONTRAHENT_1230zl.pdf
-        if isinstance(kwota_netto, (int, float)) and kwota_netto > 0:
-            kwota_str = f"{kwota_netto:.0f}zl"
+        # Jeśli kontrahent jest pusty po oczyszczeniu
+        if not clean_kontrahent:
+            clean_kontrahent = "NIEZNANY_KONTRAHENT"
+        
+        # Format nazwy: 25-00001_KONTRAHENT_1230zl.pdf (używaj kwoty brutto)
+        if isinstance(kwota_brutto, (int, float)) and kwota_brutto > 0:
+            kwota_str = f"{kwota_brutto:.0f}zl"
         else:
             kwota_str = "0zl"
         
         new_filename = f"{lp_number}_{clean_kontrahent}_{kwota_str}.pdf"
-        logger.info(f"📝 Nowa nazwa: {new_filename}")
+        logger.info(f"📝 Nowa nazwa pliku: {new_filename}")
+        logger.info(f"📊 Użyte dane: LP={lp_number}, Kontrahent='{kontrahent}' -> '{clean_kontrahent}', Kwota brutto={kwota_brutto}")
         
         # 🔧 FIX: Sprawdź uprawnienia do folderu
         try:

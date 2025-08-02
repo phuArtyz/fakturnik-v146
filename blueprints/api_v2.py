@@ -16,18 +16,151 @@ api_v2_bp = Blueprint('api_v2', __name__, url_prefix='/api/v2')
 logger = logging.getLogger(__name__)
 
 def get_current_user():
-    """Pobiera informacje o aktualnym użytkowniku z sesji"""
+    """Pobiera informacje o aktualnym użytkowniku z g.user (auth_manager)"""
+    from flask import g
+    user = g.get('user')
+    if not user:
+        # Fallback to session for backward compatibility
+        return {
+            'id': session.get('user_id', 1),
+            'role': session.get('role', 'admin'),
+            'ajent_id': session.get('ajent_id'),
+            'username': session.get('username', 'demo_admin'),
+            'permissions': session.get('permissions', [])
+        }
+    
     return {
-        'id': session.get('user_id', 1),  # Default user ID for testing
-        'role': session.get('role', 'admin'),  # Default admin for demo/testing
-        'ajent_id': session.get('ajent_id'),
-        'username': session.get('username', 'demo_admin')
+        'id': user.get('id', user.get('username')),
+        'role': user.get('role', 'user'),
+        'ajent_id': user.get('ajent_id'),
+        'username': user.get('username'),
+        'permissions': user.get('permissions', [])
     }
+
+@api_v2_bp.route('/invoices/<int:invoice_id>', methods=['DELETE'])
+def delete_invoice(invoice_id):
+    """SOFT DELETE - oznacza fakturę jako usuniętą (tylko admin lub właściciel)"""
+    try:
+        # Check authorization first
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        user = get_current_user()
+        db_service = get_database_service()
+        
+        # Sprawdź czy faktura istnieje i czy user może ją usunąć
+        with db_service.get_connection() as conn:
+            cursor = conn.cursor()
+            
+            # Pobierz fakturę
+            cursor.execute("""
+                SELECT id, lp, kontrahent, uploaded_by_user_id, dodane_przez
+                FROM faktury 
+                WHERE id = ?
+            """, (invoice_id,))
+            
+            invoice = cursor.fetchone()
+            
+            if not invoice:
+                return jsonify({'error': 'Faktura nie istnieje'}), 404
+            
+            # Sprawdź uprawnienia
+            invoice_id_db, lp, kontrahent, owner_id, added_by = invoice
+            
+            # Admin może usunąć wszystko, user tylko swoje
+            if user['role'] != 'admin' and owner_id != user['id']:
+                return jsonify({'error': 'Brak uprawnień do usunięcia tej faktury'}), 403
+            
+            # SOFT DELETE - oznacz jako usuniętą zamiast trwałego usuwania
+            from datetime import datetime
+            cursor.execute("""
+                UPDATE faktury 
+                SET deleted_at = ?, deleted_by = ?
+                WHERE id = ?
+            """, (datetime.now().isoformat(), user['username'], invoice_id))
+            conn.commit()
+            
+            logger.info(f"🗑️ SOFT DELETE - Faktura ID {invoice_id} (LP: {lp}) oznaczona jako usunięta przez {user['username']}")
+            
+            return jsonify({
+                'success': True,
+                'message': f'Faktura {lp} została przeniesiona do kosza (można przywrócić)',
+                'deleted_invoice': {
+                    'id': invoice_id,
+                    'lp': lp,
+                    'kontrahent': kontrahent
+                }
+            })
+            
+    except Exception as e:
+        logger.error(f"❌ Błąd usuwania faktury {invoice_id}: {e}")
+        return jsonify({'error': f'Błąd usuwania faktury: {str(e)}'}), 500
+
+@api_v2_bp.route('/invoices/<int:invoice_id>/restore', methods=['POST'])
+def restore_invoice(invoice_id):
+    """Przywraca usuniętą fakturę z kosza (tylko admin)"""
+    try:
+        # Check authorization
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        user = get_current_user()
+        
+        # Only admin can restore invoices
+        if user['role'] != 'admin':
+            return jsonify({'error': 'Tylko administrator może przywracać faktury'}), 403
+            
+        db_service = get_database_service()
+        
+        with db_service.get_connection() as conn:
+            cursor = conn.cursor()
+            
+            # Sprawdź czy faktura jest usunięta
+            cursor.execute("""
+                SELECT id, lp, kontrahent, deleted_at, deleted_by
+                FROM faktury 
+                WHERE id = ? AND deleted_at IS NOT NULL
+            """, (invoice_id,))
+            
+            invoice = cursor.fetchone()
+            
+            if not invoice:
+                return jsonify({'error': 'Faktura nie istnieje lub nie jest usunięta'}), 404
+            
+            # Przywróć fakturę
+            cursor.execute("""
+                UPDATE faktury 
+                SET deleted_at = NULL, deleted_by = NULL
+                WHERE id = ?
+            """, (invoice_id,))
+            conn.commit()
+            
+            logger.info(f"♻️ RESTORE - Faktura ID {invoice_id} (LP: {invoice[1]}) przywrócona przez {user['username']}")
+            
+            return jsonify({
+                'success': True,
+                'message': f'Faktura {invoice[1]} została przywrócona z kosza',
+                'restored_invoice': {
+                    'id': invoice_id,
+                    'lp': invoice[1],
+                    'kontrahent': invoice[2]
+                }
+            })
+            
+    except Exception as e:
+        logger.error(f"❌ Błąd przywracania faktury {invoice_id}: {e}")
+        return jsonify({'error': f'Błąd przywracania faktury: {str(e)}'}), 500
 
 @api_v2_bp.route('/invoices', methods=['GET'])
 def get_invoices():
     """Pobiera faktury z filtrowaniem per użytkownik"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         user = get_current_user()
         db_service = get_database_service()
         
@@ -99,7 +232,8 @@ def get_invoices():
             user_id=user['id'],
             user_role=user['role'],
             ajent_id=user['ajent_id'],
-            filters={k: v for k, v in filters.items() if k not in ['limit', 'offset', '_overdue', '_high_value']}
+            filters={k: v for k, v in filters.items() if k not in ['limit', 'offset', '_overdue', '_high_value']},
+            user_permissions=user.get('permissions', [])
         )
         
         # 🔍 APPLY SPECIAL FILTERS (post-database filtering)
@@ -164,7 +298,7 @@ def get_invoices():
         
         return jsonify({
             'success': True,
-            'data': invoices,
+            'invoices': invoices,
             'pagination': {
                 'page': page,
                 'per_page': per_page,
@@ -193,6 +327,10 @@ def get_invoices():
 def get_invoice(invoice_id):
     """Pobiera szczegóły faktury"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         user = get_current_user()
         db_service = get_database_service()
         
@@ -201,7 +339,8 @@ def get_invoice(invoice_id):
             user_id=user['id'],
             user_role=user['role'],
             ajent_id=user['ajent_id'],
-            filters={'limit': 1}  # Get all to find specific ID
+            filters={'limit': 1},  # Get all to find specific ID
+            user_permissions=user.get('permissions', [])
         )
         
         # Find requested invoice
@@ -231,8 +370,12 @@ def get_invoice(invoice_id):
 
 @api_v2_bp.route('/invoices/<int:invoice_id>', methods=['PUT'])
 def update_invoice(invoice_id):
-    """Aktualizuje fakturę"""
+    """Aktualizuje fakturę (tylko właściciel lub admin)"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         user = get_current_user()
         db_service = get_database_service()
         
@@ -273,6 +416,10 @@ def update_invoice(invoice_id):
 def get_statistics():
     """Pobiera statystyki dla użytkownika"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         user = get_current_user()
         db_service = get_database_service()
         
@@ -289,7 +436,8 @@ def get_statistics():
             invoices = db_service.get_invoices_for_user(
                 user_id=user['id'],
                 user_role=user['role'],
-                ajent_id=user['ajent_id']
+                ajent_id=user['ajent_id'],
+                user_permissions=user.get('permissions', [])
             )
             
             # Calculate basic statistics
@@ -329,6 +477,10 @@ def get_statistics():
 def get_categories():
     """Pobiera dostępne kategorie"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         from services.system_memory import get_system_memory
         memory = get_system_memory()
         categories = memory.get_kategorie()
@@ -349,6 +501,10 @@ def get_categories():
 def get_locations():
     """Pobiera dostępne lokalizacje"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         from services.system_memory import get_system_memory
         memory = get_system_memory()
         locations = memory.get_lokale()
@@ -369,6 +525,10 @@ def get_locations():
 def get_available_columns():
     """Pobiera dostępne kolumny z opisami dla custom view"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         # Definicja wszystkich kolumn z user-friendly nazwami i grupami
         columns = {
             'basic': {
@@ -493,6 +653,10 @@ def health_check():
 def export_invoices():
     """📊 Export faktur do CSV/Excel z filtrami i custom kolumnami"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         user = get_current_user()
         db_service = get_database_service()
         
@@ -520,7 +684,8 @@ def export_invoices():
             user_id=user['id'],
             user_role=user['role'],
             ajent_id=user['ajent_id'],
-            filters=filters  # No limit for export
+            filters=filters,  # No limit for export
+            user_permissions=user.get('permissions', [])
         )
         
         # Custom column selection
@@ -649,6 +814,10 @@ def table_demo():
 def get_field_options():
     """🎨 Pobiera opcje dropdown dla pól edytowalnych"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         from config.settings import STATUS_PLATNOSCI_OPTIONS, TYP_DOKUMENTU_OPTIONS, TYP_KOSZTU_OPTIONS, LOKALE, KATEGORIE
         
         return jsonify({
@@ -674,7 +843,12 @@ def get_field_options():
 def update_invoice_field():
     """✏️ Aktualizuje pojedyncze pole faktury (inline edit)"""
     try:
+        from flask import g
         user = get_current_user()
+        
+        # Check if user is authenticated
+        if not user or not user.get('id'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
         db_service = get_database_service()
         
         data = request.get_json()
@@ -705,11 +879,11 @@ def update_invoice_field():
                 'error': f'Field {field_name} is not editable'
             }), 400
         
-        # Check admin permissions for sensitive fields
-        if field_name in admin_only_fields and user['role'] != 'admin':
+        # Check permissions for sensitive fields
+        if field_name in admin_only_fields and 'verify_invoices' not in user.get('permissions', []):
             return jsonify({
                 'success': False,
-                'error': f'Only admins can edit {field_name}'
+                'error': f'Brak uprawnień do weryfikacji faktur'
             }), 403
         
         # Update invoice with audit trail
@@ -738,4 +912,188 @@ def update_invoice_field():
         return jsonify({
             'success': False,
             'error': str(e)
+        }), 500
+
+
+@api_v2_bp.route('/import/sheets', methods=['POST'])
+def import_from_sheets():
+    """Jednorazowy import danych z Google Sheets do bazy SQLite"""
+    try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        user = get_current_user()
+        
+        # Only admin can import
+        if user.get('role') != 'admin':
+            return jsonify({'error': 'Brak uprawnień - tylko admin może importować dane'}), 403
+        
+        # Get request parameters
+        data = request.get_json() or {}
+        start_row = data.get('start_row', 2)  # Skip header row by default
+        limit = data.get('limit', None)  # No limit by default
+        dry_run = data.get('dry_run', False)  # Preview mode
+        
+        logger.info(f"🚀 Google Sheets import requested by {user['username']}")
+        logger.info(f"Parameters: start_row={start_row}, limit={limit}, dry_run={dry_run}")
+        
+        from services.google_sheets_importer import get_sheets_importer
+        importer = get_sheets_importer()
+        
+        if dry_run:
+            # Preview mode - get sample data without importing
+            sheets_data = importer.get_sheets_data()
+            
+            if not sheets_data:
+                return jsonify({
+                    'success': False,
+                    'error': 'No data retrieved from Google Sheets'
+                })
+            
+            # Parse first few rows for preview
+            headers = sheets_data[0] if sheets_data else []
+            preview_data = []
+            
+            for i, row in enumerate(sheets_data[start_row-1:start_row+9]):  # Show 10 rows max
+                parsed = importer.parse_sheets_row(row, headers)
+                if parsed:
+                    preview_data.append({
+                        'row_number': start_row + i,
+                        'lp': parsed.get('lp', ''),
+                        'kontrahent': parsed.get('kontrahent', ''),
+                        'kwota_brutto': parsed.get('kwota_brutto', 0),
+                        'data_wystawienia': parsed.get('data_wystawienia', ''),
+                        'status': 'ready_to_import'
+                    })
+            
+            return jsonify({
+                'success': True,
+                'dry_run': True,
+                'total_rows': len(sheets_data),
+                'preview_data': preview_data,
+                'headers': headers,
+                'message': f'Preview: {len(preview_data)} rows ready for import'
+            })
+        
+        else:
+            # Actual import
+            result = importer.import_from_sheets(start_row=start_row, limit=limit)
+            
+            if result['success']:
+                logger.info(f"✅ Import completed by {user['username']}: {result['stats']}")
+                return jsonify({
+                    'success': True,
+                    'message': 'Import completed successfully',
+                    'stats': result['stats'],
+                    'imported_invoices': result.get('imported_invoices', [])
+                })
+            else:
+                logger.error(f"❌ Import failed: {result.get('error', 'Unknown error')}")
+                return jsonify({
+                    'success': False,
+                    'error': result.get('error', 'Import failed'),
+                    'stats': result.get('stats', {})
+                }), 500
+        
+    except Exception as e:
+        logger.error(f"❌ Sheets import error: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
+@api_v2_bp.route('/import/sheets/preview', methods=['GET'])  
+def preview_sheets_data():
+    """Podgląd danych z Google Sheets bez importu"""
+    try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        user = get_current_user()
+        
+        # Only admin can preview import
+        if user.get('role') != 'admin':
+            return jsonify({'error': 'Brak uprawnień'}), 403
+        
+        from services.google_sheets_importer import get_sheets_importer
+        importer = get_sheets_importer()
+        
+        # Get first 20 rows for preview
+        sheets_data = importer.get_sheets_data('A1:T20')
+        
+        if not sheets_data:
+            return jsonify({
+                'success': False,
+                'error': 'No data retrieved from Google Sheets'
+            })
+        
+        return jsonify({
+            'success': True,
+            'data': sheets_data,
+            'total_rows': len(sheets_data),
+            'message': f'Retrieved {len(sheets_data)} rows for preview'
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Sheets preview error: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@api_v2_bp.route('/sync-to-sheets', methods=['POST'])
+def sync_to_sheets():
+    """🔄 Ręczna synchronizacja SQLite → Google Sheets"""
+    try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        user = get_current_user()
+        
+        # Check permissions - admin or users with sync permission
+        if user.get('role') != 'admin' and 'sync_sheets' not in user.get('permissions', []):
+            return jsonify({'error': 'Brak uprawnień do synchronizacji'}), 403
+        
+        logger.info(f"🔄 Manual sync requested by {user['username']}")
+        
+        # Import backup service
+        from services.backup_service import run_manual_sync
+        
+        # Run sync
+        stats = run_manual_sync()
+        
+        if stats['synced_success'] > 0 or stats['needs_sync'] == 0:
+            logger.info(f"✅ Manual sync completed by {user['username']}: {stats}")
+            return jsonify({
+                'success': True,
+                'message': 'Synchronizacja zakończona pomyślnie',
+                'stats': {
+                    'checked': stats['total_checked'],
+                    'synced': stats['synced_success'],
+                    'errors': len(stats['errors']),
+                    'duration': f"{stats.get('duration_seconds', 0):.1f}s"
+                }
+            })
+        else:
+            logger.warning(f"⚠️ Manual sync partial failure: {stats}")
+            return jsonify({
+                'success': False,
+                'message': 'Synchronizacja zakończona z błędami',
+                'stats': {
+                    'checked': stats['total_checked'],
+                    'synced': stats['synced_success'],
+                    'errors': len(stats['errors']),
+                    'error_details': stats['errors'][:3]  # First 3 errors
+                }
+            }), 500
+        
+    except Exception as e:
+        logger.error(f"❌ Manual sync error: {e}")
+        return jsonify({
+            'success': False,
+            'error': f'Błąd synchronizacji: {str(e)}'
         }), 500

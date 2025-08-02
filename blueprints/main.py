@@ -54,27 +54,29 @@ def allowed_file(filename):
 @main_bp.route('/', endpoint='dashboard')
 def index():
     """Dashboard - główna strona po zalogowaniu"""
+    if not g.get('user'):
+        from flask import redirect, url_for
+        return redirect(url_for('auth.login'))
     return render_template('dashboard.html')
 
 @main_bp.route('/upload/', endpoint='upload')
 @main_bp.route('/upload')
 def upload_page():
     """Strona upload faktur"""
+    if not g.get('user'):
+        from flask import redirect, url_for
+        return redirect(url_for('auth.login'))
+    
     # Get current data from SystemMemory
     memory = get_system_memory()
     return render_template('upload.html', 
                          kategorie=memory.get_kategorie(),
                          lokale=memory.get_lokale(),
+                         typy_dokumentow=memory.memory["business_data"]["typy_dokumentow"],
                          supported_currencies=SUPPORTED_CURRENCIES)
 
 # New routes for sidebar navigation
-@main_bp.route('/users', endpoint='users')
-def users_page():
-    """Strona zarządzania użytkownikami"""
-    memory = get_system_memory()
-    return render_template('users.html',
-                         kategorie=memory.get_kategorie(),
-                         lokale=memory.get_lokale())
+# Note: /users route moved to app.py for proper user management
 
 @main_bp.route('/kategorie', endpoint='kategorie')
 def kategorie_page():
@@ -91,6 +93,9 @@ def kategorie_page():
 @main_bp.route('/upload', methods=['POST'])
 def upload_file():
     """GŁÓWNY ENDPOINT v1.08"""
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+        
     logger.info("🚀 === UPLOAD v1.08 ===")
     
     if 'file' not in request.files and 'files' not in request.files:
@@ -469,7 +474,10 @@ def save_payroll():
             user_full_name = session.get('full_name', session.get('username', 'System'))
             entry['dodane_przez'] = user_full_name
             
-            success, message = save_to_google_sheets_v105(entry)
+            # Get user_id for database tracking
+            current_user_id = session.get('username', 'System')  # Use username as user_id for now
+            
+            success, message = save_to_google_sheets_v105(entry, current_user_id)
             if success:
                 saved_count += 1
             else:
@@ -725,6 +733,9 @@ def fix_batch_lp_duplicates(results):
 @main_bp.route('/upload_progress', methods=['POST'])
 def upload_progress():
     """📊 Upload z progress bar przez Server-Sent Events"""
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+        
     logger.info("🚀 === UPLOAD_PROGRESS ENDPOINT START ===")
     
     if 'file' not in request.files:
@@ -819,7 +830,7 @@ def upload_progress():
             if is_multi_page_batch and multi_page_info:
                 logger.info("📄 Przetwarzam multi-page batch w generatorze")
                 yield f'data: {json.dumps({"progress": 10, "stage": "Upload pliku..."})}\n\n'
-                stage_msg = f"Dzielę PDF na {multi_page_info['num_pages']} stron..."
+                stage_msg = f"Wykryto {multi_page_info['num_pages']} osobnych dokumentów w PDF..."
                 yield f'data: {json.dumps({"progress": 20, "stage": stage_msg})}\n\n'
                 
                 # Import PDF processor
@@ -1207,17 +1218,23 @@ def save_v105():
                 'brutto': data.get('brutto', 0)
             })
             
-            logger.info(f"✅ Plik zarchiwizowany z edytowanymi danymi: {archive_path}")
+            if archive_path:
+                logger.info(f"✅ Plik zarchiwizowany z edytowanymi danymi: {archive_path}")
+            else:
+                logger.warning(f"⚠️ Błąd archiwizacji - używam oryginalnej ścieżki: {temp_file_path}")
+                archive_path = temp_file_path  # Fallback do temp_file_path
             
             # Aktualizuj ścieżkę dla Synology
-            data['file_path'] = archive_path if archive_path else temp_file_path
+            data['file_path'] = archive_path
         else:
+            # Jeśli nie ma temp_file_path, użyj file_path z danych
             archive_path = data.get('file_path', '')
+            logger.warning(f"⚠️ Brak temp_file_path - używam file_path: {archive_path}")
         
         # 🆕 PRE-SAVE DUPLICATE CHECK: Sprawdź duplikaty z poprawnymi danymi PRZED jakimkolwiek zapisem
         logger.info("🔍 === PRE-SAVE DUPLICATE CHECK ===")
         try:
-            from services.google_sheets import check_duplicates
+            from services.google_sheets import check_duplicates_local as check_duplicates
             
             # Użyj poprawionych danych z formularza (nie oryginalnych z OCR)
             final_kontrahent = data.get('kontrahent', '')
@@ -1269,46 +1286,68 @@ def save_v105():
         user_full_name = session.get('full_name', session.get('username', 'System'))
         data['dodane_przez'] = user_full_name
         
+        # Get user_id for database tracking
+        current_user_id = session.get('username', 'System')  # Use username as user_id for now
+        
         # Zapisz do Google Sheets
-        success, message = save_to_google_sheets_v105(data)
+        success, message = save_to_google_sheets_v105(data, current_user_id)
         
         # 🆕 GOOGLE DRIVE UPLOAD - TYLKO po udanym zapisie do Sheets
         drive_link = None
         drive_message = "Nie wysyłano"
         
-        if success and archive_path and os.path.exists(archive_path):
-            try:
-                # Upload do Google Drive
-                drive_link, drive_message = upload_to_google_drive(
-                    archive_path,
-                    data.get('lp', ''),
-                    data.get('kontrahent', ''),
-                    data.get('kwota_netto', 0)
-                )
-                
-                if drive_link:
-                    # Aktualizuj drive_link w już zapisanym rekordzie
-                    logger.info(f"✅ Upload Google Drive: {drive_message}")
+        # 🔧 IMPROVED: Używaj temp_file_path jako fallback jeśli archive_path nie działa
+        upload_file_path = None
+        
+        if success:
+            # Priorytet 1: Użyj archive_path jeśli istnieje
+            if archive_path and os.path.exists(archive_path):
+                upload_file_path = archive_path
+                logger.info(f"📁 Google Drive: używam archive_path: {archive_path}")
+            
+            # Priorytet 2: Użyj temp_file_path jako fallback
+            elif temp_file_path and os.path.exists(temp_file_path):
+                upload_file_path = temp_file_path
+                logger.info(f"📄 Google Drive: używam temp_file_path jako fallback: {temp_file_path}")
+            
+            # Priorytet 3: Użyj file_path z danych
+            elif data.get('file_path') and os.path.exists(data.get('file_path')):
+                upload_file_path = data.get('file_path')
+                logger.info(f"🔗 Google Drive: używam file_path z danych: {upload_file_path}")
+            
+            if upload_file_path:
+                try:
+                    # Upload do Google Drive z zatwierdzonymi przez użytkownika danymi
+                    drive_link, drive_message = upload_to_google_drive(
+                        upload_file_path,
+                        data.get('lp', ''),
+                        data.get('kontrahent', ''),
+                        data.get('brutto', 0)  # Używaj kwoty brutto zatwierdzonej przez użytkownika
+                    )
                     
-                    # Aktualizuj link w Google Sheets
-                    lp = data.get('lp', '')
-                    if lp:
-                        update_success, update_message = update_drive_link_by_lp(lp, drive_link)
-                        if update_success:
-                            logger.info(f"✅ Zaktualizowano Google Drive link w Sheets dla LP: {lp}")
+                    if drive_link:
+                        # Aktualizuj drive_link w już zapisanym rekordzie
+                        logger.info(f"✅ Upload Google Drive: {drive_message}")
+                        
+                        # Aktualizuj link w Google Sheets i SQLite
+                        lp = data.get('lp', '')
+                        if lp:
+                            update_success, update_message = update_drive_link_by_lp(lp, drive_link)
+                            if update_success:
+                                logger.info(f"✅ Zaktualizowano Google Drive link w Sheets+SQLite dla LP: {lp}")
+                            else:
+                                logger.error(f"❌ Błąd aktualizacji Sheets+SQLite: {update_message}")
                         else:
-                            logger.error(f"❌ Błąd aktualizacji Sheets: {update_message}")
+                            logger.warning("⚠️ Brak LP - nie można zaktualizować Google Drive link w Sheets+SQLite")
                     else:
-                        logger.warning("⚠️ Brak LP - nie można zaktualizować Google Drive link w Sheets")
-                else:
-                    logger.error(f"❌ Błąd Google Drive: {drive_message}")
-            except Exception as drive_error:
-                logger.error(f"❌ Błąd Google Drive upload: {drive_error}")
-                drive_message = f"Błąd: {str(drive_error)}"
-        elif not success:
-            logger.info("⏭️ Pomijam Google Drive - zapis do Sheets nieudany")
+                        logger.error(f"❌ Błąd Google Drive: {drive_message}")
+                except Exception as drive_error:
+                    logger.error(f"❌ Błąd Google Drive upload: {drive_error}")
+                    drive_message = f"Błąd: {str(drive_error)}"
+            else:
+                logger.warning("⚠️ Pomijam Google Drive - brak dostępnego pliku do upload")
         else:
-            logger.info("⏭️ Pomijam Google Drive - brak pliku")
+            logger.info("⏭️ Pomijam Google Drive - zapis do Sheets nieudany")
         
         # 🆕 NOWY: SYSTEM UCZĄCY SIĘ - zapamiętaj przypisanie kontrahenta
         if success:

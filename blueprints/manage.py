@@ -111,6 +111,13 @@ def manage_statystyki_page():
 @manage_bp.route('/api/kategorie', methods=['POST'])
 def add_kategoria():
     """Dodaje nową kategorię"""
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+    
+    user_permissions = g.user.get('permissions', [])
+    if 'manage_categories' not in user_permissions:
+        return jsonify({'error': 'Brak uprawnień do zarządzania kategoriami'}), 403
+    
     try:
         data = request.get_json()
         new_kategoria = data.get('nazwa', '').strip()  # Frontend wysyła 'nazwa'
@@ -122,8 +129,10 @@ def add_kategoria():
         if new_kategoria in current_categories:
             return jsonify({'error': 'Kategoria już istnieje'}), 400
         
-        # Add to system memory
-        success = system_memory.add_kategoria(new_kategoria)
+        # Add to system memory with default values
+        billing_type = data.get('billingType', 'Brak')
+        multiplier = float(data.get('multiplier', 1.0))
+        success = system_memory.add_kategoria(new_kategoria, billing_type, multiplier)
         
         if success:
             # Data is now loaded dynamically from system_memory
@@ -138,6 +147,13 @@ def add_kategoria():
 @manage_bp.route('/api/kategorie/<kategoria>', methods=['DELETE'])
 def delete_kategoria(kategoria):
     """Usuwa kategorię"""
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+    
+    user_permissions = g.user.get('permissions', [])
+    if 'manage_categories' not in user_permissions:
+        return jsonify({'error': 'Brak uprawnień do zarządzania kategoriami'}), 403
+    
     try:
         current_categories = system_memory.get_kategorie()
         if kategoria not in current_categories:
@@ -358,6 +374,14 @@ def update_kontrahent_suggestions(kontrahent_key):
 @manage_bp.route('/users')
 def users_list():
     """Lista użytkowników"""
+    from flask import g
+    if not g.get('user'):
+        return redirect(url_for('auth.login'))
+    user_permissions = g.user.get('permissions', [])
+    if 'manage_users' not in user_permissions:
+        flash('Brak uprawnień do zarządzania użytkownikami', 'danger')
+        return redirect(url_for('main.index'))
+    
     auth = current_app.auth_manager
     users = auth.list_users()
     return render_template('manage_users.html', users=users)
@@ -365,6 +389,14 @@ def users_list():
 @manage_bp.route('/users/add', methods=['GET', 'POST'])
 def add_user():
     """Dodawanie nowego użytkownika"""
+    from flask import g
+    if not g.get('user'):
+        return redirect(url_for('auth.login'))
+    user_permissions = g.user.get('permissions', [])
+    if 'manage_users' not in user_permissions:
+        flash('Brak uprawnień do dodawania użytkowników', 'danger')
+        return redirect(url_for('main.index'))
+        
     auth = current_app.auth_manager
     
     if request.method == 'POST':
@@ -381,6 +413,8 @@ def add_user():
             flash('Nazwa użytkownika, email i hasło są wymagane', 'danger')
         elif len(password) < 6:
             flash('Hasło musi mieć minimum 6 znaków', 'danger')
+        elif role == 'admin' and g.user.get('role') != 'admin':
+            flash('Tylko admin może tworzyć innych adminów', 'danger')
         else:
             # Create user
             success = auth.create_user(
@@ -403,6 +437,14 @@ def add_user():
 @manage_bp.route('/users/<username>/edit', methods=['GET', 'POST'])
 def edit_user(username):
     """Edycja użytkownika"""
+    from flask import g
+    if not g.get('user'):
+        return redirect(url_for('auth.login'))
+    user_permissions = g.user.get('permissions', [])
+    if 'manage_users' not in user_permissions:
+        flash('Brak uprawnień do edycji użytkowników', 'danger')
+        return redirect(url_for('main.index'))
+        
     auth = current_app.auth_manager
     user = auth.get_user(username)
     
@@ -418,6 +460,11 @@ def edit_user(username):
         role = request.form.get('role', 'user')
         active = request.form.get('active') == 'on'
         new_password = request.form.get('new_password', '')
+        
+        # Validate role change
+        if role == 'admin' and g.user.get('role') != 'admin':
+            flash('Tylko admin może przypisywać rolę admin', 'danger')
+            return render_template('manage_user_form.html', user=user)
         
         # Prepare update data
         update_data = {
@@ -446,6 +493,13 @@ def edit_user(username):
 @manage_bp.route('/users/<username>/toggle', methods=['POST'])
 def toggle_user(username):
     """Włącz/wyłącz użytkownika"""
+    from flask import g
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+    user_permissions = g.user.get('permissions', [])
+    if 'manage_users' not in user_permissions:
+        return jsonify({'error': 'Brak uprawnień do zarządzania użytkownikami'}), 403
+        
     auth = current_app.auth_manager
     user = auth.get_user(username)
     
@@ -469,3 +523,151 @@ def toggle_user(username):
         })
     else:
         return jsonify({'error': 'Błąd podczas zmiany statusu'}), 500
+
+@manage_bp.route('/users/<username>/delete', methods=['DELETE'])
+def delete_user(username):
+    """Usuń użytkownika"""
+    from flask import g
+    logger.info(f"DELETE request for user: {username}")
+    
+    if not g.get('user'):
+        logger.error("No user in g - unauthorized")
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+    
+    user_permissions = g.user.get('permissions', [])
+    logger.info(f"User permissions: {user_permissions}")
+    
+    if 'manage_users' not in user_permissions:
+        logger.error("User lacks manage_users permission")
+        return jsonify({'error': 'Brak uprawnień do usuwania użytkowników'}), 403
+        
+    # Skip the get_user check and go directly to file check
+    auth = current_app.auth_manager
+    
+    # Don't delete admin
+    if username == 'admin':
+        return jsonify({'error': 'Nie można usunąć konta administratora'}), 400
+    
+    # Delete user - force reload to avoid cache issues
+    import json
+    import os
+    users_file = auth.users_file
+    logger.info(f"Reading users file directly: {users_file}")
+    
+    with open(users_file, 'r', encoding='utf-8') as f:
+        users_data = json.load(f)
+    
+    logger.info(f"Loaded users data, keys: {list(users_data.keys())}")
+    
+    if username in users_data:
+        logger.info(f"Deleting user {username}")
+        del users_data[username]
+        
+        # Save directly to file
+        with open(users_file, 'w', encoding='utf-8') as f:
+            json.dump(users_data, f, indent=2, ensure_ascii=False)
+        
+        # Clear cache
+        auth._users_cache = None
+        auth._cache_timestamp = None
+        
+        logger.info(f"User deleted: {username} by {g.user.get('username')}")
+        return jsonify({'success': True})
+    else:
+        logger.error(f"Username {username} not found in users_data")
+        return jsonify({'error': 'Błąd podczas usuwania użytkownika'}), 500
+
+# === PERMISSIONS MANAGEMENT ===
+
+@manage_bp.route('/users/<username>/permissions')
+def user_permissions(username):
+    """Strona zarządzania uprawnieniami użytkownika"""
+    if not g.get('user'):
+        return redirect(url_for('auth.login'))
+    
+    # Only users with manage_users permission can manage permissions
+    user_permissions = g.user.get('permissions', [])
+    if 'manage_users' not in user_permissions:
+        flash('Brak uprawnień do zarządzania uprawnieniami', 'danger')
+        return redirect(url_for('manage.users_list'))
+    
+    # Get user data
+    from auth.auth_manager import AuthManager
+    auth = AuthManager()
+    user = auth.get_user(username)
+    
+    if not user:
+        flash('Użytkownik nie istnieje', 'danger')
+        return redirect(url_for('manage.users_list'))
+    
+    # Get all available permissions
+    all_permissions = get_all_available_permissions()
+    
+    return render_template('manage/user_permissions.html', 
+                         user=user, 
+                         all_permissions=all_permissions)
+
+@manage_bp.route('/users/<username>/permissions', methods=['POST'])
+def update_user_permissions(username):
+    """Aktualizuj uprawnienia użytkownika"""
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+    
+    user_permissions = g.user.get('permissions', [])
+    if 'manage_users' not in user_permissions:
+        return jsonify({'error': 'Brak uprawnień'}), 403
+    
+    try:
+        from auth.auth_manager import AuthManager
+        auth = AuthManager()
+        
+        # Get new permissions from form
+        data = request.get_json()
+        new_permissions = data.get('permissions', [])
+        
+        # Update user permissions
+        success = auth.update_user(username, permissions=new_permissions)
+        
+        if success:
+            return jsonify({
+                'success': True,
+                'message': f'Zaktualizowano uprawnienia dla {username}',
+                'permissions': new_permissions
+            })
+        else:
+            return jsonify({'error': 'Nie udało się zaktualizować uprawnień'}), 500
+            
+    except Exception as e:
+        logger.error(f"❌ Error updating permissions: {e}")
+        return jsonify({'error': str(e)}), 500
+
+def get_all_available_permissions():
+    """Zwraca wszystkie dostępne uprawnienia pogrupowane"""
+    return {
+        'Faktury': [
+            {'code': 'view_all_invoices', 'name': 'Wszystkie faktury', 'description': 'Przeglądanie wszystkich faktur'},
+            {'code': 'view_own_invoices', 'name': 'Własne faktury', 'description': 'Przeglądanie tylko własnych faktur'},
+            {'code': 'add_invoices', 'name': 'Dodawanie faktur', 'description': 'Możliwość dodawania nowych faktur'},
+            {'code': 'edit_invoices', 'name': 'Edycja wszystkich', 'description': 'Edycja wszystkich faktur'},
+            {'code': 'edit_own_invoices', 'name': 'Edycja własnych', 'description': 'Edycja tylko własnych faktur'},
+            {'code': 'delete_invoices', 'name': 'Usuwanie faktur', 'description': 'Możliwość usuwania faktur'},
+            {'code': 'verify_invoices', 'name': 'Weryfikacja', 'description': 'Weryfikacja faktur (tylko admin/centrala)'},
+        ],
+        'Zarządzanie': [
+            {'code': 'manage_users', 'name': 'Użytkownicy', 'description': 'Zarządzanie kontami użytkowników'},
+            {'code': 'manage_categories', 'name': 'Kategorie', 'description': 'Zarządzanie kategoriami wydatków'},
+            {'code': 'manage_locations', 'name': 'Lokale', 'description': 'Zarządzanie lokalami'},
+            {'code': 'manage_settings', 'name': 'Ustawienia', 'description': 'Zarządzanie ustawieniami systemu'},
+            {'code': 'export_data', 'name': 'Export danych', 'description': 'Eksport danych do plików'},
+        ],
+        'Interfejs': [
+            {'code': 'view_sidebar_manage', 'name': 'Menu Zarządzanie', 'description': 'Widoczność sekcji zarządzania'},
+            {'code': 'view_sidebar_stats', 'name': 'Menu Statystyki', 'description': 'Widoczność menu przychody/statystyki'},
+            {'code': 'view_sidebar_bilanse', 'name': 'Menu Bilanse', 'description': 'Widoczność menu bilansów administracyjnych'},
+            {'code': 'view_advanced_table', 'name': 'Zaawansowana tabela', 'description': 'Dostęp do zaawansowanych funkcji tabeli'},
+            {'code': 'use_bulk_actions', 'name': 'Akcje grupowe', 'description': 'Możliwość wykonywania akcji na wielu elementach'},
+        ],
+        'Bilanse': [
+            {'code': 'view_own_bilanse', 'name': 'Własne bilanse', 'description': 'Przeglądanie własnych rozliczeń (dla agentów)'},
+        ]
+    }

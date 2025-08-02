@@ -1,4 +1,5 @@
 // System Analizy Faktur v1.05 - Główny JavaScript
+console.log('🚀 Script.js loading started!');
 
 // ==================== ZMIENNE GLOBALNE ====================
 let currentInvoiceData = null;
@@ -31,8 +32,24 @@ let dragStartY = 0;
 let currentTranslateX = 0;
 let currentTranslateY = 0;
 
+// FUNKCJA AKTUALIZACJI ZOOM
+function updatePreviewZoom() {
+    const zoomLevelDisplay = document.getElementById('zoomLevel');
+    const previewContent = document.getElementById('previewContent');
+    const element = previewContent ? previewContent.querySelector('iframe, img') : null;
+    
+    if (zoomLevelDisplay) {
+        zoomLevelDisplay.textContent = Math.round(previewZoomLevel * 100) + '%';
+    }
+    
+    if (element) {
+        element.style.transform = `scale(${previewZoomLevel})`;
+        element.style.width = (100 * previewZoomLevel) + '%';
+    }
+}
+
 // ZMIENNE PROGRESS BAR
-let useProgressBar = true; // Zawsze włączony dla lepszego UX
+let useProgressBar = false; // Tymczasowo wyłączony dla wielostronicowych PDF
 
 // ==================== ELEMENTY DOM ====================
 let uploadArea, singleUploadBtn, multipleUploadBtn, zipUploadBtn;
@@ -101,18 +118,34 @@ function initializeEventListeners() {
     if (payrollNextBtn) payrollNextBtn.addEventListener('click', nextPayrollPerson);
     
     // Modal events
-    const ignoreDuplicatesBtn = document.getElementById('ignoreDuplicatesBtn');
+    const ignoreDuplicateBtn = document.getElementById('ignoreDuplicate');
+    const cancelDuplicateBtn = document.getElementById('cancelDuplicate');
     const replaceProformaBtn = document.getElementById('replaceProformaBtn');
     const confirmPayrollBtn = document.getElementById('confirmPayrollBtn');
     
-    if (ignoreDuplicatesBtn) ignoreDuplicatesBtn.addEventListener('click', closeDuplicatesModal);
+    if (ignoreDuplicateBtn) ignoreDuplicateBtn.addEventListener('click', () => closeDuplicatesModal(true));
+    if (cancelDuplicateBtn) cancelDuplicateBtn.addEventListener('click', () => closeDuplicatesModal(false));
     if (replaceProformaBtn) replaceProformaBtn.addEventListener('click', handleReplaceProforma);
     if (confirmPayrollBtn) confirmPayrollBtn.addEventListener('click', handleConfirmPayroll);
     
     // Auto-calculate events
     ['kwota_netto', 'vat', 'brutto'].forEach(fieldId => {
         const field = document.getElementById(fieldId);
-        if (field) field.addEventListener('input', handleAmountCalculation);
+        if (field) {
+            field.addEventListener('input', handleAmountCalculation);
+            // 🔧 FIX: Zablokuj Enter w polach kwot
+            field.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    // Przenieś focus do następnego pola zamiast submitować
+                    const allFields = ['kwota_netto', 'vat', 'brutto'];
+                    const currentIndex = allFields.indexOf(fieldId);
+                    const nextIndex = (currentIndex + 1) % allFields.length;
+                    const nextField = document.getElementById(allFields[nextIndex]);
+                    if (nextField) nextField.focus();
+                }
+            });
+        }
     });
     
     // Other events
@@ -156,18 +189,16 @@ function initializeEventListeners() {
     
     // Progress bar jest zawsze włączony
     
-    // Przywróć stan podglądu z localStorage
-    const previewPanelVisible = localStorage.getItem('previewPanelVisible');
-    if (previewPanelVisible === 'true') {
-        const previewPanel = document.getElementById('previewPanel');
-        const container = document.querySelector('.container');
-        if (previewPanel && container) {
-            previewPanel.classList.remove('hidden');
-            container.classList.add('preview-active');
-            const toggleIcon = document.getElementById('toggleIcon');
-            if (toggleIcon) toggleIcon.textContent = '🚫';
-            console.log('🔍 Przywrócono stan podglądu z localStorage');
-        }
+    // Preview panel is disabled by default
+    const previewPanel = document.getElementById('previewPanel');
+    const container = document.querySelector('.container');
+    if (previewPanel && container) {
+        previewPanel.classList.add('hidden');
+        container.classList.remove('preview-active');
+        localStorage.setItem('previewPanelVisible', 'false');
+        const toggleIcon = document.getElementById('toggleIcon');
+        if (toggleIcon) toggleIcon.textContent = '👁️';
+        console.log('🔍 Preview panel disabled by default');
     }
     
     // Sprawdź początkowy stan terminu płatności
@@ -263,17 +294,50 @@ async function processFiles(files, type) {
         return;
     }
 
-    // Użyj progress bar dla pojedynczych plików
-    if (type === 'single' && files.length === 1) {
+    // Użyj progress bar dla WSZYSTKICH pojedynczych plików (żeby mieć wielostronicowe PDF)
+    if (files.length === 1) {
         processFileWithProgress(files[0]);
     } else {
         processFilesSync(files, type);
     }
 }
 
+// ==================== HELPER FUNCTIONS FOR PROGRESS BAR ====================
+function handleBatchResults(result) {
+    console.log('📊 Handling batch results from progress bar');
+    
+    // Extract successful results
+    const successfulResults = result.results.filter(r => r.success);
+    
+    if (successfulResults.length > 0) {
+        batchResults = successfulResults;
+        currentBatchIndex = 0;
+        showSuccess(`✅ Przetworzono ${result.total_documents} dokumentów - ${successfulResults.length} faktur do edycji`);
+        setTimeout(() => showBatchForm(), 1500);
+    } else {
+        showError('Nie udało się przetworzyć żadnej faktury');
+    }
+}
+
+function handleSingleResult(result) {
+    console.log('📊 Handling single result from progress bar');
+    
+    if (result.success) {
+        // Handle like a regular single file upload
+        if (result.type === 'payroll') {
+            showPayrollForm(result);
+        } else {
+            currentInvoiceData = result;
+            showInvoiceForm();
+        }
+    } else {
+        showError(result.error || 'Błąd przetwarzania');
+    }
+}
+
 // ==================== PROGRESS BAR PROCESSING ====================
 async function processFileWithProgress(file) {
-    console.log('📊 Using progress bar upload');
+    console.log('📊 Using progress bar upload', file.name, file.size);
     
     // WAŻNE: Wyłącz stary loading overlay
     showLoading(false);
@@ -298,6 +362,37 @@ async function processFileWithProgress(file) {
             throw new Error(error.error || 'Błąd uploadu');
         }
 
+        // Check if this is a JSON response (batch) or SSE stream (single)
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            // Handle direct JSON response (batch processing)
+            const result = await response.json();
+            
+            // Update progress to 100% and show completion
+            updateProgressOverlay(progressOverlay, 100, 'Przetwarzanie zakończone');
+            
+            // Handle the result
+            if (result.success && result.batch) {
+                // Remove progress overlay
+                setTimeout(() => {
+                    document.body.removeChild(progressOverlay);
+                    // Handle batch results
+                    handleBatchResults(result);
+                }, 1000);
+            } else if (result.success) {
+                // Single document result
+                setTimeout(() => {
+                    document.body.removeChild(progressOverlay);
+                    handleSingleResult(result);
+                }, 1000);
+            } else {
+                // Error
+                showError(result.error || 'Błąd przetwarzania');
+                document.body.removeChild(progressOverlay);
+            }
+            return;
+        }
+
         // Czytaj stream odpowiedzi (Server-Sent Events)
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
@@ -319,6 +414,7 @@ async function processFileWithProgress(file) {
                     try {
                         const data = JSON.parse(line.substring(6));
                         console.log('📊 Progress update:', data);
+                        console.log('📊 Progress value:', data.progress, 'Stage:', data.stage);
                         
                         // Aktualizuj progress bar
                         updateProgressOverlay(progressOverlay, data.progress, data.stage);
@@ -462,9 +558,16 @@ function updateProgressOverlay(overlay, progress, stage) {
 function handleUploadResult(result) {
     // Ta funkcja przetwarza wynik tak jak w sync
     console.log('📦 handleUploadResult - odpowiedź z serwera:', result);
+    window.lastUploadResponse = result; // DEBUG - zapisz ostatnią odpowiedź
     
     if (result.success) {
+        console.log('📦 DEBUG - result.batch:', result.batch);
+        console.log('📦 DEBUG - result.results:', result.results);
+        console.log('📦 DEBUG - result.total_documents:', result.total_documents);
+        console.log('📦 DEBUG - result FULL:', result);
+        
         if (result.batch) {
+            console.log('🎯 BATCH MODE DETECTED!');
             // Batch processing...
             const successfulResults = result.results.filter(r => r.success && r.type === 'invoice');
             if (successfulResults.length === 0) {
@@ -599,6 +702,43 @@ async function processFilesSync(files, type) {
                     console.log('✅ No duplicates, showing form directly');
                     showPayrollForm();
                 }
+            } else if (result.type === 'proforma_paid') {
+                // 🆕 NOWY TYP: Proforma została dodana jako opłacona
+                console.log('💰 Proforma dodana jako opłacona:', result);
+                
+                const messageHtml = `
+                    <div class="success-message proforma-paid-message">
+                        <div class="success-icon">✅</div>
+                        <div class="success-content">
+                            <h3>Proforma dodana jako opłacona</h3>
+                            <p><strong>LP ${result.lp}:</strong> ${result.message}</p>
+                            <div class="proforma-details">
+                                <p><strong>Powiązana faktura:</strong> LP${result.existing_invoice.lp} (${result.existing_invoice.kontrahent})</p>
+                                <p><strong>Status:</strong> Opłacona | <strong>Kwoty:</strong> 0.00 PLN (wszystkie)</p>
+                            </div>
+                            <p class="explanation">
+                                💡 Proforma została automatycznie dodana z zerową kwotą i statusem "Opłacona", 
+                                ponieważ znaleziono powiązaną fakturę w systemie.
+                            </p>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.insertAdjacentHTML('beforeend', `
+                    <div class="modal-overlay proforma-success-overlay" onclick="closeProformaSuccessModal()">
+                        <div class="modal proforma-success-modal" onclick="event.stopPropagation();">
+                            ${messageHtml}
+                            <div class="modal-buttons">
+                                <button class="btn btn-primary" onclick="closeProformaSuccessModal()">
+                                    OK - Kontynuuj
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `);
+                
+                // Auto-zamknij po 10 sekundach
+                setTimeout(closeProformaSuccessModal, 10000);
             } else {
                 currentInvoiceData = result.data;
                 currentInvoiceData.file_path = result.file_path;
@@ -663,43 +803,106 @@ function showProformaAlert(proformaMatch) {
         </div>
     `;
     
-    document.getElementById('proformaAlert').innerHTML = alertHtml;
+    const proformaAlert = document.getElementById('proformaAlert');
+    if (proformaAlert) proformaAlert.innerHTML = alertHtml;
 }
 
 function showDuplicatesModal(duplicates) {
-    const modalBody = document.getElementById('duplicatesModalBody');
+    console.log('🚨 showDuplicatesModal wywołana z', duplicates.length, 'duplikatów');
+    const modalBody = document.getElementById('duplicatesContent');
+    console.log('🚨 modalBody znaleziony:', !!modalBody);
+    
+    if (!modalBody) {
+        console.error('❌ Element duplicatesContent nie znaleziony!');
+        return;
+    }
+    
+    // Sprawdź czy jesteśmy w batch workflow
+    const batchProgress = (batchResults.length > 0) ? 
+        `<div class="batch-progress-info" style="background: #e3f2fd; padding: 10px; margin-bottom: 15px; border-radius: 5px; text-align: center;">
+            <strong>📄 Faktura ${currentBatchIndex + 1} z ${batchResults.length}</strong>
+        </div>` : '';
+    
     modalBody.innerHTML = `
+        ${batchProgress}
         <div class="alert alert-warning">
             <strong>⚠️ Znaleziono ${duplicates.length} podobnych faktur:</strong>
-            <p>Sprawdź czy nie dodajesz faktury ponownie. Duplikaty są wykrywane po podobnym kontrahencie, kwocie i dacie (±3 dni).</p>
+            <p>Ta faktura już istnieje w systemie. Sprawdź czy nie dodajesz jej ponownie.</p>
         </div>
         
         <div>
             ${duplicates.map(dup => `
                 <div class="duplicate-item">
                     <div class="duplicate-info">
-                        <strong>${dup.lp}</strong> - ${dup.kontrahent}<br>
-                        <small>Data: ${dup.data}</small>
+                        <strong>LP ${dup.lp}</strong> - ${dup.kontrahent}<br>
+                        <small>📄 Nr: ${dup.numer_faktury || 'Brak'} | 💰 ${dup.kwota} PLN | 📅 ${dup.data}</small>
                     </div>
-                    <div class="duplicate-amount">${dup.kwota} PLN</div>
                 </div>
             `).join('')}
         </div>
+        
+        <div class="alert alert-info">
+            <strong>💡 Co możesz zrobić:</strong>
+            <ul>
+                <li><strong>❌ Pomiń tę fakturę</strong> - przejdź do następnej bez zapisywania</li>
+                <li><strong>✓ Dodaj mimo to</strong> - jeśli to rzeczywiście nowa faktura</li>
+            </ul>
+        </div>
     `;
     
-    document.getElementById('duplicatesModal').classList.add('active');
+    // Ustaw nagłówek z postępem batch
+    const headerText = (batchResults.length > 0) ? 
+        `⚠️ DUPLIKAT - Faktura ${currentBatchIndex + 1} z ${batchResults.length}` : 
+        '⚠️ Wykryto duplikat';
+    const headerElement = document.querySelector('#duplicatesModal h3');
+    if (headerElement) {
+        headerElement.textContent = headerText;
+    }
+    
+    document.getElementById('duplicatesModal').style.display = 'flex';
 }
 
-function closeDuplicatesModal() {
-    document.getElementById('duplicatesModal').classList.remove('active');
+function closeDuplicatesModal(forceSave = false) {
+    document.getElementById('duplicatesModal').style.display = 'none';
     
-    // ✅ NAPRAWKA: Po kliknięciu "Anuluj" wróć do upload screen
-    console.log('🗙️ Anulowano duplikaty - resetowanie do upload screen');
-    resetToUpload();
+    if (forceSave) {
+        // 🔧 FIX: "Ignoruj i zapisz" - kontynuuj zapis z flagą ignorowania duplikatów
+        console.log('💾 Ignoruj duplikaty i zapisz - kontynuuję zapis');
+        saveInvoiceIgnoringDuplicates();
+    } else {
+        // ✅ NAPRAWKA: Sprawdź czy jesteśmy w batch workflow
+        console.log('🔍 DEBUG - closeDuplicatesModal:', {
+            batchResults: batchResults,
+            batchResultsLength: batchResults.length,
+            currentBatchIndex: currentBatchIndex,
+            isInBatch: batchResults.length > 0
+        });
+        
+        if (batchResults.length > 0 && currentBatchIndex < batchResults.length) {
+            console.log('🗙️ Anulowano duplikat - przechodzimy do kolejnej faktury z pliku zbiorczego');
+            console.log('🔍 DEBUG nextBatch state:', {
+                currentBatchIndex: currentBatchIndex,
+                batchResultsLength: batchResults.length,
+                nextIndex: currentBatchIndex + 1
+            });
+            
+            showSuccess(`⏭️ Duplikat pominięty - przechodzimy do faktury ${currentBatchIndex + 2} z ${batchResults.length}`);
+            
+            // Przejdź do następnej faktury
+            setTimeout(() => {
+                console.log('🔄 Wywołuję nextBatchInvoice...');
+                nextBatchInvoice();
+            }, 1500);
+        } else {
+            // Pojedyncza faktura - wróć do upload screen
+            console.log('🗙️ Anulowano duplikaty - resetowanie do upload screen');
+            resetToUpload();
+        }
+    }
     
     document.querySelector('#duplicatesModal .modal-header h2').textContent = '⚠️ Wykryto podobne faktury';
-    document.getElementById('ignoreDuplicatesBtn').textContent = 'Ignoruj i zapisz';
-    document.getElementById('ignoreDuplicatesBtn').onclick = null;
+    document.getElementById('ignoreDuplicate').textContent = 'Ignoruj i zapisz';
+    document.getElementById('ignoreDuplicate').onclick = null;
 }
 
 function showPayrollDuplicatesModal(duplicates, onContinueCallback) {
@@ -732,9 +935,9 @@ function showPayrollDuplicatesModal(duplicates, onContinueCallback) {
     `;
     
     document.querySelector('#duplicatesModal .modal-header h2').textContent = '⚠️ Wykryto podobne rachunki kadrowe';
-    document.getElementById('ignoreDuplicatesBtn').textContent = 'Kontynuuj mimo duplikatów';
+    document.getElementById('ignoreDuplicate').textContent = 'Kontynuuj mimo duplikatów';
     
-    const ignoreBtn = document.getElementById('ignoreDuplicatesBtn');
+    const ignoreBtn = document.getElementById('ignoreDuplicate');
     ignoreBtn.onclick = function() {
         closeDuplicatesModal();
         if (onContinueCallback) {
@@ -742,7 +945,7 @@ function showPayrollDuplicatesModal(duplicates, onContinueCallback) {
         }
     };
     
-    document.getElementById('duplicatesModal').classList.add('active');
+    document.getElementById('duplicatesModal').style.display = 'flex';
 }
 
 function showProformaModal(proformaMatch) {
@@ -797,7 +1000,6 @@ function showPayrollForm() {
     uploadSection.style.display = 'none';
     formSection.classList.remove('active');
     payrollFormSection.classList.add('active');
-    mainHeader.classList.add('form-active');
     
     loadCurrentPayrollPerson();
     console.log(`💰 Payroll form: ${currentPayrollIndex + 1}/${payrollEntries.length}`);
@@ -903,7 +1105,6 @@ function resetToUploadFromPayroll() {
     uploadSection.style.display = 'block';
     formSection.classList.remove('active');
     payrollFormSection.classList.remove('active');
-    mainHeader.classList.remove('form-active');
     
     document.getElementById('payrollForm').reset();
     
@@ -923,16 +1124,28 @@ function showBatchForm() {
         return;
     }
     
-    uploadSection.style.display = 'none';
-    payrollFormSection.classList.remove('active');
-    formSection.classList.add('active');
-    mainHeader.classList.add('form-active');
+    if (uploadSection) uploadSection.style.display = 'none';
+    if (payrollFormSection) payrollFormSection.classList.remove('active');
+    
+    // Show both splitContainer and formSection
+    const splitContainer = document.getElementById('splitContainer');
+    if (splitContainer) splitContainer.classList.add('active');
+    if (formSection) formSection.classList.add('active');
+    
+    // Show header status for batch workflow
+    const headerStatus = document.getElementById('headerStatus');
+    const headerPreviewBtn = document.getElementById('headerPreviewBtn');
+    if (headerStatus) headerStatus.style.display = 'block';
+    if (headerPreviewBtn) headerPreviewBtn.classList.remove('hidden');
+    console.log('🔍 showBatchForm - header elements setup');
     
     loadCurrentBatchInvoice();
     console.log(`📊 Batch form: ${currentBatchIndex + 1}/${batchResults.length}`);
 }
 
 function loadCurrentBatchInvoice() {
+    console.log('🚀 loadCurrentBatchInvoice STARTED - currentBatchIndex:', currentBatchIndex, 'batchResults.length:', batchResults.length);
+    
     if (currentBatchIndex >= batchResults.length) {
         showSuccess('✅ Wszystkie faktury przetworzone!');
         setTimeout(() => {
@@ -950,6 +1163,11 @@ function loadCurrentBatchInvoice() {
     currentDuplicates = currentBatchEntry.duplicates || [];
     currentProformaMatch = currentBatchEntry.proforma_match;
     
+    // DEBUG: Sprawdź co jest w currentBatchEntry
+    console.log('🔍 DEBUG currentBatchEntry:', currentBatchEntry);
+    console.log('🔍 DEBUG temp_files:', currentBatchEntry.temp_files);
+    console.log('🔍 DEBUG preview_file:', currentBatchEntry.preview_file);
+    
     // Ustaw plik do podglądu - priorytet: temp_files, potem preview_file
     if (currentBatchEntry.temp_files && currentBatchEntry.temp_files.length > 0) {
         currentPreviewFile = currentBatchEntry.temp_files[0];
@@ -959,46 +1177,59 @@ function loadCurrentBatchInvoice() {
         console.log('📄 Batch - plik do podglądu z preview_file:', currentPreviewFile);
     } else {
         console.log('⚠️ Batch - brak pliku do podglądu');
+        console.log('⚠️ currentBatchEntry keys:', Object.keys(currentBatchEntry));
         currentPreviewFile = null;
     }
     
     // Wypełnij formularz
     populateForm(currentBatchEntry.data);
     
-    // Aktualizuj nagłówek
-    const batchInfo = document.createElement('div');
-    batchInfo.className = 'batch-info';
-    batchInfo.innerHTML = `
-        <div class="progress-bar">
-            <div class="progress-fill" style="width: ${((currentBatchIndex + 1) / batchResults.length) * 100}%"></div>
-        </div>
-        <p>📄 Faktura <strong>${currentBatchIndex + 1}</strong> z <strong>${batchResults.length}</strong></p>
-        <p class="filename">📁 ${currentBatchEntry.filename}</p>
-    `;
     
-    // Usuń stary batch info jeśli istnieje
-    const existingBatchInfo = document.querySelector('.batch-info');
-    if (existingBatchInfo) {
-        existingBatchInfo.remove();
+    // Show header preview button and batch status
+    console.log('🔍 loadCurrentBatchInvoice - updating header info');
+    const headerPreviewBtn = document.getElementById('headerPreviewBtn');
+    const headerStatus = document.getElementById('headerStatus');
+    const headerLpInfo = document.getElementById('headerLpInfo');
+    const headerBatchInfo = document.getElementById('headerBatchInfo');
+    
+    console.log('🔍 Elements found:', {
+        headerPreviewBtn: !!headerPreviewBtn,
+        headerStatus: !!headerStatus,
+        headerLpInfo: !!headerLpInfo,
+        headerBatchInfo: !!headerBatchInfo
+    });
+    
+    if (headerPreviewBtn) {
+        headerPreviewBtn.classList.remove('hidden');
+        console.log('✅ Preview button shown in loadCurrentBatchInvoice');
+    } else {
+        console.log('❌ headerPreviewBtn element not found in loadCurrentBatchInvoice!');
+    }
+    if (headerStatus) {
+        headerStatus.style.display = 'block';
+        console.log('✅ Header status shown for batch');
+    } else {
+        console.log('❌ headerStatus element not found!');
     }
     
-    // Dodaj nowy na początek formularza (po form-header)
-    const formSection = document.getElementById('formSection');
-    const formHeader = formSection.querySelector('.form-header');
+    // Skip headerBatchInfo - using headerLpInfo for batch progress
     
-    if (formHeader && formHeader.nextSibling) {
-        formSection.insertBefore(batchInfo, formHeader.nextSibling);
+    // Update LP info in header - show batch progress instead
+    if (headerLpInfo) {
+        headerLpInfo.textContent = `Faktura ${currentBatchIndex + 1} z ${batchResults.length}`;
+        console.log('✅ Batch progress updated:', headerLpInfo.textContent);
     } else {
-        // Fallback - dodaj na koniec form-header
-        formHeader.appendChild(batchInfo);
+        console.log('❌ headerLpInfo element not found!');
     }
     
     // Zmodyfikuj przycisk zapisz
     const saveBtn = document.getElementById('saveBtn');
-    if (currentBatchIndex < batchResults.length - 1) {
-        saveBtn.innerHTML = '<span>💾</span> Zapisz i przejdź do następnej';
-    } else {
-        saveBtn.innerHTML = '<span>💾</span> Zapisz ostatnią fakturę';
+    if (saveBtn) {
+        if (currentBatchIndex < batchResults.length - 1) {
+            saveBtn.innerHTML = '<span>💾</span> Zapisz i przejdź do następnej';
+        } else {
+            saveBtn.innerHTML = '<span>💾</span> Zapisz ostatnią fakturę';
+        }
     }
     
     // Obsłuż duplikaty
@@ -1020,14 +1251,18 @@ function loadCurrentBatchInvoice() {
 }
 
 function nextBatchInvoice() {
+    console.log('📄 nextBatchInvoice wywołany - aktualny indeks:', currentBatchIndex);
     currentBatchIndex++;
+    console.log('📄 nextBatchInvoice - nowy indeks:', currentBatchIndex, 'z', batchResults.length);
     
     if (currentBatchIndex >= batchResults.length) {
+        console.log('✅ Wszystkie faktury przetworzone - resetuję');
         showSuccess('✅ Wszystkie faktury zapisane!');
         setTimeout(() => {
             resetToUpload();
         }, 2000);
     } else {
+        console.log('📄 Ładuję kolejną fakturę - indeks:', currentBatchIndex);
         loadCurrentBatchInvoice();
     }
 }
@@ -1037,10 +1272,10 @@ function resetBatchWorkflow() {
     currentBatchIndex = 0;
     currentBatchEntry = null;
     
-    // Usuń batch info
-    const batchInfo = document.querySelector('.batch-info');
-    if (batchInfo) {
-        batchInfo.remove();
+    // Hide batch info from header
+    const headerBatchInfo = document.getElementById('headerBatchInfo');
+    if (headerBatchInfo) {
+        headerBatchInfo.style.display = 'none';
     }
     
     // Przywróć oryginalny przycisk
@@ -1114,21 +1349,35 @@ function populateForm(data) {
         document.getElementById('currency').value = data.currency;
         
         if (data.currency !== 'PLN' && data.exchange_rate) {
-            document.getElementById('exchange_rate_info').style.display = 'block';
-            document.getElementById('exchange_rate').value = data.exchange_rate;
+            const exchangeRateInfo = document.getElementById('exchange_rate_info');
+            const exchangeRateField = document.getElementById('exchange_rate');
+            const exchangeRateText = document.getElementById('exchange_rate_text');
             
-            const flagEmoji = data.currency === 'USD' ? '🇺🇸' : '🇪🇺';
-            document.getElementById('exchange_rate_text').innerHTML = 
-                `${flagEmoji} 1 ${data.currency} = ${data.exchange_rate} PLN<br><small>Wykryto automatycznie</small>`;
+            if (exchangeRateInfo) exchangeRateInfo.style.display = 'block';
+            if (exchangeRateField) exchangeRateField.value = data.exchange_rate;
+            
+            if (exchangeRateText) {
+                const flagEmoji = data.currency === 'USD' ? '🇺🇸' : '🇪🇺';
+                exchangeRateText.innerHTML = 
+                    `${flagEmoji} 1 ${data.currency} = ${data.exchange_rate} PLN<br><small>Wykryto automatycznie</small>`;
+            }
         } else {
-            document.getElementById('exchange_rate_info').style.display = 'none';
-            document.getElementById('exchange_rate').value = '1.0';
+            const exchangeRateInfo = document.getElementById('exchange_rate_info');
+            const exchangeRateField = document.getElementById('exchange_rate');
+            
+            if (exchangeRateInfo) exchangeRateInfo.style.display = 'none';
+            if (exchangeRateField) exchangeRateField.value = '1.0';
         }
     } else {
-        document.getElementById('waluta').value = 'PLN';
-        document.getElementById('currency').value = 'PLN';
-        document.getElementById('exchange_rate_info').style.display = 'none';
-        document.getElementById('exchange_rate').value = '1.0';
+        const walutaField = document.getElementById('waluta');
+        const currencyField = document.getElementById('currency');
+        const exchangeRateInfo = document.getElementById('exchange_rate_info');
+        const exchangeRateField = document.getElementById('exchange_rate');
+        
+        if (walutaField) walutaField.value = 'PLN';
+        if (currencyField) currencyField.value = 'PLN';
+        if (exchangeRateInfo) exchangeRateInfo.style.display = 'none';
+        if (exchangeRateField) exchangeRateField.value = '1.0';
     }
     
     // Set defaults
@@ -1212,9 +1461,12 @@ function populateForm(data) {
         }
     }
     
-    // Update LP display
-    if (data.lp) {
-        lpDisplay.textContent = `LP: ${data.lp}`;
+    // Update LP display (only for single invoices, not batch)
+    if (data.lp && !batchResults.length) {
+        const headerLpInfo = document.getElementById('headerLpInfo');
+        if (headerLpInfo) {
+            headerLpInfo.textContent = `LP: ${data.lp}`;
+        }
     }
     
     updateDriveFileName();
@@ -1297,19 +1549,44 @@ function updateDriveFileName() {
     const cleanKontrahent = kontrahent.replace(/[^\w\s-]/g, '').substring(0, 20);
     const filename = `${lp}_${cleanKontrahent}_${kwota}zl.pdf`;
     
-    driveFileName.textContent = filename;
+    // Update bottom info (status bar removed)
+    const driveFileNameBottom = document.getElementById('driveFileNameBottom');
+    if (driveFileNameBottom) driveFileNameBottom.textContent = filename;
 }
 
 function showForm() {
-    console.log('🎯 showForm wywołane - currentPreviewFile:', currentPreviewFile);
+    console.log('🎯 showForm STARTED - currentPreviewFile:', currentPreviewFile);
+    console.log('🎯 showForm - currentInvoiceData:', currentInvoiceData);
     
-    uploadSection.style.display = 'none';
-    formSection.classList.add('active');
-    mainHeader.classList.add('form-active');
+    if (uploadSection) uploadSection.style.display = 'none';
     
-    // Przywróć stan panelu podglądu z localStorage
-    const previewVisible = localStorage.getItem('previewPanelVisible') === 'true';
-    console.log('🎯 Preview visible from localStorage:', previewVisible);
+    // Show both splitContainer and formSection
+    const splitContainer = document.getElementById('splitContainer');
+    if (splitContainer) splitContainer.classList.add('active');
+    if (formSection) formSection.classList.add('active');
+    
+    // Show header preview button and status
+    const headerPreviewBtn = document.getElementById('headerPreviewBtn');
+    const headerStatus = document.getElementById('headerStatus');
+    const headerLpInfo = document.getElementById('headerLpInfo');
+    const headerBatchInfo = document.getElementById('headerBatchInfo');
+    
+    if (headerPreviewBtn) headerPreviewBtn.classList.remove('hidden');
+    if (headerStatus) headerStatus.style.display = 'block';
+    
+    // Update LP info in header (single invoice)
+    if (headerLpInfo && currentInvoiceData && currentInvoiceData.lp) {
+        headerLpInfo.textContent = `LP: ${currentInvoiceData.lp}`;
+    }
+    
+    // Hide batch info for single invoices
+    if (headerBatchInfo) {
+        headerBatchInfo.style.display = 'none';
+    }
+    
+    // Domyślnie podgląd wyłączony dla batch workflow (zawsze zaczynamy od nowa)
+    const previewVisible = false; // Wyłączony podgląd domyślnie
+    console.log('🎯 Preview disabled by default for consistent behavior');
     
     if (previewVisible && currentPreviewFile) {
         const panel = document.getElementById('previewPanel');
@@ -1322,8 +1599,20 @@ function showForm() {
 
 function resetToUpload() {
     uploadSection.style.display = 'block';
+    
+    // Hide both splitContainer and formSection
+    const splitContainer = document.getElementById('splitContainer');
+    if (splitContainer) splitContainer.classList.remove('active');
     formSection.classList.remove('active');
-    mainHeader.classList.remove('form-active');
+    
+    // Hide header preview button and status
+    const headerPreviewBtn = document.getElementById('headerPreviewBtn');
+    const headerStatus = document.getElementById('headerStatus');
+    if (headerPreviewBtn) headerPreviewBtn.classList.add('hidden');
+    if (headerStatus) headerStatus.style.display = 'none';
+    
+    // Reset preview state
+    localStorage.setItem('previewPanelVisible', 'false');
     document.getElementById('invoiceForm').reset();
     
     document.getElementById('waluta').value = 'PLN';
@@ -1336,8 +1625,10 @@ function resetToUpload() {
     currentDuplicates = [];
     currentProformaMatch = null;
     currentPreviewFile = null;
-    lpDisplay.textContent = 'LP: AUTO';
-    driveFileName.textContent = 'NOWY_KONTRAHENT_KWOTAzl.pdf';
+    
+    // Reset drive filename display
+    const driveFileNameBottom = document.getElementById('driveFileNameBottom');
+    if (driveFileNameBottom) driveFileNameBottom.textContent = 'NOWY_KONTRAHENT_KWOTAzl.pdf';
     
     // Ukryj panel podglądu i resetuj kontener
     const previewPanel = document.getElementById('previewPanel');
@@ -1374,20 +1665,101 @@ function showLoading(show, text = 'Analizuję dokumenty...') {
 }
 
 function showError(message) {
-    errorMessage.innerHTML = `<div class="error-message">${message}</div>`;
+    if (errorMessage) {
+        errorMessage.innerHTML = `<div class="error-message">${message}</div>`;
+    }
 }
 
 function showSuccess(message) {
-    successMessage.innerHTML = `<div class="success-message">${message}</div>`;
+    if (successMessage) {
+        successMessage.innerHTML = `<div class="success-message">${message}</div>`;
+        setTimeout(() => {
+            if (successMessage) successMessage.innerHTML = '';
+        }, 5000);
+    }
+}
+
+function showOperationSummary(result) {
+    console.log('🔍 showOperationSummary called with result:', result);
+    // Utwórz modal z podsumowaniem operacji
+    const modal = document.createElement('div');
+    modal.className = 'operation-summary-modal';
+    modal.innerHTML = `
+        <div class="operation-summary-content">
+            <h3>✅ Operacja zakończona pomyślnie</h3>
+            <div class="operation-status-list">
+                <div class="status-item ${result.success ? 'success' : 'error'}">
+                    <span class="status-icon">${result.success ? '✅' : '❌'}</span>
+                    <span class="status-text">Google Sheets: ${result.success ? 'Zapisano' : 'Błąd zapisu'}</span>
+                </div>
+                
+                <div class="status-item ${result.drive_uploaded ? 'success' : 'error'}">
+                    <span class="status-icon">${result.drive_uploaded ? '✅' : '❌'}</span>
+                    <span class="status-text">Google Drive: ${result.drive_uploaded ? 'Przesłano' : (result.drive_message || 'Nie przesłano')}</span>
+                </div>
+                
+                <div class="status-item ${result.saldeo_sent ? 'success' : (result.saldeo_message === 'Nie wysyłano' ? 'neutral' : 'error')}">
+                    <span class="status-icon">${result.saldeo_sent ? '✅' : (result.saldeo_message === 'Nie wysyłano' ? '⏭️' : '❌')}</span>
+                    <span class="status-text">Saldeo: ${result.saldeo_sent ? 'Wysłano' : result.saldeo_message}</span>
+                </div>
+            </div>
+            ${result.lp ? `<div class="lp-info">LP: <strong>${result.lp}</strong></div>` : ''}
+            <div class="modal-actions">
+                <button class="upload-next-btn" id="uploadNextBtn">📄 Upload kolejnej faktury</button>
+                <div class="auto-close-info">Zamknięcie za <span id="countdown">4</span>s</div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Funkcja zamykania modala
+    const closeModal = () => {
+        modal.classList.remove('show');
+        setTimeout(() => {
+            if (modal.parentNode) {
+                document.body.removeChild(modal);
+            }
+        }, 300);
+    };
+    
+    // Obsługa przycisku "Upload kolejnej faktury"
+    const uploadNextBtn = modal.querySelector('#uploadNextBtn');
+    uploadNextBtn.addEventListener('click', () => {
+        closeModal();
+        resetToUpload(); // Przejdź do ekranu uploadu
+    });
+    
+    // Countdown timer
+    let timeLeft = 4;
+    const countdownEl = modal.querySelector('#countdown');
+    const countdownInterval = setInterval(() => {
+        timeLeft--;
+        if (countdownEl) {
+            countdownEl.textContent = timeLeft;
+        }
+        if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            closeModal();
+        }
+    }, 1000);
+    
+    // Animacja pojawiania się
     setTimeout(() => {
-        successMessage.innerHTML = '';
-    }, 5000);
+        modal.classList.add('show');
+    }, 100);
+    
+    // Zatrzymaj countdown jeśli user kliknie przycisk
+    uploadNextBtn.addEventListener('click', () => {
+        clearInterval(countdownInterval);
+    });
 }
 
 function clearMessages() {
-    errorMessage.innerHTML = '';
-    successMessage.innerHTML = '';
-    document.getElementById('proformaAlert').innerHTML = '';
+    if (errorMessage) errorMessage.innerHTML = '';
+    if (successMessage) successMessage.innerHTML = '';
+    const proformaAlert = document.getElementById('proformaAlert');
+    if (proformaAlert) proformaAlert.innerHTML = '';
 }
 
 function showPayrollSuccess(message) {
@@ -1424,7 +1796,7 @@ async function handleReplaceProforma() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                row_index: currentProformaMatch.row_index,
+                proforma_lp: currentProformaMatch.lp,
                 zero_amounts: true
             })
         });
@@ -1490,17 +1862,41 @@ async function handleConfirmPayroll() {
     }
 }
 
+// Track ongoing requests to prevent duplicates
+let pendingRequests = new Set();
+
 async function handleInvoiceFormSubmit(e) {
     e.preventDefault();
     
+    // Generate unique request ID to prevent duplicates
+    const requestId = Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    
+    // Check if similar request is already pending
+    if (pendingRequests.size > 0) {
+        showError('⚠️ Operacja już trwa. Proszę poczekać...');
+        return;
+    }
+    
+    pendingRequests.add(requestId);
+    
     const formData = new FormData(e.target);
     const data = Object.fromEntries(formData.entries());
+    data._request_id = requestId;  // Add request ID to data
     
     ['kwota_netto', 'vat', 'brutto'].forEach(field => {
         if (data[field]) {
             data[field] = parseFloat(data[field]);
         }
     });
+    
+    // Walidacja: kwota netto musi być mniejsza lub równa kwocie brutto
+    if (data.kwota_netto && data.brutto) {
+        if (data.kwota_netto > data.brutto) {
+            showError('❌ Kwota netto nie może być większa od kwoty brutto');
+            pendingRequests.delete(requestId);
+            return;
+        }
+    }
 
     if (currentInvoiceData) {
         data.lp = currentInvoiceData.lp;
@@ -1536,12 +1932,28 @@ async function handleInvoiceFormSubmit(e) {
         
         if (result.success) {
             let message = '✅ ' + result.message;
+            
+            // Szczegółowe statusy operacji
+            let statusDetails = [];
+            
             if (result.drive_uploaded) {
-                message += ' + Upload do Google Drive';
+                statusDetails.push('📁 Dodano na dysk Google Drive');
             }
+            
+            if (result.saldeo_sent) {
+                statusDetails.push('📧 Wysłano email do Saldeo');
+            } else if (result.saldeo_message && result.saldeo_message !== 'Nie wysyłano') {
+                statusDetails.push(`⚠️ Email Saldeo: ${result.saldeo_message}`);
+            }
+            
             if (result.currency && result.currency !== 'PLN') {
-                message += ` (${result.currency}, kurs: ${result.exchange_rate})`;
+                statusDetails.push(`💱 Kurs: ${result.currency} = ${result.exchange_rate} PLN`);
             }
+            
+            if (statusDetails.length > 0) {
+                message += '\n\n' + statusDetails.join('\n');
+            }
+            
             showSuccess(message);
             
             if (currentProformaMatch) {
@@ -1550,7 +1962,13 @@ async function handleInvoiceFormSubmit(e) {
                 }, 1000);
             } else if (batchResults.length > 0) {
                 // Batch workflow - przejdź do następnej faktury
+                console.log('🔍 DEBUG handleInvoiceFormSubmit - batch state:', {
+                    batchResultsLength: batchResults.length,
+                    currentBatchIndex: currentBatchIndex,
+                    shouldContinue: batchResults.length > 0
+                });
                 setTimeout(() => {
+                    console.log('📄 handleInvoiceFormSubmit - wywołuję nextBatchInvoice');
                     nextBatchInvoice();
                 }, 1500);
             } else {
@@ -1570,6 +1988,8 @@ async function handleInvoiceFormSubmit(e) {
     } catch (error) {
         showError('❌ Błąd połączenia');
     } finally {
+        // Clean up request tracking
+        pendingRequests.delete(requestId);
         saveBtn.disabled = false;
         saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
     }
@@ -1646,17 +2066,42 @@ async function handlePayrollFormSubmit(e) {
     }
 }
 
-function handleAmountCalculation() {
+function handleAmountCalculation(event) {
+    // 🔧 FIX: Dodaj śledzenie, które pole jest edytowane
+    const editedField = event?.target?.id || '';
     const netto = parseFloat(document.getElementById('kwota_netto').value) || 0;
     const vat = parseFloat(document.getElementById('vat').value) || 0;
     const brutto = parseFloat(document.getElementById('brutto').value) || 0;
 
-    if (netto > 0 && vat > 0 && brutto === 0) {
-        document.getElementById('brutto').value = (netto + vat).toFixed(2);
-    } else if (brutto > 0 && vat > 0 && netto === 0) {
-        document.getElementById('kwota_netto').value = (brutto - vat).toFixed(2);
-    } else if (brutto > 0 && netto > 0 && vat === 0) {
-        document.getElementById('vat').value = (brutto - netto).toFixed(2);
+    // Oblicz na podstawie tego, które pole użytkownik aktualnie edytuje
+    if (editedField === 'brutto') {
+        // Użytkownik edytuje brutto - przelicz netto jeśli VAT jest ustawiony
+        if (vat >= 0 && brutto > 0) {
+            document.getElementById('kwota_netto').value = (brutto - vat).toFixed(2);
+        }
+    } else if (editedField === 'kwota_netto') {
+        // Użytkownik edytuje netto - przelicz brutto
+        if (netto > 0) {
+            document.getElementById('brutto').value = (netto + vat).toFixed(2);
+        }
+    } else if (editedField === 'vat') {
+        // Użytkownik edytuje VAT - przelicz brutto na podstawie netto
+        if (netto > 0) {
+            document.getElementById('brutto').value = (netto + vat).toFixed(2);
+        } else if (brutto > 0) {
+            // Lub przelicz netto na podstawie brutto
+            document.getElementById('kwota_netto').value = (brutto - vat).toFixed(2);
+        }
+    }
+    // Jeśli nie ma editedField (stary kod), użyj poprzedniej logiki
+    else if (!editedField) {
+        if (netto > 0 && vat > 0 && brutto === 0) {
+            document.getElementById('brutto').value = (netto + vat).toFixed(2);
+        } else if (brutto > 0 && vat > 0 && netto === 0) {
+            document.getElementById('kwota_netto').value = (brutto - vat).toFixed(2);
+        } else if (brutto > 0 && netto > 0 && vat === 0) {
+            document.getElementById('vat').value = (brutto - netto).toFixed(2);
+        }
     }
     
     updateDriveFileName();
@@ -1681,11 +2126,11 @@ async function handleCurrencyChange() {
     document.getElementById('currency').value = selectedCurrency;
     
     if (selectedCurrency === 'PLN') {
-        exchangeRateInfo.style.display = 'none';
-        exchangeRateInput.value = '1.0';
+        if (exchangeRateInfo) exchangeRateInfo.style.display = 'none';
+        if (exchangeRateInput) exchangeRateInput.value = '1.0';
     } else {
-        exchangeRateInfo.style.display = 'block';
-        exchangeRateText.textContent = 'Pobieranie kursu...';
+        if (exchangeRateInfo) exchangeRateInfo.style.display = 'block';
+        if (exchangeRateText) exchangeRateText.textContent = 'Pobieranie kursu...';
         
         try {
             const dataWystawienia = document.getElementById('data_wystawienia').value;
@@ -1696,20 +2141,22 @@ async function handleCurrencyChange() {
             
             if (result.success) {
                 const rate = result.rate;
-                exchangeRateInput.value = rate;
+                if (exchangeRateInput) exchangeRateInput.value = rate;
                 
-                const flagEmoji = selectedCurrency === 'USD' ? '🇺🇸' : '🇪🇺';
-                exchangeRateText.innerHTML = `${flagEmoji} 1 ${selectedCurrency} = ${rate} PLN<br><small>Data: ${result.date}</small>`;
+                if (exchangeRateText) {
+                    const flagEmoji = selectedCurrency === 'USD' ? '🇺🇸' : '🇪🇺';
+                    exchangeRateText.innerHTML = `${flagEmoji} 1 ${selectedCurrency} = ${rate} PLN<br><small>Data: ${result.date}</small>`;
+                }
                 
                 updateCurrencyAmounts(selectedCurrency, rate);
                 
             } else {
-                exchangeRateText.textContent = `❌ Błąd pobierania kursu: ${result.error}`;
-                exchangeRateInput.value = '1.0';
+                if (exchangeRateText) exchangeRateText.textContent = `❌ Błąd pobierania kursu: ${result.error}`;
+                if (exchangeRateInput) exchangeRateInput.value = '1.0';
             }
         } catch (error) {
-            exchangeRateText.textContent = '❌ Błąd połączenia z API';
-            exchangeRateInput.value = '1.0';
+            if (exchangeRateText) exchangeRateText.textContent = '❌ Błąd połączenia z API';
+            if (exchangeRateInput) exchangeRateInput.value = '1.0';
         }
     }
 }
@@ -1904,6 +2351,11 @@ function togglePreview() {
     
     console.log('🔍 togglePreview - currentPreviewFile:', currentPreviewFile);
     
+    if (!panel) {
+        console.warn('⚠️ previewPanel not found');
+        return;
+    }
+    
     if (panel.classList.contains('hidden')) {
         panel.classList.remove('hidden');
         container.classList.add('preview-active');
@@ -1920,13 +2372,13 @@ function togglePreview() {
 
 function closePreview() {
     const panel = document.getElementById('previewPanel');
-    const toggleIcon = document.getElementById('toggleIcon');
+    const headerToggleIcon = document.getElementById('headerToggleIcon');
     const previewContent = document.getElementById('previewContent');
     const container = document.querySelector('.container');
     
     panel.classList.add('hidden');
     container.classList.remove('preview-active');
-    toggleIcon.textContent = '👁️';
+    if (headerToggleIcon) headerToggleIcon.textContent = '👁️';
     
     // Usuń keyboard listener
     if (previewContent._keyHandler) {
@@ -1958,22 +2410,45 @@ function loadPreview() {
     // Przygotuj ścieżkę do preview
     let previewPath = currentPreviewFile;
     
-    // Jeśli to pełna ścieżka /tmp/, wyciągnij tylko nazwę pliku
-    if (previewPath.startsWith('/tmp/')) {
+    console.log('📄 Oryginalna ścieżka:', previewPath);
+    
+    // Dla plików tymczasowych w /var/folders/, użyj pełnej ścieżki bez /
+    if (previewPath.startsWith('/var/folders/')) {
+        // Usuń pierwsza / żeby backend mógł to rozpoznać jako pełną ścieżkę
+        previewPath = previewPath.substring(1);
+        console.log('📄 macOS temp file path (bez /):', previewPath);
+    }
+    // Dla innych ścieżek, wyciągnij tylko nazwę pliku
+    else if (previewPath.includes('/')) {
         const parts = previewPath.split('/');
-        previewPath = parts[parts.length - 1]; // Tylko nazwa pliku
+        previewPath = parts[parts.length - 1];
+        console.log('📄 Nazwa pliku do preview:', previewPath);
     }
     
-    console.log('📄 Ścieżka do preview:', previewPath);
+    console.log('📄 Finalna ścieżka do preview:', previewPath);
     
     if (fileExt === 'pdf') {
         // PDF - użyj iframe
         console.log('📄 Tworzę iframe dla PDF');
         const iframe = document.createElement('iframe');
-        iframe.src = `/preview/${previewPath}`;
+        // Use the full path for preview
+        const previewUrl = `/preview/${encodeURIComponent(previewPath)}`;
+        iframe.src = previewUrl;
         iframe.className = 'preview-pdf';
+        iframe.style.width = '100%';
+        iframe.style.height = 'calc(100vh - 200px)';
+        iframe.style.minHeight = '800px';
+        iframe.style.border = 'none';
         previewContent.appendChild(iframe);
         console.log('📄 Iframe utworzony z src:', iframe.src);
+        
+        // Debug: check if iframe loads
+        iframe.onload = function() {
+            console.log('✅ Iframe loaded successfully');
+        };
+        iframe.onerror = function() {
+            console.error('❌ Iframe loading error');
+        };
     } else if (['jpg', 'jpeg', 'png'].includes(fileExt)) {
         // Obraz
         console.log('📄 Tworzę img dla obrazu');
@@ -2099,154 +2574,91 @@ function applyZoom() {
 
 function setupPanning() {
     const previewContent = document.getElementById('previewContent');
-    
-    // Usuń stare event listenery jeśli istnieją
-    if (previewContent._panningSetup) return;
-    
-    const handleMouseDown = (e) => {
-        console.log('🖱️ mousedown - zoom level:', previewZoomLevel);
-        if (previewZoomLevel <= 1) {
-            console.log('⚠️ Zoom <= 1, pomijam przesuwanie');
-            return; // Przesuwanie tylko gdy przybliżone
-        }
-        
-        console.log('✅ Rozpoczynam przesuwanie');
-        isDragging = true;
-        dragStartX = e.clientX - currentTranslateX;
-        dragStartY = e.clientY - currentTranslateY;
-        previewContent.classList.add('dragging');
-        e.preventDefault();
-    };
-    
-    const handleMouseMove = (e) => {
-        if (!isDragging) return;
-        
-        currentTranslateX = e.clientX - dragStartX;
-        currentTranslateY = e.clientY - dragStartY;
-        applyZoom();
-    };
-    
-    const handleMouseUp = () => {
-        isDragging = false;
-        previewContent.classList.remove('dragging');
-    };
-    
-    const handleDoubleClick = () => {
-        currentTranslateX = 0;
-        currentTranslateY = 0;
-        applyZoom();
-    };
+    if (!previewContent || previewContent._panningSetup) return;
     
     // Wyłącz domyślne gesty przeglądarki
     previewContent.style.touchAction = 'none';
     previewContent.style.userSelect = 'none';
     
     // Mouse events
-    previewContent.addEventListener('mousedown', handleMouseDown);
-    previewContent.addEventListener('mousemove', handleMouseMove);
-    previewContent.addEventListener('mouseup', handleMouseUp);
-    previewContent.addEventListener('mouseleave', handleMouseUp);
-    previewContent.addEventListener('dblclick', handleDoubleClick);
+    previewContent.addEventListener('mousedown', function(e) {
+        if (previewZoomLevel <= 1) return;
+        isDragging = true;
+        dragStartX = e.clientX - currentTranslateX;
+        dragStartY = e.clientY - currentTranslateY;
+        previewContent.classList.add('dragging');
+        e.preventDefault();
+    });
     
-    // Touch events dla trackpada/touch devices
-    previewContent.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 1) {
-            const touch = e.touches[0];
-            handleMouseDown({
-                clientX: touch.clientX,
-                clientY: touch.clientY,
-                preventDefault: () => e.preventDefault()
-            });
-        }
-    }, { passive: false });
+    previewContent.addEventListener('mousemove', function(e) {
+        if (!isDragging) return;
+        currentTranslateX = e.clientX - dragStartX;
+        currentTranslateY = e.clientY - dragStartY;
+        applyZoom();
+    });
     
-    previewContent.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 1 && isDragging) {
-            const touch = e.touches[0];
-            handleMouseMove({
-                clientX: touch.clientX,
-                clientY: touch.clientY
-            });
-            e.preventDefault();
-        }
-    }, { passive: false });
+    previewContent.addEventListener('mouseup', function() {
+        isDragging = false;
+        previewContent.classList.remove('dragging');
+    });
     
-    previewContent.addEventListener('touchend', handleMouseUp, { passive: false });
+    previewContent.addEventListener('mouseleave', function() {
+        isDragging = false;
+        previewContent.classList.remove('dragging');
+    });
     
-    // Wheel event dla macOS trackpad
-    previewContent.addEventListener('wheel', (e) => {
-        if (previewZoomLevel > 1 && (e.ctrlKey || e.metaKey)) {
-            // Zoom with trackpad
-            e.preventDefault();
-            return;
-        }
+    previewContent.addEventListener('dblclick', function() {
+        currentTranslateX = 0;
+        currentTranslateY = 0;
+        applyZoom();
+    });
+    
+    // Wheel event
+    previewContent.addEventListener('wheel', function(e) {
         if (previewZoomLevel > 1) {
-            // Pan with trackpad
+            if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                return;
+            }
             e.preventDefault();
             currentTranslateX -= e.deltaX * 0.5;
             currentTranslateY -= e.deltaY * 0.5;
             applyZoom();
         }
-    }, { passive: false });
+    });
     
-    // Keyboard navigation dla przesuwania
-    const handleKeyDown = (e) => {
+    // Keyboard navigation
+    document.addEventListener('keydown', function(e) {
         if (previewZoomLevel <= 1) return;
-        
-        const step = 20; // piksele przesunięcia
+        const step = 20;
         let moved = false;
         
-        switch(e.key) {
-            case 'ArrowLeft':
-            case 'a':
-            case 'A':
-                currentTranslateX += step;
-                moved = true;
-                break;
-            case 'ArrowRight':
-            case 'd':
-            case 'D':
-                currentTranslateX -= step;
-                moved = true;
-                break;
-            case 'ArrowUp':
-            case 'w':
-            case 'W':
-                currentTranslateY += step;
-                moved = true;
-                break;
-            case 'ArrowDown':
-            case 's':
-            case 'S':
-                currentTranslateY -= step;
-                moved = true;
-                break;
-            case 'Home':
-            case 'r':
-            case 'R':
-                // Reset pozycji
-                currentTranslateX = 0;
-                currentTranslateY = 0;
-                moved = true;
-                break;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+            currentTranslateX += step;
+            moved = true;
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+            currentTranslateX -= step;
+            moved = true;
+        } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+            currentTranslateY += step;
+            moved = true;
+        } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+            currentTranslateY -= step;
+            moved = true;
+        } else if (e.key === 'Home' || e.key === 'r' || e.key === 'R') {
+            currentTranslateX = 0;
+            currentTranslateY = 0;
+            moved = true;
         }
         
         if (moved) {
             e.preventDefault();
             applyZoom();
-            console.log('⌨️ Przesunięto klawiaturą:', e.key);
         }
-    };
+    });
     
-    // Dodaj listener tylko gdy panel jest otwarty i zoom > 1
-    document.addEventListener('keydown', handleKeyDown);
-    
-    // Zapisz referencję żeby móc usunąć
-    previewContent._keyHandler = handleKeyDown;
-    
-    // Oznacz że panning jest już ustawiony
     previewContent._panningSetup = true;
-    console.log('📱 setupPanning: Event listenery dodane (z keyboard + touch support)');
+    console.log('📱 setupPanning: Event listenery dodane');
 }
 
 // ==================== INICJALIZACJA ====================
@@ -2267,9 +2679,9 @@ window.addEventListener('load', function() {
     formSection = document.getElementById('formSection');
     errorMessage = document.getElementById('errorMessage');
     successMessage = document.getElementById('successMessage');
-    lpDisplay = document.getElementById('lpDisplay');
-    driveFileName = document.getElementById('driveFileName');
-    mainHeader = document.getElementById('mainHeader');
+    // lpDisplay element removed - using headerLpInfo now
+    // driveFileName element removed - using driveFileNameBottom now
+    // mainHeader element removed - no longer used in current template
     
     // Elementy DOM payroll
     payrollFormSection = document.getElementById('payrollFormSection');
@@ -2303,6 +2715,180 @@ window.addEventListener('load', function() {
         numer_konta.setAttribute('required', 'required');
     }
     
+    // Preview controls
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const fitBtn = document.getElementById('fitBtn');
+    const closePreviewBtn = document.getElementById('closePreviewBtn');
+    const zoomLevelDisplay = document.getElementById('zoomLevel');
+    const headerPreviewBtn = document.getElementById('headerPreviewBtn');
+    
+    if (zoomInBtn) {
+        zoomInBtn.addEventListener('click', () => {
+            previewZoomLevel = Math.min(previewZoomLevel + 0.25, 3);
+            updatePreviewZoom();
+        });
+    }
+    
+    if (zoomOutBtn) {
+        zoomOutBtn.addEventListener('click', () => {
+            previewZoomLevel = Math.max(previewZoomLevel - 0.25, 0.25);
+            updatePreviewZoom();
+        });
+    }
+    
+    if (fitBtn) {
+        fitBtn.addEventListener('click', () => {
+            previewZoomLevel = 1;
+            updatePreviewZoom();
+            // Reset position
+            const previewContent = document.getElementById('previewContent');
+            const element = previewContent.querySelector('iframe, img');
+            if (element) {
+                element.style.transform = `scale(${previewZoomLevel})`;
+            }
+        });
+    }
+    
+    if (closePreviewBtn) {
+        closePreviewBtn.addEventListener('click', () => {
+            const previewPanel = document.getElementById('previewPanel');
+            const headerToggleIcon = document.getElementById('headerToggleIcon');
+            if (previewPanel) {
+                previewPanel.classList.add('hidden');
+                if (headerToggleIcon) headerToggleIcon.textContent = '👁️';
+                localStorage.setItem('previewPanelVisible', 'false');
+            }
+        });
+    }
+    
+    if (headerPreviewBtn) {
+        headerPreviewBtn.addEventListener('click', () => {
+            const previewPanel = document.getElementById('previewPanel');
+            const headerToggleIcon = document.getElementById('headerToggleIcon');
+            const container = document.querySelector('.container');
+            
+            if (previewPanel) {
+                if (previewPanel.classList.contains('hidden')) {
+                    previewPanel.classList.remove('hidden');
+                    if (headerToggleIcon) headerToggleIcon.textContent = '🚫';
+                    if (container) container.classList.add('preview-active');
+                    localStorage.setItem('previewPanelVisible', 'true');
+                    loadPreview();
+                } else {
+                    previewPanel.classList.add('hidden');
+                    if (headerToggleIcon) headerToggleIcon.textContent = '👁️';
+                    if (container) container.classList.remove('preview-active');
+                    localStorage.setItem('previewPanelVisible', 'false');
+                }
+            }
+        });
+    }
+    
     // v1.4: Pokaż statystyki uczenia w konsoli
     showLearningStats();
 });
+
+function closeProformaSuccessModal() {
+    const modal = document.querySelector('.proforma-success-overlay');
+    if (modal) {
+        modal.remove();
+    }
+    // Powrót do ekranu uploadu
+    resetToUpload();
+}
+
+async function saveInvoiceIgnoringDuplicates() {
+    // 🔧 FIX: Zapisz fakturę ignorując duplikaty
+    const invoiceForm = document.getElementById('invoiceForm');
+    if (!invoiceForm) {
+        showError('❌ Nie znaleziono formularza');
+        return;
+    }
+    
+    const formData = new FormData(invoiceForm);
+    const data = Object.fromEntries(formData.entries());
+    
+    // Dodaj flagę ignorowania duplikatów
+    data.ignore_duplicates = true;
+    data._request_id = Date.now() + '_ignore_' + Math.random().toString(36).substr(2, 9);
+    
+    // Skopiuj logikę z handleInvoiceFormSubmit
+    ['kwota_netto', 'vat', 'brutto'].forEach(field => {
+        if (data[field]) {
+            data[field] = parseFloat(data[field]);
+        }
+    });
+    
+    // Walidacja: kwota netto musi być mniejsza lub równa kwocie brutto
+    if (data.kwota_netto && data.brutto) {
+        if (data.kwota_netto > data.brutto) {
+            showError('❌ Kwota netto nie może być większa od kwoty brutto');
+            return;
+        }
+    }
+
+    if (currentInvoiceData) {
+        data.lp = currentInvoiceData.lp;
+        data.data_dodania = currentInvoiceData.data_dodania;
+        data.file_path = currentInvoiceData.file_path;
+        data.temp_files = currentInvoiceData.temp_files;
+    }
+
+    if (!data.exchange_rate) {
+        data.exchange_rate = 1.0;
+    } else {
+        data.exchange_rate = parseFloat(data.exchange_rate);
+    }
+    
+    const sendToSaldeo = document.getElementById('sendToSaldeo').checked;
+    data.send_to_saldeo = sendToSaldeo;
+
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span>⏳</span> Zapisywanie (ignoruję duplikaty)...';
+
+    try {
+        const response = await fetch('/save_v105', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            // Pokaż podsumowanie operacji w modalu
+            console.log('✅ Showing operation summary modal');
+            showOperationSummary(result);
+            
+            // ✅ NAPRAWKA: Sprawdź czy jesteśmy w batch workflow
+            setTimeout(() => {
+                console.log('🔍 DEBUG after save - batch state:', {
+                    batchResultsLength: batchResults.length,
+                    currentBatchIndex: currentBatchIndex,
+                    maxIndex: batchResults.length - 1,
+                    condition1: batchResults.length > 0,
+                    condition2: currentBatchIndex < batchResults.length - 1,
+                    shouldContinue: batchResults.length > 0 && currentBatchIndex < batchResults.length - 1
+                });
+                
+                if (batchResults.length > 0 && currentBatchIndex < batchResults.length - 1) {
+                    console.log('📄 Sukces zapisu - przechodzimy do następnej faktury w batch');
+                    nextBatchInvoice();
+                } else {
+                    console.log('📄 Sukces zapisu - resetowanie (koniec batch lub pojedyncza faktura)');
+                    resetToUpload();
+                }
+            }, 1500);
+        } else {
+            showError(`❌ ${result.error || 'Błąd zapisu'}`);
+        }
+    } catch (error) {
+        console.error('❌ Błąd zapisu:', error);
+        showError('❌ Błąd połączenia z serwerem');
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
+    }
+}

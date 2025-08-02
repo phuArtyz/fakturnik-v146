@@ -84,21 +84,32 @@ ssh root@134.122.80.166 "cd /opt/faktury-app && grep -c '\"firstName\"' system_m
 // agent_invoices.json - GENERATED INVOICES
 ```
 
-## KLUCZOWE OSIĄGNIĘCIA DZISIEJSZEJ SESJI (2025-07-28)
+## KLUCZOWE OSIĄGNIĘCIA DZISIEJSZEJ SESJI (2025-07-31)
 
-### 📊 ZAAWANSOWANA TABELA - PEŁNA FUNKCJONALNOŚĆ
+### 🔧 SIDEBAR & USER MANAGEMENT FIXES
+- **Sidebar persistence fix** - opcja "Użytkownicy" nie znika już przy przechodzeniu na inne strony
+  - Problem: `tabela_zaawansowana.py` nie przekazywał `permissions` w session
+  - Fix: Dodano `'permissions': session.get('permissions', [])` do `get_current_user()`
+- **Routing conflicts resolved** - usunięto konflikt między `/users` w app.py i main.py
+  - Usunięto duplikującą route w `main.py` blueprint
+  - `/users` teraz właściwie wyświetla interface zarządzania użytkownikami
+- **UI improvements** - przyciski Google Sheets/Drive ukryte na stronach user management
+  - Dodano `{% block header_actions %}` override w `users.html` i `manage_user_form.html`
+  - Przycisk "Dodaj użytkownika" przeniesiony do nagłówka z dobrym stylem
+  - Usunięto niepotrzebny przycisk "Powrót"
+
+### 🚀 PRODUCTION DEPLOYMENT
+- **Safe deploy** - wrzucono poprawki na serwer produkcyjny (134.122.80.166)
+- **Code-only transfer** - rsync bez plików danych (zgodnie z zasadami bezpieczeństwa)
+- **Service restart** - `systemctl restart faktury-app` wykonany pomyślnie
+
+### 📊 ZAAWANSOWANA TABELA - PEŁNA FUNKCJONALNOŚĆ (2025-07-30)
 - **Filtry dat** - działają poprawnie po dacie wystawienia (nie utworzenia)
 - **Custom widoki** - tworzenie, zapisywanie, zarządzanie własnymi widokami kolumn
+- **USER-SPECIFIC VIEWS** - custom widoki są teraz per-user (localStorage z username prefix)
 - **Zapamiętywanie preferencji** - ostatnio użyty widok (standard + custom) zapisuje się w localStorage
 - **Dropdown nazwy** - poprawne wyświetlanie nazw custom widoków zamiast "Google Sheets"
 - **Typ kosztu fixed** - tylko "Stały" i "Zmienny" zamiast błędnych opcji
-
-### 🔧 TECHNICAL DEEP DIVE
-- **Period filters debugging** - naprawiono event listeners i funkcje setPeriod/applyDateFilter
-- **Custom views mechanism** - przepisano z ukrywania kolumn na prawdziwe presety
-- **localStorage integration** - pełne zarządzanie preferencjami użytkownika  
-- **Timing issues fixed** - rozwiązano problemy z kolejnością ładowania dropdown opcji
-- **Data source correction** - naprawiono system_memory.json dla typu kosztu
 
 ### 📋 POPRZEDNIE OSIĄGNIĘCIA (2025-07-27)
 - **Lokale management** - zarządzanie salami, CRUD operations
@@ -130,18 +141,110 @@ ssh root@134.122.80.166 "cd /opt/faktury-app && grep -c '\"firstName\"' system_m
 
 ## DEPLOYMENT DATA STRATEGY
 
-### KRYTYCZNA ZASADA
+### 🔒 KRYTYCZNA ZASADA BEZPIECZEŃSTWA
 ⚠️ **PRODUKCJA = ŹRÓDŁO PRAWDY** dla danych
+🛡️ **NIGDY nie kopiuj danych z LOKALA na PRODUKCJĘ**
+
+### 📁 PLIKI DANYCH (NIGDY nie deploy na prod)
+- `data/fakturnik.db` - baza faktury SQLite
+- `system_memory.json` - kategorie, ajenci, lokale
+- `data/users.json` - konta użytkowników  
+- `data/monthly_balances.json` - bilanse miesięczne
+- `data/revenue_entries.json` - wpisy przychodów
+- Wszystkie pliki w folderze `/data/`
+
+## 🔐 ZAAWANSOWANY SYSTEM BACKUPÓW (2025-08-01)
+
+### 📋 KRYTYCZNE PLIKI DO BACKUPU
+**❗ UWAGA: Przy dodawaniu nowych plików z danymi, ZAWSZE dodaj je do tej listy:**
+
+```bash
+# Lista w scripts/advanced_backup.sh - CRITICAL_FILES array
+CRITICAL_FILES=(
+    "data/fakturnik.db"                    # Główna baza SQLite
+    "data/users.json"                      # Konta użytkowników
+    "system_memory.json"                   # Ajenci, kategorie, lokale
+    "fakturnik.json"                       # Baza AI (287 kontrahentów)
+    "monthly_balances.json"                # Bilanse miesięczne  
+    "revenue_entries.json"                 # Wpisy przychodów
+    "agent_invoices.json"                  # Wygenerowane faktury
+    "kontrahenci_baza.json"                # Baza kontrahentów
+    "parser_learning.json"                 # Nauka parsera AI
+    "parser_memory.json"                   # Pamięć parsera
+    "currency_cache.json"                  # Cache walut
+    # 🔄 DODAJ TUTAJ NOWE PLIKI Z DANYMI
+)
+```
+
+### 🛠️ PROCEDURA DODAWANIA NOWYCH PLIKÓW:
+1. **Dodaj do `CRITICAL_FILES`** w `scripts/advanced_backup.sh`
+2. **Dodaj do health check** w `scripts/backup_monitor.sh` (sekcja `critical_files`)
+3. **Dodaj do restore logic** w `scripts/restore_backup.sh` (sekcja kopiowania)
+4. **Przetestuj backup/restore** nowego pliku
+5. **Zaktualizuj dokumentację** w CLAUDE.md
+
+### 📊 WIELOPOZIOMOWE BACKUPY:
+- **POZIOM 1 - Codzienny (02:00)** - Krytyczne pliki (7 dni przechowywania)
+- **POZIOM 2 - Tygodniowy (niedziela)** - Pełny backup z kodem (8 tygodni)  
+- **POZIOM 3 - Miesięczny (1. dzień)** - Archiwalny backup (1 rok)
+- **POZIOM 4 - Google Sheets** - Synchronizacja online
+
+### ⏰ HARMONOGRAM MONITOROWANIA:
+- **02:00** - Automatyczny backup (`advanced_backup.sh`)
+- **08:00** - Monitor poranny (`backup_monitor.sh`)
+- **20:00** - Monitor wieczorny (`backup_monitor.sh`)
+
+### 🚨 ALERTY I MONITORING:
+- Weryfikacja integralności archiwów (tar test)
+- Sprawdzanie aktualności (max 1 dzień)
+- Health check wszystkich krytycznych plików
+- Status logowany do `/var/log/faktury-backup.log` i `/var/log/faktury-monitor.log`
+
+### 📂 STRUKTURA BACKUPÓW:
+```
+/opt/faktury-app/backups/
+├── local/          # Backupy dzienne (7 dni)
+├── offsite/        # Backupy tygodniowe/miesięczne  
+└── google/         # Sync Google Sheets
+```
+
+### 🔄 PROCEDURA PRZYWRACANIA:
+```bash
+# Lista dostępnych backupów
+/opt/faktury-app/scripts/restore_backup.sh --list
+
+# Interaktywne przywracanie
+/opt/faktury-app/scripts/restore_backup.sh --interactive
+
+# Test backupu przed przywróceniem
+/opt/faktury-app/scripts/restore_backup.sh --test backup_file.tar.gz
+```
+
+### 💻 KIERUNEK PRZEPŁYWU DANYCH
+```
+PRODUKCJA → LOKAL    ✅ Bezpieczne (sync do testów)
+LOKAL → PRODUKCJA    ❌ ZABRONIONE (ryzyko nadpisania)
+```
 
 ### STANDARDOWY WORKFLOW
-1. Deploy kod (bez JSON) → 2. Sync dane z prod → 3. Verify
+1. **Deploy tylko kod** (`./deploy-safe.sh`) - pliki .py, .html, .css
+2. **Backup danych** przed każdą zmianą na prod
+3. **Sync dane z prod** jeśli potrzeba testów lokalnie
+4. **Verify** działanie bez ryzyka dla danych
 
-### WYJĄTEK DZISIEJSZY (2025-07-27)
+### BEZPIECZNE DEPLOY COMMANDS
 ```bash
-# Backup created: system_memory_backup_20250727_234716.json
-# Full 19 agents deployed to production
-# Service restarted successfully
+# ✅ BEZPIECZNE - tylko kod
+./deploy-safe.sh
+rsync --exclude='*.json' --exclude='data/' ...
+
+# ❌ NIEBEZPIECZNE - z danymi  
+scp system_memory.json root@134.122.80.166:/opt/faktury-app/
+scp -r data/ root@134.122.80.166:/opt/faktury-app/
 ```
+
+### HISTORYCZNE WYJĄTKI (uzasadnione)
+- **2025-07-27**: Deploy pełnej bazy 19 ajentów (jednorazowo, z backup)
 
 ## BRAND COLORS & DESIGN
 - **Primary Green**: #AFD117 (main actions, brand elements)
@@ -218,5 +321,5 @@ ssh root@134.122.80.166 "cd /opt/faktury-app && grep -c '\"firstName\"' system_m
 - **v1.3**: Billing system + Lokale management + Baza AI (2025-07-27)
 
 ---
-**Last Updated**: 2025-07-28 00:05
-**Status**: ✅ Production Ready - 19 ajentów, pełny billing system, zaawansowana tabela
+**Last Updated**: 2025-07-31 23:59
+**Status**: ✅ Production Ready - 19 ajentów, pełny billing system, naprawiony sidebar i user management

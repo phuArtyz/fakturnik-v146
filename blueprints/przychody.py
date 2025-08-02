@@ -24,12 +24,20 @@ logger = logging.getLogger(__name__)
 @przychody_bp.route('/przychody')
 def przychody_main():
     """Główna strona przychodów - przekierowanie do Import CSV"""
+    from flask import g
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+        
     return redirect(url_for('przychody.import_csv'))
 
 @przychody_bp.route('/przychody/import')
 def import_csv():
     """Strona importu CSV z przychodami"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         memory = get_system_memory()
         revenue_service = get_revenue_service()
         
@@ -47,6 +55,10 @@ def import_csv():
 def weryfikacja_danych():
     """Strona weryfikacji i poprawek danych"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         revenue_service = get_revenue_service()
         summary = revenue_service.get_revenue_summary()
         
@@ -61,6 +73,10 @@ def weryfikacja_danych():
 def historia_importow():
     """Strona historii importów"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         revenue_service = get_revenue_service()
         summary = revenue_service.get_revenue_summary()
         
@@ -79,6 +95,10 @@ def historia_importow():
 def upload_csv():
     """Upload and parse CSV file with revenues"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         if 'csv_file' not in request.files:
             return jsonify({'error': 'Brak pliku CSV'}), 400
         
@@ -111,6 +131,10 @@ def upload_csv():
 def save_revenues():
     """Save parsed revenues to database"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         if not data:
             return jsonify({'error': 'Brak danych do zapisu'}), 400
@@ -142,6 +166,10 @@ def save_revenues():
 def get_summary():
     """Get revenue summary for all periods"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         period = request.args.get('period')
         revenue_service = get_revenue_service()
         summary = revenue_service.get_revenue_summary(period)
@@ -154,6 +182,10 @@ def get_summary():
 def get_revenue_breakdown():
     """Get revenue breakdown with 52%/10%/38% split for display table"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         period = request.args.get('period')
         if not period:
             return jsonify({'error': 'Brak parametru period'}), 400
@@ -169,6 +201,10 @@ def get_revenue_breakdown():
 def get_parse_result_breakdown():
     """Get revenue breakdown directly from parse result (for showing partial data)"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         parse_result = data.get('parse_result')
         
@@ -221,6 +257,10 @@ def get_parse_result_breakdown():
 def handle_missing_ids():
     """Handle missing company IDs - guide user to add business units"""
     try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
         data = request.get_json()
         missing_ids = data.get('missing_ids', [])
         

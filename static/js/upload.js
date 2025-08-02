@@ -144,6 +144,30 @@ class UploadManager {
         }
 
         this.currentFile = file;
+        
+        // 🆕 Check for multipage documents before upload
+        if (window.multipageManager) {
+            try {
+                const needsMultipageUI = await window.multipageManager.checkMultipage(file);
+                if (needsMultipageUI) {
+                    console.log('🔍 Multipage interface shown, waiting for user decision');
+                    return; // Stop here, let user decide in multipage interface
+                }
+            } catch (error) {
+                console.warn('⚠️ Multipage check failed, continuing with normal upload:', error);
+            }
+        }
+        
+        this.continueUpload();
+    }
+
+    async continueUpload() {
+        const file = this.currentFile;
+        if (!file) {
+            console.error('❌ No current file to upload');
+            return;
+        }
+        
         console.log('📊 Using progress bar upload');
         this.showProgress('Przesyłanie pliku...');
         
@@ -310,6 +334,7 @@ class UploadManager {
         document.getElementById('lokal').value = data.lokal || '';
         document.getElementById('kategoria').value = data.kategoria || '';
         document.getElementById('przedmiot').value = data.opis || '';
+        document.getElementById('potwierdzenie').value = data.potwierdzenie || '';
         
         // Set default values if not provided
         if (data.typ_dokumentu) {
@@ -342,10 +367,19 @@ class UploadManager {
             kategoria: document.getElementById('kategoria').value,
             typ_kosztu: document.getElementById('typ_kosztu').value,
             status_platnosci: document.getElementById('status_platnosci').value,
+            potwierdzenie: document.getElementById('potwierdzenie').value,
             numer_konta: document.getElementById('numer_konta').value,
             exchange_rate: document.getElementById('exchange_rate').value,
             filename: this.currentFile?.name
         };
+
+        await this.saveInvoice(formData);
+    }
+
+    async saveInvoice(formData, ignoreDuplicates = false) {
+        if (ignoreDuplicates) {
+            formData.ignore_duplicates = true;
+        }
 
         try {
             this.setFormLoading(true);
@@ -364,6 +398,9 @@ class UploadManager {
                 this.showNotification('success', `Faktura zapisana pomyślnie! LP: ${result.lp_number}`);
                 // Keep form visible for potential new upload
                 // User can click "Nowy upload" button to reset
+            } else if (result.show_duplicates_modal && result.duplicates) {
+                // Show duplicates modal
+                this.showDuplicatesModal(result.duplicates, formData);
             } else {
                 this.showNotification('error', result.error || 'Błąd podczas zapisu');
             }
@@ -372,6 +409,87 @@ class UploadManager {
         } finally {
             this.setFormLoading(false);
         }
+    }
+
+    showDuplicatesModal(duplicates, formData) {
+        // Create modal if it doesn't exist
+        let modal = document.getElementById('duplicatesModal');
+        if (!modal) {
+            modal = this.createDuplicatesModal();
+        }
+
+        // Populate duplicates list
+        const duplicatesList = modal.querySelector('#duplicatesList');
+        duplicatesList.innerHTML = '';
+        
+        duplicates.forEach(dup => {
+            const item = document.createElement('div');
+            item.className = 'duplicate-item mb-2 p-2 border rounded';
+            item.innerHTML = `
+                <strong>LP ${dup.lp_number}</strong> - ${dup.kontrahent}<br>
+                <small>Numer: ${dup.numer_faktury} | Data: ${dup.data_wystawienia} | Kwota: ${dup.kwota_brutto} zł</small>
+            `;
+            duplicatesList.appendChild(item);
+        });
+
+        // Store form data for later use
+        this.pendingFormData = formData;
+
+        // Show modal
+        modal.style.display = 'block';
+    }
+
+    createDuplicatesModal() {
+        const modal = document.createElement('div');
+        modal.id = 'duplicatesModal';
+        modal.className = 'modal';
+        modal.style.cssText = 'display: none; position: fixed; z-index: 1050; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);';
+        
+        modal.innerHTML = `
+            <div class="modal-dialog modal-lg" style="margin: 5% auto; max-width: 600px;">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">⚠️ Wykryto podobne faktury</h5>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <strong>Uwaga!</strong> Znaleziono faktury, które mogą być duplikatami:
+                        </div>
+                        <div id="duplicatesList"></div>
+                        <div class="alert alert-info mt-3">
+                            <strong>Co chcesz zrobić?</strong><br>
+                            • <strong>Anuluj</strong> - wróć do edycji faktury<br>
+                            • <strong>Ignoruj i zapisz</strong> - zapisz pomimo duplikatów
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" onclick="window.uploadManager.closeDuplicatesModal(false)">
+                            <i class="fas fa-times me-1"></i>Anuluj
+                        </button>
+                        <button type="button" class="btn btn-warning" onclick="window.uploadManager.closeDuplicatesModal(true)">
+                            <i class="fas fa-exclamation-triangle me-1"></i>Ignoruj i zapisz
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        return modal;
+    }
+
+    closeDuplicatesModal(forceSave) {
+        const modal = document.getElementById('duplicatesModal');
+        if (modal) {
+            modal.style.display = 'none';
+        }
+        
+        if (forceSave && this.pendingFormData) {
+            console.log('💾 Ignoruj duplikaty i zapisz - kontynuuję zapis');
+            this.saveInvoice(this.pendingFormData, true);
+        }
+        
+        this.pendingFormData = null;
     }
 
     showProgress(text) {

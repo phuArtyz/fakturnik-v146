@@ -8,7 +8,7 @@ import os
 import tempfile
 import threading
 from datetime import datetime
-from flask import Flask, request
+from flask import Flask, request, jsonify, redirect
 
 # Configuration
 from config.settings import (
@@ -67,6 +67,8 @@ from blueprints.lokale import lokale_bp
 from blueprints.api_v2 import api_v2_bp
 from blueprints.backup_admin import backup_admin_bp
 from blueprints.tabela_zaawansowana import tabela_bp
+from blueprints.drive_links import drive_links_bp
+from blueprints.multipage_api import multipage_api
 app.register_blueprint(bilanse_bp)
 app.register_blueprint(admin_bilanse_bp)
 app.register_blueprint(agent_history_bp)
@@ -76,6 +78,8 @@ app.register_blueprint(lokale_bp)
 app.register_blueprint(api_v2_bp)
 app.register_blueprint(backup_admin_bp)
 app.register_blueprint(tabela_bp)
+app.register_blueprint(drive_links_bp)
+app.register_blueprint(multipage_api)
 
 # Root redirect for authentication
 from flask import redirect, url_for, g
@@ -119,22 +123,29 @@ def test_route():
 
 @app.route('/users')
 @app.auth_manager.login_required
+@app.auth_manager.permission_required('manage_users')
 def users():
     """Users management page"""
-    from flask import render_template
-    return render_template('users.html')
+    from flask import render_template, g
+    from auth.auth_manager import AuthManager
+    
+    auth = AuthManager()
+    users = auth.list_users()
+    return render_template('users.html', users=users)
 
 @app.route('/kategorie')
 @app.auth_manager.login_required
-@app.auth_manager.role_required('admin')
+@app.auth_manager.permission_required('manage_categories')
 def kategorie():
     """Categories management page"""
     from flask import render_template
-    return render_template('kategorie.html')
+    from services.system_memory import get_system_memory
+    memory = get_system_memory()
+    return render_template('kategorie.html', kategorie=memory.get_kategorie())
 
 @app.route('/api/categories', methods=['GET', 'POST', 'PUT', 'DELETE'])
 @app.auth_manager.login_required
-@app.auth_manager.role_required('admin')
+@app.auth_manager.permission_required('manage_categories')
 def api_categories():
     """API endpoint for categories management"""
     from flask import jsonify, request
@@ -201,7 +212,7 @@ def api_categories():
 
 @app.route('/lokale')
 @app.auth_manager.login_required
-@app.auth_manager.role_required('admin')
+@app.auth_manager.permission_required('manage_locations')
 def lokale():
     """Locations management page"""
     from flask import render_template
@@ -209,7 +220,7 @@ def lokale():
 
 @app.route('/api/lokale', methods=['GET', 'POST', 'PUT', 'DELETE'])
 @app.auth_manager.login_required
-@app.auth_manager.role_required('admin')
+@app.auth_manager.permission_required('manage_locations')
 def api_lokale():
     """API endpoint for lokale management"""
     from flask import jsonify, request
@@ -289,7 +300,7 @@ def archive():
 
 @app.route('/api/users', methods=['GET', 'POST'])
 @app.auth_manager.login_required
-@app.auth_manager.role_required('admin')
+@app.auth_manager.permission_required('manage_users')
 def api_users():
     """API endpoint for user management"""
     from flask import jsonify, request
@@ -418,6 +429,125 @@ def cleanup_old_files():
             break
     
     logger.info("🏁 Cleanup thread exiting after max iterations")
+
+# ===== PUBLIC FILTER OPTIONS ENDPOINTS =====
+# These endpoints provide read-only access to filter options for JavaScript
+# No authentication required - they only return option lists
+
+@app.route('/api/filter-options/categories', methods=['GET'])
+def api_filter_categories():
+    """Public endpoint for category options (read-only)"""
+    try:
+        from services.system_memory import get_system_memory
+        memory = get_system_memory()
+        
+        # Get categories from SystemMemory
+        kategorie = memory.get_kategorie()
+        category_options = []
+        for kategoria in kategorie:
+            if hasattr(kategoria, 'name'):
+                category_options.append({'value': kategoria.name, 'label': kategoria.name})
+            elif isinstance(kategoria, dict) and 'name' in kategoria:
+                category_options.append({'value': kategoria['name'], 'label': kategoria['name']})
+            else:
+                # Fallback for simple string categories
+                category_options.append({'value': str(kategoria), 'label': str(kategoria)})
+        
+        return jsonify({'categories': category_options})
+    except Exception as e:
+        logger.error(f"❌ Error getting filter categories: {e}")
+        return jsonify({'error': 'Unable to load categories', 'categories': []}), 500
+
+@app.route('/api/filter-options/lokale', methods=['GET'])  
+def api_filter_lokale():
+    """Public endpoint for location options (read-only)"""
+    try:
+        from services.system_memory import get_system_memory
+        memory = get_system_memory()
+        
+        # Get locations from SystemMemory
+        lokale = memory.get_lokale()
+        lokal_options = []
+        for lokal in lokale:
+            if hasattr(lokal, 'nazwa'):
+                lokal_options.append({'value': lokal.nazwa, 'label': lokal.nazwa})
+            elif isinstance(lokal, dict) and 'nazwa' in lokal:
+                lokal_options.append({'value': lokal['nazwa'], 'label': lokal['nazwa']})
+            else:
+                # Fallback for simple string locations
+                lokal_options.append({'value': str(lokal), 'label': str(lokal)})
+        
+        return jsonify({'lokale': lokal_options})
+    except Exception as e:
+        logger.error(f"❌ Error getting filter lokale: {e}")
+        return jsonify({'error': 'Unable to load lokale', 'lokale': []}), 500
+
+@app.route('/api/field-options-all', methods=['GET'])
+def api_v2_field_options():
+    """Combined endpoint for all field options (for backward compatibility)"""
+    try:
+        from services.system_memory import get_system_memory
+        memory = get_system_memory()
+        
+        # Categories - get from SystemMemory
+        kategorie = memory.get_kategorie()
+        category_options = []
+        for kategoria in kategorie:
+            if hasattr(kategoria, 'name') and hasattr(kategoria, 'name'):
+                category_options.append({'value': kategoria.name, 'label': kategoria.name})
+            elif isinstance(kategoria, dict) and 'name' in kategoria:
+                category_options.append({'value': kategoria['name'], 'label': kategoria['name']})
+            else:
+                # Fallback for simple string categories
+                category_options.append({'value': str(kategoria), 'label': str(kategoria)})
+        
+        # Locations - get from SystemMemory
+        lokale = memory.get_lokale()
+        lokal_options = []
+        for lokal in lokale:
+            if hasattr(lokal, 'nazwa') and hasattr(lokal, 'nazwa'):
+                lokal_options.append({'value': lokal.nazwa, 'label': lokal.nazwa})
+            elif isinstance(lokal, dict) and 'nazwa' in lokal:
+                lokal_options.append({'value': lokal['nazwa'], 'label': lokal['nazwa']})
+            else:
+                # Fallback for simple string locations
+                lokal_options.append({'value': str(lokal), 'label': str(lokal)})
+        
+        # Status options
+        status_options = [
+            {'value': 'Opłacona', 'label': 'Opłacona'},
+            {'value': 'Nieopłacona', 'label': 'Nieopłacona'},
+            {'value': 'Do opłacenia', 'label': 'Do opłacenia'},
+            {'value': 'Zastąpiona', 'label': 'Zastąpiona'}
+        ]
+        
+        # Cost type options
+        typ_kosztu_options = [
+            {'value': 'Stały', 'label': 'Stały'},
+            {'value': 'Zmienny', 'label': 'Zmienny'}
+        ]
+        
+        # Document type options
+        typ_dokumentu_options = [
+            {'value': 'Faktura', 'label': 'Faktura'},
+            {'value': 'Faktura uproszczona', 'label': 'Faktura uproszczona'},
+            {'value': 'Faktura zaliczkowa', 'label': 'Faktura zaliczkowa'},
+            {'value': 'Rachunek', 'label': 'Rachunek'},
+            {'value': 'Proforma', 'label': 'Proforma'},
+            {'value': 'Korekta', 'label': 'Korekta'},
+            {'value': 'Rachunek kadrowy', 'label': 'Rachunek kadrowy'}
+        ]
+        
+        return jsonify({
+            'categories': category_options,
+            'lokale': lokal_options,
+            'status_platnosci': status_options,
+            'typ_kosztu': typ_kosztu_options,
+            'typ': typ_dokumentu_options
+        })
+    except Exception as e:
+        logger.error(f"❌ Error getting v2 field options: {e}")
+        return jsonify({'error': 'Unable to load field options'}), 500
 
 if __name__ == '__main__':
     # Initialize Google Drive

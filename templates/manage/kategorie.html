@@ -119,8 +119,23 @@
                     <div class="mb-3">
                         <label for="kategoriaNazwa" class="form-label">Nazwa Kategorii *</label>
                         <input type="text" class="form-control" id="kategoriaNazwa" name="nazwa" required 
-                               placeholder="np. Koszty marketingu">
+                               placeholder="np. Transport, Remont">
                         <div class="form-text">Wprowadź nazwę kategorii wydatków</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="kategoriaBillingType" class="form-label">Typ rozliczenia</label>
+                        <select class="form-control" id="kategoriaBillingType" name="billingType">
+                            <option value="Brak">Brak</option>
+                            <option value="Ajent">Ajent</option>
+                            <option value="Remont">Remont</option>
+                        </select>
+                        <div class="form-text">Wybierz sposób rozliczania tej kategorii</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="kategoriaMultiplier" class="form-label">Mnożnik</label>
+                        <input type="number" class="form-control" id="kategoriaMultiplier" name="multiplier" 
+                               value="1.0" step="0.1" min="0.1" max="10.0">
+                        <div class="form-text">Mnożnik kosztów (domyślnie 1.0)</div>
                     </div>
                 </form>
             </div>
@@ -169,7 +184,9 @@ function addKategoria() {
     const formData = new FormData(form);
     
     const data = {
-        nazwa: formData.get('nazwa').trim()
+        nazwa: formData.get('nazwa').trim(),
+        billingType: formData.get('billingType') || 'Brak',
+        multiplier: parseFloat(formData.get('multiplier')) || 1.0
     };
     
     if (!data.nazwa) {

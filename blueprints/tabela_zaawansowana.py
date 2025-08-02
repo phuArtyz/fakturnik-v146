@@ -16,13 +16,19 @@ def get_current_user():
         'id': session.get('user_id', 1),
         'role': session.get('role', 'admin'),
         'ajent_id': session.get('ajent_id'),
-        'username': session.get('username', 'demo_admin')
+        'username': session.get('username', 'demo_admin'),
+        'permissions': session.get('permissions', [])
     }
 
 @tabela_bp.route('/')
 def index():
     """📊 Główna strona zaawansowanej tabeli"""
     try:
+        # Check if user is logged in
+        if not session.get('user_id'):
+            from flask import redirect, url_for
+            return redirect(url_for('auth.login'))
+            
         user = get_current_user()
         
         logger.info(f"📊 Zaawansowana tabela - user: {user['username']}, role: {user['role']}")

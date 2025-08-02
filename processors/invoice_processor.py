@@ -157,6 +157,9 @@ def process_single_document(file_path, filename, original_file=None, override_lp
                     return 'Proforma'
                 elif re.search(r'KOREKTA', text, re.IGNORECASE):
                     return 'Korekta'
+                # 🆕 NOWY: Faktura zaliczkowa - sprawdź przed zwykłą fakturą
+                elif re.search(r'FAKTURA\s+(ZALICZKOWA|zaliczkowa)|ZALICZKOWA\s+FAKTURA|zaliczkowa\s+faktura', text, re.IGNORECASE):
+                    return 'Faktura zaliczkowa'
                 # 🆕 NOWY: FAKTURA ma priorytet - sprawdź NAJPIERW
                 elif re.search(r'FAKTURA\s+nr|FAKTURA\s+NR|Faktura\s+nr', text):
                     return 'Faktura'
@@ -542,7 +545,7 @@ def process_single_document(file_path, filename, original_file=None, override_lp
                     invoice_data.get('data_wystawienia', ''),
                     invoice_data.get('numer_faktury', ''),
                     invoice_data.get('nip', ''),
-                    invoice_data.get('typ_dokumentu', 'Faktura')
+                    invoice_data.get('typ', document_type)  # Użyj właściwego typu dokumentu
                 )
                 logger.info(f"🔍 BATCH: Wynik duplikatów: {len(duplicates)} znalezionych")
                 
