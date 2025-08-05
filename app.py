@@ -143,7 +143,7 @@ def users():
 def kategorie():
     """Categories management page"""
     from flask import render_template
-    from services.system_memory import get_system_memory
+    from services.system_memory_wrapper import get_system_memory
     memory = get_system_memory()
     return render_template('kategorie.html', kategorie=memory.get_kategorie())
 
@@ -153,7 +153,7 @@ def kategorie():
 def api_categories():
     """API endpoint for categories management"""
     from flask import jsonify, request
-    from services.system_memory import get_system_memory
+    from services.system_memory_wrapper import get_system_memory
     
     try:
         memory = get_system_memory()
@@ -228,7 +228,7 @@ def lokale():
 def api_lokale():
     """API endpoint for lokale management"""
     from flask import jsonify, request
-    from services.system_memory import get_system_memory
+    from services.system_memory_wrapper import get_system_memory
     
     try:
         memory = get_system_memory()
@@ -442,7 +442,7 @@ def cleanup_old_files():
 def api_filter_categories():
     """Public endpoint for category options (read-only)"""
     try:
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         memory = get_system_memory()
         
         # Get categories from SystemMemory
@@ -466,7 +466,7 @@ def api_filter_categories():
 def api_filter_lokale():
     """Public endpoint for location options (read-only)"""
     try:
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         memory = get_system_memory()
         
         # Get locations from SystemMemory
@@ -490,7 +490,7 @@ def api_filter_lokale():
 def api_v2_field_options():
     """Combined endpoint for all field options (for backward compatibility)"""
     try:
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         memory = get_system_memory()
         
         # Categories - get from SystemMemory
