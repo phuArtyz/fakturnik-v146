@@ -24,3 +24,9 @@ __all__ = ['system_memory']
 def get_system_memory():
     """Pobierz instancję system memory"""
     return system_memory
+
+# Funkcja reload dla kompatybilności
+def reload_system_memory():
+    """Placeholder - w bazie danych nie trzeba reload"""
+    print("🔄 reload_system_memory called - data already in database")
+    return True
