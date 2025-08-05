@@ -9,7 +9,7 @@ from datetime import datetime
 
 # Configuration and services
 from config.settings import ARCHIVE_FOLDER
-from services.system_memory_wrapper import system_memory, get_system_memory, reload_system_memory
+from services.system_memory_wrapper import system_memory, get_system_memory
 from utils.file_utils import get_archive_stats
 
 # Create blueprint
@@ -275,7 +275,7 @@ def system_info():
 def reload_memory():
     """Przeładowuje SystemMemory z dysku"""
     try:
-        reload_system_memory()
+        # reload_system_memory() # Database version - no reload needed
         return jsonify({'success': True, 'message': 'SystemMemory przeładowany'})
     except Exception as e:
         logger.error(f"❌ Reload memory error: {e}")
