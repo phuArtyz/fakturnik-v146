@@ -99,7 +99,7 @@ def check_duplicates_local(kontrahent, kwota_netto, kwota_brutto, data, numer_fa
                     SELECT lp, typ, kontrahent, kwota_netto, kwota_brutto, data_wystawienia, 
                            numer_faktury, nip 
                     FROM faktury 
-                    WHERE typ = ?
+                    WHERE typ = ? AND (deleted = 0 OR deleted IS NULL)
                     ORDER BY created_at DESC 
                     LIMIT 500
                 """
@@ -111,6 +111,7 @@ def check_duplicates_local(kontrahent, kwota_netto, kwota_brutto, data, numer_fa
                            numer_faktury, nip 
                     FROM faktury 
                     WHERE typ IN ('Faktura', 'Faktura uproszczona', 'Faktura zaliczkowa', 'Korekta', 'Rachunek')
+                      AND (deleted = 0 OR deleted IS NULL)
                     ORDER BY created_at DESC 
                     LIMIT 500
                 """
@@ -1256,7 +1257,7 @@ def save_to_google_sheets_v105(invoice_data, user_id=None):
                 return date_str
         
         # v1.05 NOWA STRUKTURA Z TERMINEM PŁATNOŚCI + DODANE PRZEZ: 
-        # LP | Typ | Data_dodania | Data_wystawienia | Numer | Kontrahent | Przedmiot | Netto | VAT | Brutto | Weryfikacja | Status | Termin_płatności | Typ_kosztu | Kategoria | Lokal | Konto | NIP | Drive_link | Currency | Exchange_rate | Dodane_przez
+        # LP | Typ | Data_dodania | Data_wystawienia | Numer | Kontrahent | Przedmiot | Netto | VAT | Brutto | Weryfikacja | Status | Potwierdzenie | Termin_płatności | Typ_kosztu | Kategoria | Lokal | Konto | NIP | Drive_link | Currency | Exchange_rate | Dodane_przez
         
         row_data = [
             invoice_data.get('lp', ''),                    # A - LP
@@ -1271,16 +1272,17 @@ def save_to_google_sheets_v105(invoice_data, user_id=None):
             invoice_data.get('brutto', ''),                # J - Brutto
             invoice_data.get('weryfikacja', False),        # K - Weryfikacja
             invoice_data.get('status_platnosci', 'Nieopłacona'),  # L - Status
-            convert_date_format(invoice_data.get('termin_platnosci', '')),  # M - Termin płatności (DD/MM/YYYY)
-            invoice_data.get('typ_kosztu', ''),            # N - Typ kosztu (PRZESUNIĘTE)
-            invoice_data.get('kategoria', ''),             # O - Kategoria (PRZESUNIĘTE)
-            invoice_data.get('lokal', ''),                 # P - Lokal (PRZESUNIĘTE)
-            invoice_data.get('numer_konta', ''),           # Q - Konto (PRZESUNIĘTE)
-            invoice_data.get('nip', ''),                   # R - NIP (PRZESUNIĘTE)
-            invoice_data.get('drive_link', ''),            # S - Drive link (PRZESUNIĘTE)
-            invoice_data.get('currency', 'PLN'),           # T - Waluta (PRZESUNIĘTE)
-            invoice_data.get('exchange_rate', 1.0),        # U - Kurs (PRZESUNIĘTE)
-            invoice_data.get('dodane_przez', 'System'),    # V - Dodane przez
+            invoice_data.get('potwierdzenie', ''),         # M - Potwierdzenie
+            convert_date_format(invoice_data.get('termin_platnosci', '')),  # N - Termin płatności (DD/MM/YYYY)
+            invoice_data.get('typ_kosztu', ''),            # O - Typ kosztu (PRZESUNIĘTE)
+            invoice_data.get('kategoria', ''),             # P - Kategoria (PRZESUNIĘTE)
+            invoice_data.get('lokal', ''),                 # Q - Lokal (PRZESUNIĘTE)
+            invoice_data.get('numer_konta', ''),           # R - Konto (PRZESUNIĘTE)
+            invoice_data.get('nip', ''),                   # S - NIP (PRZESUNIĘTE)
+            invoice_data.get('drive_link', ''),            # T - Drive link (PRZESUNIĘTE)
+            invoice_data.get('currency', 'PLN'),           # U - Waluta (PRZESUNIĘTE)
+            invoice_data.get('exchange_rate', 1.0),        # V - Kurs (PRZESUNIĘTE)
+            invoice_data.get('dodane_przez', 'System'),    # W - Dodane przez
         ]
         
         # Insert na górze (najnowsze na początku)
@@ -1307,7 +1309,7 @@ def save_to_google_sheets_v105(invoice_data, user_id=None):
         
         service.spreadsheets().values().update(
             spreadsheetId=SPREADSHEET_ID,
-            range='A2:V2',  # 🆕 v1.05 Rozszerzone do kolumny V (dodane przez)
+            range='A2:W2',  # 🆕 v1.05 Rozszerzone do kolumny W (dodane przez)
             valueInputOption='USER_ENTERED',  # 🆕 USER_ENTERED rozpoznaje daty automatycznie
             body=values_body
         ).execute()
@@ -1358,8 +1360,8 @@ def save_to_google_sheets_v105(invoice_data, user_id=None):
                         'sheetId': 0,
                         'startRowIndex': 1,  # Wiersz 2 (0-indexed)
                         'endRowIndex': 2,
-                        'startColumnIndex': 12,  # Kolumna M (termin płatności) - 0-indexed
-                        'endColumnIndex': 13     # Tylko kolumna M
+                        'startColumnIndex': 13,  # Kolumna N (termin płatności) - 0-indexed
+                        'endColumnIndex': 14     # Tylko kolumna N
                     },
                     'cell': {
                         'userEnteredFormat': {

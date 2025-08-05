@@ -125,9 +125,7 @@ def add_kategoria():
         if not new_kategoria:
             return jsonify({'error': 'Nazwa kategorii nie może być pusta'}), 400
             
-        current_categories = system_memory.get_kategorie()
-        if new_kategoria in current_categories:
-            return jsonify({'error': 'Kategoria już istnieje'}), 400
+        # system_memory.add_kategoria already checks for duplicates
         
         # Add to system memory with default values
         billing_type = data.get('billingType', 'Brak')
@@ -138,7 +136,8 @@ def add_kategoria():
             # Data is now loaded dynamically from system_memory
             return jsonify({'success': True, 'message': f'Dodano kategorię: {new_kategoria}'})
         else:
-            return jsonify({'error': 'Nie udało się dodać kategorii'}), 500
+            # add_kategoria returns False if category already exists
+            return jsonify({'error': 'Kategoria już istnieje'}), 400
             
     except Exception as e:
         logger.error(f"❌ Add kategoria error: {e}")

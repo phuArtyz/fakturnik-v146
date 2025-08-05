@@ -1,0 +1,22 @@
+        // Funkcje obsługi potwierdzenie email
+        function handlePotwierdzenieChange() {
+            const checkbox = document.getElementById(potwierdzenieCheckbox);
+            const emailContainer = document.getElementById(potwierdzenieEmailContainer);
+            const emailInput = document.getElementById(potwierdzenieEmail);
+            
+            if (checkbox.checked) {
+                emailContainer.style.display = block;
+                setTimeout(() => emailInput.focus(), 100);
+            } else {
+                emailContainer.style.display = none;
+                emailInput.value = ;
+            }
+        }
+        
+        // Zainicjuj na załadowanie strony
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkbox = document.getElementById('potwierdzenieCheckbox');
+            if (checkbox) {
+                checkbox.addEventListener('change', handlePotwierdzenieChange);
+            }
+        });

@@ -2440,6 +2440,41 @@
           "numer": ""
         }
       ]
+    },
+    "NABYWCA: ARTYZ Sp. z o.o.": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-08-03T11:26:13.934693"
+    },
+    "Wiktoria Skrobarczyk": {
+      "typ": "osoba_fizyczna",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-08-03T19:35:11.161585"
+    },
+    "Wiktoria Ogrodzińska": {
+      "typ": "osoba_fizyczna",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-08-03T19:35:25.467768"
+    },
+    "Alicja Kurek": {
+      "typ": "osoba_fizyczna",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-08-03T19:35:34.023296"
+    },
+    "Weronika Łoś": {
+      "typ": "osoba_fizyczna",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-08-03T19:35:41.776552"
+    },
+    "Julia Kostyk": {
+      "typ": "osoba_fizyczna",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-08-03T19:35:50.291013"
+    },
+    "Artyz Spółka z ograniczoną odpowiedzialnością": {
+      "typ": "firma",
+      "format": "faktura",
+      "ostatnie_widziane": "2025-08-03T19:35:57.426258"
     }
   },
   "wzorce_sukcesu": {}

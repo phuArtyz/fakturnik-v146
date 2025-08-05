@@ -8,7 +8,7 @@ load_dotenv()
 # ==================== PODSTAWOWA KONFIGURACJA ====================
 UPLOAD_FOLDER = 'uploads'
 ARCHIVE_FOLDER = 'archive'
-ALLOWED_EXTENSIONS = {'pdf', 'zip'}
+ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'heic', 'zip'}
 MAX_FILE_SIZE = 100 * 1024 * 1024  # 100MB
 MAX_SINGLE_FILE_SIZE = 50 * 1024 * 1024  # 50MB
 
@@ -32,6 +32,14 @@ else:
     GOOGLE_CREDENTIALS_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'workspace-credentials.json')
 GOOGLE_DRIVE_FOLDER_ID = '1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM'  # Folder 'Faktury kosztowe Artyz' w dysku Fakturnik
 SPREADSHEET_ID = '1DWhiwdK9DpfHvTMohf6FpazLCy7RYhJagxzqAFt0CxE'
+
+# ==================== DROPZONE WORKFLOW FOLDERS ====================
+# Folder structure: workflow/inbox → processing → processed/errors
+WORKFLOW_INBOX_FOLDER_ID = '1sO2LeAZfZUUSvXH18JXk_0tbZBXc1_xx'
+WORKFLOW_PROCESSING_FOLDER_ID = '15Bptbmk-5-oqbdcKonM944pCu4teGiP0'
+WORKFLOW_PROCESSED_FOLDER_ID = '1gfY8K_t7ZSgmIJWahhXa5j2hTty3-HQD'  # Backup folder for processed invoices (7-10 days)
+WORKFLOW_TARGET_FOLDER_ID = '1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM'  # Main invoices folder - final destination
+WORKFLOW_ERRORS_FOLDER_ID = '1pdmC14SffHzC6lSS8-WYVRa_FeA4YPX7'
 
 # GOOGLE SCOPES
 GOOGLE_DRIVE_SCOPES = [

@@ -28,6 +28,7 @@ from blueprints.manage import manage_bp
 from blueprints.ajenci import ajenci_bp
 from blueprints.przychody import przychody_bp
 from blueprints.dropzone_api import dropzone_bp
+from blueprints.editor import editor_bp
 
 # Import auth system
 from auth.auth_manager import AuthManager
@@ -58,6 +59,7 @@ app.register_blueprint(manage_bp)
 app.register_blueprint(ajenci_bp)
 app.register_blueprint(przychody_bp)
 app.register_blueprint(dropzone_bp)
+app.register_blueprint(editor_bp)
 
 # Bilanse blueprints
 from blueprints.bilanse import bilanse_bp
@@ -90,14 +92,14 @@ from flask import redirect, url_for, g
 def check_auth():
     """Check authentication for protected routes"""
     # Skip auth check for certain paths
-    if request.path in ['/upload_progress', '/save_v105', '/upload', '/upload/']:
+    if request.path in ['/upload_progress', '/save_v105', '/upload', '/upload/', '/upload_and_process', '/editor', '/upload-simple', '/dropzone', '/dropzone-test-simple']:
         return
         
     # Allow access to auth routes, static files, API endpoints, and main pages
     if (request.endpoint and 
         (request.endpoint.startswith('auth.') or 
          request.endpoint.startswith('static') or
-         request.path.startswith('/api/') or
+         request.path.startswith("/api/") or request.path.startswith("/preview/") or
          request.path in ['/lokale', '/baza-ai', '/ajenci'] or
          request.endpoint in ['health_check', 'test_route'])):
         return
@@ -550,6 +552,22 @@ def api_v2_field_options():
     except Exception as e:
         logger.error(f"❌ Error getting v2 field options: {e}")
         return jsonify({'error': 'Unable to load field options'}), 500
+
+# Preview endpoint for dropzone files
+# Simple preview endpoint
+@app.route("/preview/<path:filename>")
+def preview_file(filename):
+    """Serve preview files"""
+    import os
+    from flask import send_file, abort
+    try:
+        temp_path = os.path.join("/tmp", filename)
+        if os.path.exists(temp_path):
+            return send_file(temp_path, mimetype="application/pdf")
+        abort(404)
+    except Exception as e:
+        app.logger.error(f"Preview error: {e}")
+        abort(500)
 
 if __name__ == '__main__':
     # Initialize Google Drive

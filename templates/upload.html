@@ -922,21 +922,13 @@
                                     <input type="checkbox" id="sendToSaldeo" name="send_to_saldeo" checked style="margin: 0;">
                                     <span>📧 Wyślij do Saldeo po zapisie</span>
                                 </label>
-                                <div>
-                                    <label class="checkbox-label" style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 4px;">
-                                        <input type="checkbox" id="potwierdzenieCheckbox" onchange="handlePotwierdzenieChange()" style="margin: 0;">
-                                        <span>📧 Wyślij potwierdzenie płatności</span>
-                                    </label>
-                                    <!-- Email input pokazuje się poniżej checkboxa -->
-                                    <div id="potwierdzenieEmailContainer" style="display: none; margin-left: 22px; margin-top: 4px;">
-                                        <input type="email" 
-                                               id="potwierdzenieEmail" 
-                                               name="potwierdzenie" 
-                                               placeholder="Email do potwierdzenia (np. kontrahent@firma.pl)" 
-                                               style="font-size: 12px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px; width: 280px;"
-                                               onkeyup="updatePotwierdzenieValue()">
-                                    </div>
-                                </div>
+                                <label class="checkbox-label" style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                                    <input type="checkbox" id="potwierdzenieCheckbox" onchange="handlePotwierdzenieChange()" style="margin: 0;">
+                                    <span>📧 Wyślij potwierdzenie płatności</span>
+                                </label>
+                <div id="potwierdzenieEmailContainer" style="display: none; margin-left: 22px; margin-top: 8px;">                    <input type="email" id="potwierdzenieEmail"                           placeholder="Email do potwierdzenia (np. kontrahent@firma.pl)"                           onblur="document.getElementById('potwierdzenie').value = this.value"                           style="font-size: 12px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px; width: 280px;">                </div>
+                                <!-- Hidden field for actual email value -->
+                                <input type="hidden" id="potwierdzenie" name="potwierdzenie" value="">
                             </div>
                             
                             <!-- Drive filename info -->
@@ -973,53 +965,36 @@
         </div>
     </div>
 
+<!-- Modal dla email potwierdzenia -->
 {% endblock %}
 
 {% block extra_js %}
     <script src="{{ url_for('static', filename='script.js') }}?v=1.2.006-multipage"></script>
     <script src="/static/js/multipage-manager.js?v=20250802"></script>
     <script>
-        // Funkcje obsługi potwierdzenie email - wersja inline
+        // Funkcje obsługi potwierdzenie email
         function handlePotwierdzenieChange() {
             const checkbox = document.getElementById("potwierdzenieCheckbox");
             const emailContainer = document.getElementById("potwierdzenieEmailContainer");
             const emailInput = document.getElementById("potwierdzenieEmail");
             
             if (checkbox.checked) {
-                // Pokaż pole email
                 emailContainer.style.display = "block";
-                // Focus na pole email
                 setTimeout(() => emailInput.focus(), 100);
             } else {
-                // Ukryj pole email i wyczyść wartość
                 emailContainer.style.display = "none";
                 emailInput.value = "";
+                document.getElementById("potwierdzenie").value = "";
             }
         }
-
-        function updatePotwierdzenieValue() {
-            // Ta funkcja jest wywoływana przy każdym wpisaniu znaku
-            const emailInput = document.getElementById("potwierdzenieEmail");
-            const checkbox = document.getElementById("potwierdzenieCheckbox");
-            const emailContainer = document.getElementById("potwierdzenieEmailContainer");
-            
-            // Jeśli użytkownik wyczyści email, odznacz checkbox
-            if (!emailInput.value.trim()) {
-                checkbox.checked = false;
-                emailContainer.style.display = "none";
-            }
-        }
-
-        // Inicjalizacja przy załadowaniu strony
+        
+        
+        // Zainicjuj na załadowanie strony
         document.addEventListener('DOMContentLoaded', function() {
             const checkbox = document.getElementById('potwierdzenieCheckbox');
-            const emailInput = document.getElementById('potwierdzenieEmail');
-            const emailContainer = document.getElementById('potwierdzenieEmailContainer');
-            
-            // Jeśli email już jest wypełniony (np. przy edycji), pokaż pole i zaznacz checkbox
-            if (emailInput && emailInput.value) {
-                checkbox.checked = true;
-                emailContainer.style.display = "block";
+            if (checkbox) {
+                // Upewnij się że obsługa jest podpięta
+                checkbox.addEventListener('change', handlePotwierdzenieChange);
             }
         });
     </script>

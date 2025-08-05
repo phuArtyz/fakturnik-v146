@@ -51,6 +51,28 @@ def allowed_file(filename):
     ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'heic', 'zip'}
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+def store_upload_data_in_session(result):
+    """Helper function to store upload data in session for editor access"""
+    if result.get('success') and result.get('data'):
+        session_id = f"upload_{int(time.time())}"
+        session[f'upload_data_{session_id}'] = result['data']
+        result['editor_url'] = f'/editor/upload/{session_id}'
+        logger.info(f"💾 Upload data stored in session: {session_id}")
+    return result
+
+def store_batch_results_in_session(results):
+    """Helper function to store batch results in session for editor access"""
+    import random
+    base_timestamp = int(time.time())
+    for i, result in enumerate(results):
+        if result.get('success') and result.get('data'):
+            # Ensure unique session_id for each batch item
+            session_id = f"upload_{base_timestamp}_{i}_{result.get('lp', 'unknown').replace('-', '_')}"
+            session[f'upload_data_{session_id}'] = result['data']
+            result['editor_url'] = f'/editor/upload/{session_id}'
+            logger.info(f"💾 Batch upload data stored in session: {session_id}")
+    return results
+
 @main_bp.route('/', endpoint='dashboard')
 def index():
     """Dashboard - główna strona po zalogowaniu"""
@@ -77,6 +99,70 @@ def upload_page():
 
 # New routes for sidebar navigation
 # Note: /users route moved to app.py for proper user management
+
+@main_bp.route('/upload-simple')  
+def upload_simple_page():
+    """Simplified upload page - redirects to editor after processing"""
+    return render_template('upload_simple.html')
+
+@main_bp.route('/dropzone')
+def dropzone_dashboard():
+    """Dropzone Dashboard - manage processed invoices awaiting editing"""
+    return render_template('dropzone_dashboard.html')
+
+@main_bp.route('/dropzone-test-simple')
+def dropzone_test_simple_page():
+    """Simple test page for dropzone workflow (no file moving)"""
+    return render_template('dropzone_test_simple.html')
+
+@main_bp.route('/editor/<source>/<session_id>', endpoint='editor')
+def editor_page(source, session_id):
+    """Unified editor for both upload and dropzone sources"""
+    if not g.get('user'):
+        from flask import redirect, url_for
+        return redirect(url_for('auth.login'))
+    
+    memory = get_system_memory()
+    invoice_data = {}
+    back_url = '/'
+    save_url = '/save_v105'
+    
+    try:
+        if source == 'upload':
+            # For upload source, get data from session or temp storage
+            # This would be populated during upload process
+            invoice_data = session.get(f'upload_data_{session_id}', {})
+            back_url = '/upload'
+            save_url = '/save_v105'
+            
+        elif source == 'dropzone':
+            # For dropzone source, get data from dropzone queue
+            # This would interface with dropzone system once implemented
+            invoice_data = session.get(f'dropzone_data_{session_id}', {})
+            back_url = '/dropzone'
+            save_url = '/api/dropzone/save-from-editor'
+            invoice_data['_dropzone_item_id'] = session_id
+            
+        else:
+            # Invalid source
+            from flask import abort
+            abort(404)
+            
+        # Add missing required fields
+        if 'lp' not in invoice_data:
+            invoice_data['lp'] = 'AUTO'
+            
+    except Exception as e:
+        logger.error(f"❌ Error loading editor data: {e}")
+        invoice_data = {'lp': 'AUTO'}
+    
+    return render_template('editor.html',
+                         invoice_data=invoice_data,
+                         source=source,
+                         back_url=back_url,
+                         save_url=save_url,
+                         kategorie=memory.get_kategorie(),
+                         lokale=memory.get_lokale())
 
 @main_bp.route('/kategorie', endpoint='kategorie')
 def kategorie_page():
@@ -158,6 +244,9 @@ def process_single_file(file):
                         continue
                 
                 if results:
+                    # Store batch results in session for editor access
+                    results = store_batch_results_in_session(results)
+                    
                     return jsonify({
                         'success': True,
                         'batch': True,  # 🆕 Oznacz jako batch workflow
@@ -191,6 +280,9 @@ def process_single_file(file):
                             if is_single:
                                 logger.info("✅ Wielostronicowy dokument rozpoznany jako JEDEN - nie dzielę na strony")
                                 result = process_single_document(temp_path, filename)
+                                
+                                # Store data in session for editor access
+                                result = store_upload_data_in_session(result)
                                 return jsonify(result)
                             else:
                                 logger.info(f"📄 Wykryto WIELE dokumentów - dzielę na {num_pages} osobnych faktur")
@@ -231,6 +323,10 @@ def process_single_file(file):
                                     
                                     if results:
                                         logger.info(f"🔍 DEBUG: Zwracam batch response - {len(results)} results")
+                                        
+                                        # Store batch results in session for editor access
+                                        results = store_batch_results_in_session(results)
+                                        
                                         response = {
                                             'success': True,
                                             'batch': True,  # 🆕 Oznacz jako batch workflow
@@ -245,19 +341,23 @@ def process_single_file(file):
                                 else:
                                     logger.warning("❌ Nie udało się podzielić PDF - przetwarzam jako jeden dokument")
                                     result = process_single_document(temp_path, filename)
+                                    result = store_upload_data_in_session(result)
                                     return jsonify(result)
                         else:
                             # Jednostronicowy PDF
                             result = process_single_document(temp_path, filename)
+                            result = store_upload_data_in_session(result)
                             return jsonify(result)
                             
                 except Exception as e:
                     logger.error(f"❌ Błąd analizy PDF: {e} - przetwarzam jako jeden dokument")
                     result = process_single_document(temp_path, filename)
+                    result = store_upload_data_in_session(result)
                     return jsonify(result)
             else:
                 # Nie-PDF pliki (obrazy, itp.)
                 result = process_single_document(temp_path, filename)
+                result = store_upload_data_in_session(result)
                 return jsonify(result)
             
     except Exception as e:
@@ -1478,3 +1578,36 @@ def api_learn():
     except Exception as e:
         logger.error(f"❌ Błąd unified learning: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+@main_bp.route('/api/convert-currency', methods=['POST'])
+def convert_currency():
+    """Convert currency amounts with user confirmation"""
+    try:
+        data = request.json
+        currency = data.get('currency')
+        amounts = data.get('amounts', {})
+        
+        if not currency or currency == 'PLN':
+            return jsonify({'error': 'Invalid currency'}), 400
+        
+        from services.currency_service import get_exchange_rate
+        rate = get_exchange_rate(currency)
+        
+        if not rate:
+            return jsonify({'error': f'Could not get exchange rate for {currency}'}), 500
+        
+        converted_amounts = {}
+        for field, amount in amounts.items():
+            if amount:
+                converted_amounts[field] = round(float(amount) * rate, 2)
+        
+        return jsonify({
+            'success': True,
+            'currency': currency,
+            'rate': rate,
+            'original_amounts': amounts,
+            'converted_amounts': converted_amounts
+        })
+        
+    except Exception as e:
+        logger.error(f"Currency conversion error: {e}")
+        return jsonify({'error': str(e)}), 500

@@ -72,6 +72,11 @@
         "name": "Remont",
         "billingType": "Remont",
         "multiplier": 1.0
+      },
+      {
+        "name": "Outsourcing",
+        "billingType": "Ajent",
+        "multiplier": 1.0
       }
     ],
     "lokale": [
@@ -207,6 +212,7 @@
     ],
     "typy_dokumentow": [
       "Faktura",
+      "Faktura zagraniczna",
       "Faktura uproszczona",
       "Faktura zaliczkowa",
       "Rachunek",

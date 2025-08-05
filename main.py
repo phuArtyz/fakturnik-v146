@@ -51,6 +51,28 @@ def allowed_file(filename):
     ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'heic', 'zip'}
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
+def store_upload_data_in_session(result):
+    """Helper function to store upload data in session for editor access"""
+    if result.get('success') and result.get('data'):
+        session_id = f"upload_{int(time.time())}"
+        session[f'upload_data_{session_id}'] = result['data']
+        result['editor_url'] = f'/editor/upload/{session_id}'
+        logger.info(f"💾 Upload data stored in session: {session_id}")
+    return result
+
+def store_batch_results_in_session(results):
+    """Helper function to store batch results in session for editor access"""
+    import random
+    base_timestamp = int(time.time())
+    for i, result in enumerate(results):
+        if result.get('success') and result.get('data'):
+            # Ensure unique session_id for each batch item
+            session_id = f"upload_{base_timestamp}_{i}_{result.get('lp', 'unknown').replace('-', '_')}"
+            session[f'upload_data_{session_id}'] = result['data']
+            result['editor_url'] = f'/editor/upload/{session_id}'
+            logger.info(f"💾 Batch upload data stored in session: {session_id}")
+    return results
+
 @main_bp.route('/', endpoint='dashboard')
 def index():
     """Dashboard - główna strona po zalogowaniu"""
@@ -77,6 +99,70 @@ def upload_page():
 
 # New routes for sidebar navigation
 # Note: /users route moved to app.py for proper user management
+
+@main_bp.route('/upload-simple')  
+def upload_simple_page():
+    """Simplified upload page - redirects to editor after processing"""
+    return render_template('upload_simple.html')
+
+@main_bp.route('/dropzone')
+def dropzone_dashboard():
+    """Dropzone Dashboard - manage processed invoices awaiting editing"""
+    return render_template('dropzone_dashboard.html')
+
+@main_bp.route('/dropzone-test-simple')
+def dropzone_test_simple_page():
+    """Simple test page for dropzone workflow (no file moving)"""
+    return render_template('dropzone_test_simple.html')
+
+@main_bp.route('/editor/<source>/<session_id>', endpoint='editor')
+def editor_page(source, session_id):
+    """Unified editor for both upload and dropzone sources"""
+    if not g.get('user'):
+        from flask import redirect, url_for
+        return redirect(url_for('auth.login'))
+    
+    memory = get_system_memory()
+    invoice_data = {}
+    back_url = '/'
+    save_url = '/save_v105'
+    
+    try:
+        if source == 'upload':
+            # For upload source, get data from session or temp storage
+            # This would be populated during upload process
+            invoice_data = session.get(f'upload_data_{session_id}', {})
+            back_url = '/upload'
+            save_url = '/save_v105'
+            
+        elif source == 'dropzone':
+            # For dropzone source, get data from dropzone queue
+            # This would interface with dropzone system once implemented
+            invoice_data = session.get(f'dropzone_data_{session_id}', {})
+            back_url = '/dropzone'
+            save_url = '/api/dropzone/save-from-editor'
+            invoice_data['_dropzone_item_id'] = session_id
+            
+        else:
+            # Invalid source
+            from flask import abort
+            abort(404)
+            
+        # Add missing required fields
+        if 'lp' not in invoice_data:
+            invoice_data['lp'] = 'AUTO'
+            
+    except Exception as e:
+        logger.error(f"❌ Error loading editor data: {e}")
+        invoice_data = {'lp': 'AUTO'}
+    
+    return render_template('editor.html',
+                         invoice_data=invoice_data,
+                         source=source,
+                         back_url=back_url,
+                         save_url=save_url,
+                         kategorie=memory.get_kategorie(),
+                         lokale=memory.get_lokale())
 
 @main_bp.route('/kategorie', endpoint='kategorie')
 def kategorie_page():
@@ -158,6 +244,9 @@ def process_single_file(file):
                         continue
                 
                 if results:
+                    # Store batch results in session for editor access
+                    results = store_batch_results_in_session(results)
+                    
                     return jsonify({
                         'success': True,
                         'batch': True,  # 🆕 Oznacz jako batch workflow
@@ -191,6 +280,9 @@ def process_single_file(file):
                             if is_single:
                                 logger.info("✅ Wielostronicowy dokument rozpoznany jako JEDEN - nie dzielę na strony")
                                 result = process_single_document(temp_path, filename)
+                                
+                                # Store data in session for editor access
+                                result = store_upload_data_in_session(result)
                                 return jsonify(result)
                             else:
                                 logger.info(f"📄 Wykryto WIELE dokumentów - dzielę na {num_pages} osobnych faktur")
@@ -231,6 +323,10 @@ def process_single_file(file):
                                     
                                     if results:
                                         logger.info(f"🔍 DEBUG: Zwracam batch response - {len(results)} results")
+                                        
+                                        # Store batch results in session for editor access
+                                        results = store_batch_results_in_session(results)
+                                        
                                         response = {
                                             'success': True,
                                             'batch': True,  # 🆕 Oznacz jako batch workflow
@@ -245,19 +341,23 @@ def process_single_file(file):
                                 else:
                                     logger.warning("❌ Nie udało się podzielić PDF - przetwarzam jako jeden dokument")
                                     result = process_single_document(temp_path, filename)
+                                    result = store_upload_data_in_session(result)
                                     return jsonify(result)
                         else:
                             # Jednostronicowy PDF
                             result = process_single_document(temp_path, filename)
+                            result = store_upload_data_in_session(result)
                             return jsonify(result)
                             
                 except Exception as e:
                     logger.error(f"❌ Błąd analizy PDF: {e} - przetwarzam jako jeden dokument")
                     result = process_single_document(temp_path, filename)
+                    result = store_upload_data_in_session(result)
                     return jsonify(result)
             else:
                 # Nie-PDF pliki (obrazy, itp.)
                 result = process_single_document(temp_path, filename)
+                result = store_upload_data_in_session(result)
                 return jsonify(result)
             
     except Exception as e:
@@ -830,7 +930,7 @@ def upload_progress():
             if is_multi_page_batch and multi_page_info:
                 logger.info("📄 Przetwarzam multi-page batch w generatorze")
                 yield f'data: {json.dumps({"progress": 10, "stage": "Upload pliku..."})}\n\n'
-                stage_msg = f"Dzielę PDF na {multi_page_info['num_pages']} stron..."
+                stage_msg = f"Wykryto {multi_page_info['num_pages']} osobnych dokumentów w PDF..."
                 yield f'data: {json.dumps({"progress": 20, "stage": stage_msg})}\n\n'
                 
                 # Import PDF processor
@@ -1296,47 +1396,58 @@ def save_v105():
         drive_link = None
         drive_message = "Nie wysyłano"
         
-        # Dodatkowe logowanie dla debugowania
-        logger.info(f"🔍 Google Drive upload debug:")
-        logger.info(f"  - success: {success}")
-        logger.info(f"  - archive_path: {archive_path}")
-        logger.info(f"  - exists: {os.path.exists(archive_path) if archive_path else False}")
+        # 🔧 IMPROVED: Używaj temp_file_path jako fallback jeśli archive_path nie działa
+        upload_file_path = None
         
-        if success and archive_path and os.path.exists(archive_path):
-            try:
-                # Upload do Google Drive
-                drive_link, drive_message = upload_to_google_drive(
-                    archive_path,
-                    data.get('lp', ''),
-                    data.get('kontrahent', ''),
-                    data.get('kwota_netto', 0)
-                )
-                
-                if drive_link:
-                    # Aktualizuj drive_link w już zapisanym rekordzie
-                    logger.info(f"✅ Upload Google Drive: {drive_message}")
+        if success:
+            # Priorytet 1: Użyj archive_path jeśli istnieje
+            if archive_path and os.path.exists(archive_path):
+                upload_file_path = archive_path
+                logger.info(f"📁 Google Drive: używam archive_path: {archive_path}")
+            
+            # Priorytet 2: Użyj temp_file_path jako fallback
+            elif temp_file_path and os.path.exists(temp_file_path):
+                upload_file_path = temp_file_path
+                logger.info(f"📄 Google Drive: używam temp_file_path jako fallback: {temp_file_path}")
+            
+            # Priorytet 3: Użyj file_path z danych
+            elif data.get('file_path') and os.path.exists(data.get('file_path')):
+                upload_file_path = data.get('file_path')
+                logger.info(f"🔗 Google Drive: używam file_path z danych: {upload_file_path}")
+            
+            if upload_file_path:
+                try:
+                    # Upload do Google Drive z zatwierdzonymi przez użytkownika danymi
+                    drive_link, drive_message = upload_to_google_drive(
+                        upload_file_path,
+                        data.get('lp', ''),
+                        data.get('kontrahent', ''),
+                        data.get('brutto', 0)  # Używaj kwoty brutto zatwierdzonej przez użytkownika
+                    )
                     
-                    # Aktualizuj link w Google Sheets
-                    lp = data.get('lp', '')
-                    if lp:
-                        update_success, update_message = update_drive_link_by_lp(lp, drive_link)
-                        if update_success:
-                            logger.info(f"✅ Zaktualizowano Google Drive link w Sheets dla LP: {lp}")
+                    if drive_link:
+                        # Aktualizuj drive_link w już zapisanym rekordzie
+                        logger.info(f"✅ Upload Google Drive: {drive_message}")
+                        
+                        # Aktualizuj link w Google Sheets i SQLite
+                        lp = data.get('lp', '')
+                        if lp:
+                            update_success, update_message = update_drive_link_by_lp(lp, drive_link)
+                            if update_success:
+                                logger.info(f"✅ Zaktualizowano Google Drive link w Sheets+SQLite dla LP: {lp}")
+                            else:
+                                logger.error(f"❌ Błąd aktualizacji Sheets+SQLite: {update_message}")
                         else:
-                            logger.error(f"❌ Błąd aktualizacji Sheets: {update_message}")
+                            logger.warning("⚠️ Brak LP - nie można zaktualizować Google Drive link w Sheets+SQLite")
                     else:
-                        logger.warning("⚠️ Brak LP - nie można zaktualizować Google Drive link w Sheets")
-                else:
-                    logger.error(f"❌ Błąd Google Drive: {drive_message}")
-            except Exception as drive_error:
-                logger.error(f"❌ Błąd Google Drive upload: {drive_error}")
-                drive_message = f"Błąd: {str(drive_error)}"
-        elif not success:
-            logger.info("⏭️ Pomijam Google Drive - zapis do Sheets nieudany")
-        elif not archive_path:
-            logger.warning("⚠️ Pomijam Google Drive - brak archive_path")
+                        logger.error(f"❌ Błąd Google Drive: {drive_message}")
+                except Exception as drive_error:
+                    logger.error(f"❌ Błąd Google Drive upload: {drive_error}")
+                    drive_message = f"Błąd: {str(drive_error)}"
+            else:
+                logger.warning("⚠️ Pomijam Google Drive - brak dostępnego pliku do upload")
         else:
-            logger.warning(f"⚠️ Pomijam Google Drive - plik nie istnieje: {archive_path}")
+            logger.info("⏭️ Pomijam Google Drive - zapis do Sheets nieudany")
         
         # 🆕 NOWY: SYSTEM UCZĄCY SIĘ - zapamiętaj przypisanie kontrahenta
         if success:

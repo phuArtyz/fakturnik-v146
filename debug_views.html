@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug Views Issue</title>
+</head>
+<body>
+    <h3>Debug View Switching</h3>
+    
+    <select id="viewSelector">
+        <option value="compact">🔥 Kompaktowy</option>
+        <option value="financial">💰 Finansowy</option>
+        <option value="detailed" selected>📋 Szczegółowy</option>
+        <option value="google_sheets">📊 Google Sheets</option>
+    </select>
+    
+    <div id="debug-info"></div>
+    
+    <script>
+        // Simulate the columnConfigs from main file
+        const columnConfigs = {
+            compact: {
+                name: '🔥 Kompaktowy',
+                columns: ['lp', 'typ', 'kontrahent', 'kwota_netto', 'vat', 'kwota_brutto', 'weryfikacja', 'status_platnosci', 'potwierdzenie', 'drive_link', 'numer_konta', 'nip', 'dodane_przez'],
+                columnNames: {
+                    lp: 'LP', typ: 'Typ', kontrahent: 'Kontrahent', kwota_netto: 'Netto', vat: 'VAT', 
+                    kwota_brutto: 'Brutto', weryfikacja: 'Weryfikacja', status_platnosci: 'Status', 
+                    potwierdzenie: 'Potw.', drive_link: 'Google Drive', numer_konta: 'Numer konta', nip: 'NIP', dodane_przez: 'Kto dodał'
+                }
+            },
+            financial: {
+                name: '💰 Finansowy',
+                columns: ['lp', 'typ', 'data_wystawienia', 'kontrahent', 'kwota_netto', 'vat', 'kwota_brutto', 'weryfikacja', 'status_platnosci', 'potwierdzenie', 'typ_kosztu', 'kategoria', 'drive_link', 'actions'],
+                columnNames: {
+                    lp: 'LP', typ: 'Typ', data_wystawienia: 'Data', kontrahent: 'Kontrahent', 
+                    kwota_netto: 'Netto', vat: 'VAT', kwota_brutto: 'Brutto', weryfikacja: 'Weryfikacja', status_platnosci: 'Status', 
+                    potwierdzenie: 'Potwierdzenie', typ_kosztu: 'Typ kosztu', kategoria: 'Kategoria', drive_link: 'Google Drive', actions: 'Akcje'
+                }
+            },
+            detailed: {
+                name: '📋 Szczegółowy',
+                columns: ['lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury', 'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto', 'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 'typ_kosztu', 'kategoria', 'lokal', 'drive_link', 'actions'],
+                columnNames: {
+                    lp: 'LP', typ: 'Typ', data_dodania: 'Data dodania', data_wystawienia: 'Data wystawienia', 
+                    numer_faktury: 'Numer faktury', kontrahent: 'Kontrahent', przedmiot: 'Przedmiot',
+                    kwota_netto: 'Netto', vat: 'VAT', kwota_brutto: 'Brutto', weryfikacja: 'Weryfikacja', status_platnosci: 'Status', 
+                    potwierdzenie: 'Potwierdzenie', termin_platnosci: 'Termin płatności', typ_kosztu: 'Typ kosztu', kategoria: 'Kategoria', lokal: 'Lokal', 
+                    drive_link: 'Google Drive', actions: 'Akcje'
+                }
+            },
+            google_sheets: {
+                name: '📊 Google Sheets',
+                columns: ['lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury', 'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto', 'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 'typ_kosztu', 'kategoria', 'lokal', 'numer_konta', 'nip', 'drive_link', 'currency', 'exchange_rate', 'dodane_przez', 'actions'],
+                columnNames: {
+                    lp: 'LP', typ: 'Typ', data_dodania: 'Data dodania', data_wystawienia: 'Data wystawienia', 
+                    numer_faktury: 'Numer faktury', kontrahent: 'Kontrahent', przedmiot: 'Przedmiot',
+                    kwota_netto: 'Netto', vat: 'VAT', kwota_brutto: 'Brutto', weryfikacja: 'Weryfikacja', status_platnosci: 'Status', 
+                    potwierdzenie: 'Potwierdzenie', termin_platnosci: 'Termin płatności', typ_kosztu: 'Typ kosztu', kategoria: 'Kategoria', lokal: 'Lokal', numer_konta: 'Numer konta', nip: 'NIP',
+                    drive_link: 'Google Drive', currency: 'Waluta', exchange_rate: 'Kurs waluty', dodane_przez: 'Dodał', actions: 'Akcje'
+                }
+            }
+        };
+        
+        let currentView = 'detailed';
+        
+        function updateDebugInfo(view) {
+            const info = document.getElementById('debug-info');
+            const config = columnConfigs[view];
+            if (config) {
+                info.innerHTML = `
+                    <h4>Current View: ${config.name}</h4>
+                    <p>Columns (${config.columns.length}): ${config.columns.join(', ')}</p>
+                    <h5>Column Names:</h5>
+                    <pre>${JSON.stringify(config.columnNames, null, 2)}</pre>
+                `;
+            } else {
+                info.innerHTML = `<h4>ERROR: View ${view} not found!</h4>`;
+            }
+        }
+        
+        function handleViewChange() {
+            const viewSelector = document.getElementById('viewSelector');
+            if (viewSelector) {
+                viewSelector.addEventListener('change', (e) => {
+                    currentView = e.target.value;
+                    console.log(`📋 View changed to: ${currentView}`);
+                    updateDebugInfo(currentView);
+                });
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            handleViewChange();
+            updateDebugInfo(currentView);
+        });
+    </script>
+</body>
+</html>

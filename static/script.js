@@ -377,6 +377,11 @@ function handleSingleResult(result) {
             showPayrollForm(result);
         } else {
             currentInvoiceData = result;
+            // Check if currency confirmation is needed
+            if (result.needs_currency_confirmation) {
+                showCurrencyModal(result);
+                return;
+            }
             showInvoiceForm();
         }
     } else {
@@ -649,15 +654,18 @@ function handleUploadResult(result) {
             currentDuplicates = result.duplicates || [];
             currentProformaMatch = result.proforma_match;
             
-            // Ustaw plik do podglądu - priorytet: temp_files, potem preview_file
-            if (result.temp_files && result.temp_files.length > 0) {
-                currentPreviewFile = result.temp_files[0];
-                console.log('📄 Ustawiono currentPreviewFile z temp_files:', currentPreviewFile);
-            } else if (result.preview_file) {
+            // Ustaw plik do podglądu - priorytet: preview_file, potem temp_files
+            if (result.preview_file) {
                 currentPreviewFile = result.preview_file;
                 console.log('📄 Ustawiono currentPreviewFile z preview_file:', currentPreviewFile);
+                console.log("FULL RESULT:", result);
+            } else if (result.temp_files && result.temp_files.length > 0) {
+                // Użyj tylko nazwy pliku, nie pełnej ścieżki
+                let tempFile = result.temp_files[0];
+                currentPreviewFile = tempFile.split('/').pop();
+                console.log('📄 Ustawiono currentPreviewFile z temp_files (nazwa):', currentPreviewFile);
+                console.log("FULL RESULT:", result);
             } else {
-                console.log('⚠️ Brak pliku do podglądu w odpowiedzi');
                 currentPreviewFile = null;
             }
             
@@ -795,16 +803,19 @@ async function processFilesSync(files, type) {
                 currentDuplicates = result.duplicates || [];
                 currentProformaMatch = result.proforma_match;
                 
-                // Ustaw plik do podglądu - priorytet: temp_files, potem preview_file
-                if (result.temp_files && result.temp_files.length > 0) {
-                    currentPreviewFile = result.temp_files[0];
-                    console.log('📄 Plik do podglądu z temp_files:', currentPreviewFile);
-                } else if (result.preview_file) {
-                    currentPreviewFile = result.preview_file;
-                    console.log('📄 Plik do podglądu z preview_file:', currentPreviewFile);
-                } else {
-                    console.log('⚠️ Brak pliku do podglądu');
-                    currentPreviewFile = null;
+                // Ustaw plik do podglądu - priorytet: preview_file, potem temp_files
+            if (result.preview_file) {
+                currentPreviewFile = result.preview_file;
+                console.log('📄 Ustawiono currentPreviewFile z preview_file:', currentPreviewFile);
+                console.log("FULL RESULT:", result);
+            } else if (result.temp_files && result.temp_files.length > 0) {
+                // Użyj tylko nazwy pliku, nie pełnej ścieżki
+                let tempFile = result.temp_files[0];
+                currentPreviewFile = tempFile.split('/').pop();
+                console.log('📄 Ustawiono currentPreviewFile z temp_files (nazwa):', currentPreviewFile);
+                console.log("FULL RESULT:", result);
+            } else {
+                currentPreviewFile = null;
                 }
                 
                 populateForm(result.data);
@@ -1217,17 +1228,19 @@ function loadCurrentBatchInvoice() {
     console.log('🔍 DEBUG temp_files:', currentBatchEntry.temp_files);
     console.log('🔍 DEBUG preview_file:', currentBatchEntry.preview_file);
     
-    // Ustaw plik do podglądu - priorytet: temp_files, potem preview_file
-    if (currentBatchEntry.temp_files && currentBatchEntry.temp_files.length > 0) {
-        currentPreviewFile = currentBatchEntry.temp_files[0];
-        console.log('📄 Batch - plik do podglądu z temp_files:', currentPreviewFile);
-    } else if (currentBatchEntry.preview_file) {
-        currentPreviewFile = currentBatchEntry.preview_file;
-        console.log('📄 Batch - plik do podglądu z preview_file:', currentPreviewFile);
-    } else {
-        console.log('⚠️ Batch - brak pliku do podglądu');
-        console.log('⚠️ currentBatchEntry keys:', Object.keys(currentBatchEntry));
-        currentPreviewFile = null;
+    // Ustaw plik do podglądu - priorytet: preview_file, potem temp_files
+            if (result.preview_file) {
+                currentPreviewFile = result.preview_file;
+                console.log('📄 Ustawiono currentPreviewFile z preview_file:', currentPreviewFile);
+                console.log("FULL RESULT:", result);
+            } else if (result.temp_files && result.temp_files.length > 0) {
+                // Użyj tylko nazwy pliku, nie pełnej ścieżki
+                let tempFile = result.temp_files[0];
+                currentPreviewFile = tempFile.split('/').pop();
+                console.log('📄 Ustawiono currentPreviewFile z temp_files (nazwa):', currentPreviewFile);
+                console.log("FULL RESULT:", result);
+            } else {
+                currentPreviewFile = null;
     }
     
     // Wypełnij formularz
@@ -1272,7 +1285,7 @@ function loadCurrentBatchInvoice() {
     }
     
     // Zmodyfikuj przycisk zapisz
-    const saveBtn = document.getElementById('saveBtn');
+    let saveBtn = document.getElementById('saveBtn');
     if (saveBtn) {
         if (currentBatchIndex < batchResults.length - 1) {
             saveBtn.innerHTML = '<span>💾</span> Zapisz i przejdź do następnej';
@@ -1328,7 +1341,7 @@ function resetBatchWorkflow() {
     }
     
     // Przywróć oryginalny przycisk
-    const saveBtn = document.getElementById('saveBtn');
+    let saveBtn = document.getElementById('saveBtn');
     saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
 }
 
@@ -1383,9 +1396,6 @@ function populateForm(data) {
         document.getElementById('temp_file_path').value = data.temp_file_path;
         console.log('📁 Ustawiono temp_file_path:', data.temp_file_path);
         
-        // 🆕 NAPRAWKA PODGLĄDU: Ustaw currentPreviewFile z temp_file_path
-        currentPreviewFile = data.temp_file_path;
-        console.log('📄 NAPRAWKA: currentPreviewFile ustawiony na:', currentPreviewFile);
     }
     if (data.original_filename) {
         document.getElementById('original_filename').value = data.original_filename;
@@ -1830,9 +1840,43 @@ function clearPayrollMessages() {
 function updateCurrencyAmounts(currency, rate) {
     if (currency === 'PLN') return;
     
-    const netto = document.getElementById('kwota_netto').value;
-    if (netto && parseFloat(netto) > 0) {
-        showSuccess(`💱 Uwaga: Kwoty zostaną automatycznie przeliczone na PLN przy zapisie (kurs: ${rate})`);
+    const nettoField = document.getElementById('kwota_netto');
+    const vatField = document.getElementById('vat');
+    const bruttoField = document.getElementById('brutto');
+    
+    const netto = parseFloat(nettoField.value) || 0;
+    const vat = parseFloat(vatField.value) || 0;
+    const brutto = parseFloat(bruttoField.value) || 0;
+    
+    if (netto > 0 || vat > 0 || brutto > 0) {
+        // Sprawdź czy kwoty wyglądają na PLN (duże wartości) vs USD (małe wartości)
+        // Jeśli netto > 100 i zmieniamy na USD, prawdopodobnie to są kwoty PLN do przeliczenia
+        if (brutto > 50 && rate > 1) {
+            const convertConfirm = confirm(
+                `💱 Wykryto kwoty w PLN (${brutto.toFixed(2)} zł).\n\n` +
+                `Czy przeliczyć na ${currency}?\n` +
+                `(${brutto.toFixed(2)} PLN ÷ ${rate} = ${(brutto/rate).toFixed(2)} ${currency})`
+            );
+            
+            if (convertConfirm) {
+                // Przelicz kwoty z PLN na obcą walutę (dziel przez kurs)
+                if (netto > 0) {
+                    nettoField.value = (netto / rate).toFixed(2);
+                }
+                if (vat > 0) {
+                    vatField.value = (vat / rate).toFixed(2);
+                }
+                if (brutto > 0) {
+                    bruttoField.value = (brutto / rate).toFixed(2);
+                }
+                
+                showSuccess(`💱 Kwoty przeliczone z PLN na ${currency} (kurs: ${rate})`);
+            } else {
+                showSuccess(`💱 Kwoty pozostawione bez zmian. Kurs: 1 ${currency} = ${rate} PLN`);
+            }
+        } else {
+            showSuccess(`💱 Kurs ustawiony: 1 ${currency} = ${rate} PLN`);
+        }
     }
 }
 
@@ -1926,6 +1970,14 @@ async function handleInvoiceFormSubmit(e) {
         return;
     }
     
+    // Immediately disable save button and show loading state
+    let saveBtn = document.querySelector('button[type="submit"]');
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span>⏳</span> Zapisywanie...';
+        saveBtn.style.opacity = '0.6';
+    }
+    
     pendingRequests.add(requestId);
     
     const formData = new FormData(e.target);
@@ -1966,7 +2018,6 @@ async function handleInvoiceFormSubmit(e) {
     const sendToSaldeo = document.getElementById('sendToSaldeo').checked;
     data.send_to_saldeo = sendToSaldeo;
 
-    const saveBtn = document.getElementById('saveBtn');
     saveBtn.disabled = true;
     saveBtn.innerHTML = '<span>⏳</span> Zapisywanie + Upload...';
 
@@ -2005,6 +2056,52 @@ async function handleInvoiceFormSubmit(e) {
             
             showSuccess(message);
             
+            // 🔄 DROPZONE: Finalize dropzone file after successful save
+            const urlParams = new URLSearchParams(window.location.search);
+            const source = urlParams.get('source');
+            console.log('🔍 DROPZONE DEBUG - source:', source);
+            console.log('🔍 DROPZONE DEBUG - currentInvoiceData:', currentInvoiceData);
+            console.log('🔍 DROPZONE DEBUG - file_id:', currentInvoiceData?.file_id);
+            console.log('🔍 DROPZONE DEBUG - metadata.file_id:', currentInvoiceData?.metadata?.file_id);
+            console.log('🔍 DROPZONE DEBUG - window.currentDropzoneFileId:', window.currentDropzoneFileId);
+            
+            if (source === 'dropzone' && (currentInvoiceData?.file_id || currentInvoiceData?.metadata?.file_id || window.currentDropzoneFileId)) {
+                // Update button to show finalization progress
+                let saveBtn = document.querySelector('button[type="submit"]');
+                if (saveBtn) {
+                    saveBtn.innerHTML = '<span>📁</span> Finalizacja...';
+                }
+                
+                try {
+                    const finalizeResponse = await fetch('/api/finalize-dropzone-file', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            file_id: currentInvoiceData?.file_id || currentInvoiceData?.metadata?.file_id || window.currentDropzoneFileId,
+                            lp: data.lp || result.lp,
+                            kontrahent: data.kontrahent,
+                            brutto: data.brutto
+                        })
+                    });
+                    
+                    const finalizeResult = await finalizeResponse.json();
+                    console.log('🔍 DROPZONE FINALIZE RESULT:', finalizeResult);
+                    if (finalizeResult.success) {
+                        console.log('✅ Dropzone file finalized successfully');
+                    } else {
+                        console.warn('⚠️ Dropzone finalization failed:', finalizeResult.error);
+                    }
+                } catch (error) {
+                    console.error('❌ Error finalizing dropzone file:', error);
+                }
+            } else {
+                console.log('🔍 DROPZONE DEBUG - Finalization skipped. Reasons:');
+                console.log('  - source !== dropzone:', source !== 'dropzone');
+                console.log('  - no file_id anywhere:', !currentInvoiceData?.file_id && !currentInvoiceData?.metadata?.file_id && !window.currentDropzoneFileId);
+            }
+            
             if (currentProformaMatch) {
                 setTimeout(() => {
                     showProformaModal(currentProformaMatch);
@@ -2039,8 +2136,14 @@ async function handleInvoiceFormSubmit(e) {
     } finally {
         // Clean up request tracking
         pendingRequests.delete(requestId);
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
+        
+        // Restore button state
+        let saveBtn = document.querySelector('button[type="submit"]');
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
+            saveBtn.style.opacity = '1';
+        }
     }
 }
 
@@ -2893,7 +2996,7 @@ async function saveInvoiceIgnoringDuplicates() {
     const sendToSaldeo = document.getElementById('sendToSaldeo').checked;
     data.send_to_saldeo = sendToSaldeo;
 
-    const saveBtn = document.getElementById('saveBtn');
+    let saveBtn = document.getElementById('saveBtn');
     saveBtn.disabled = true;
     saveBtn.innerHTML = '<span>⏳</span> Zapisywanie (ignoruję duplikaty)...';
 

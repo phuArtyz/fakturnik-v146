@@ -23,8 +23,8 @@ body {
 }
 
 .container.preview-active {
-    max-width: calc(100vw - 440px);
-    margin-right: 440px;
+    width: 55% !important;
+    margin-right: 0 !important; margin-left: 180px !important;
 }
 
 .header {
@@ -867,8 +867,8 @@ input[type="checkbox"] {
     }
     
     .container.preview-active {
-        max-width: calc(100vw - 440px);
-        margin-right: 440px;
+        width: 55% !important;
+        margin-right: 0 !important; margin-left: 180px !important;
     }
     
     .form-wrapper {
