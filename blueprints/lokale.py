@@ -5,7 +5,7 @@
 from flask import Blueprint, render_template, jsonify, request
 import logging
 from datetime import datetime
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 # Create blueprint
 lokale_bp = Blueprint('lokale', __name__)
