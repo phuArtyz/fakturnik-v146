@@ -168696,3 +168696,6 @@ Opłaty za
 2025-08-05 06:27:57,422 - blueprints.api_v2 - INFO - ✅ Manual sync completed by admin: {'total_checked': 1, 'needs_sync': 0, 'synced_success': 0, 'errors': [], 'start_time': datetime.datetime(2025, 8, 5, 6, 27, 56, 321885), 'end_time': datetime.datetime(2025, 8, 5, 6, 27, 57, 422098), 'duration_seconds': 1.100213, 'success_rate': 0.0}
 2025-08-05 06:27:57,443 - services.database_service - INFO - 📊 Retrieved 164 invoices for user admin
 2025-08-05 06:27:57,444 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/1, 164 faktur z 164 dla admin
+2025-08-05 09:16:36,208 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
+2025-08-05 09:16:36,902 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
+2025-08-05 09:16:36,909 - services.monthly_balance_calculator - INFO - ✅ Załadowano 0 bilansów miesięcznych
