@@ -38,7 +38,7 @@ from config.settings import (
     SUPPORTED_CURRENCIES, MAX_FILE_SIZE, MAX_SINGLE_FILE_SIZE,
     PAYROLL_BANK_ACCOUNTS_FILE
 )
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 # Create blueprint
 main_bp = Blueprint('main', __name__)

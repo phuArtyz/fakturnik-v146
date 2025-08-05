@@ -12,7 +12,7 @@ from flask import Blueprint, request, render_template, jsonify, session, redirec
 from config.settings import UPLOAD_FOLDER, LOKALE, KATEGORIE, TYP_DOKUMENTU_OPTIONS
 
 # Services
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 # Create blueprint
 editor_bp = Blueprint('editor', __name__)

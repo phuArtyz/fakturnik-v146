@@ -9,7 +9,7 @@ from datetime import datetime
 from flask import Blueprint, request, render_template, jsonify, session, g
 
 # Services
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 # Create blueprint
 dropzone_bp = Blueprint('dropzone', __name__)

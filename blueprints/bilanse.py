@@ -7,7 +7,7 @@ import logging
 from datetime import datetime
 from services.cost_service import cost_service
 from services.monthly_balance_calculator import monthly_calculator
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 # Create blueprint
 bilanse_bp = Blueprint('bilanse', __name__)

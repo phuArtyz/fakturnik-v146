@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Any
 from services.cost_service import cost_service
 from services.revenue_service import get_revenue_service
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 logger = logging.getLogger(__name__)
 

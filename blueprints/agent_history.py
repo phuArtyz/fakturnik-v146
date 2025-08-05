@@ -6,7 +6,7 @@ from flask import Blueprint, render_template, jsonify, request
 import logging
 from datetime import datetime, timedelta
 from services.monthly_balance_calculator import monthly_calculator
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 # Create blueprint
 agent_history_bp = Blueprint('agent_history', __name__)

@@ -9,7 +9,7 @@ import os
 from werkzeug.utils import secure_filename
 
 # Configuration and services
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 from services.revenue_service import get_revenue_service
 
 # Create blueprint for revenue management

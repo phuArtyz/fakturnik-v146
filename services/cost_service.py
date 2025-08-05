@@ -9,7 +9,7 @@ import logging
 from datetime import datetime
 from typing import Dict, List, Optional, Any
 from services.google_sheets_reader import GoogleSheetsReader
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 logger = logging.getLogger(__name__)
 

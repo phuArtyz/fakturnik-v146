@@ -6,7 +6,7 @@ from flask import Blueprint, render_template, jsonify, request
 import logging
 from datetime import datetime
 from services.monthly_balance_calculator import monthly_calculator
-from services.system_memory import get_system_memory
+from services.system_memory_wrapper import get_system_memory
 
 # Create blueprint
 admin_bilanse_bp = Blueprint('admin_bilanse', __name__)
@@ -325,7 +325,7 @@ def get_agent_period_details(agent_id, period):
         JSON z breakdown przychodów, kosztów i bilansem
     """
     try:
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         memory = get_system_memory()
         agent = memory.get_ajent(agent_id)
         
@@ -419,7 +419,7 @@ def get_user_permissions():
             
             # If not found, try to match from system_memory (legacy)
             if not permissions['agent_id']:
-                from services.system_memory import get_system_memory
+                from services.system_memory_wrapper import get_system_memory
                 memory = get_system_memory()
                 agents = memory.get_ajenci()
                 

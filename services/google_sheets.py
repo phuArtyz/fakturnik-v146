@@ -504,7 +504,7 @@ def detect_proforma_match_v2(kontrahent, kwota, invoice_text, invoice_date=None,
         logger.info(f"🔍 Szukam proformy dla: {kontrahent}, {kwota} PLN, data: {invoice_date}")
         
         # ETAP 1: Sprawdź cache proform w system_memory
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         system_memory = get_system_memory()
         
         # Sprawdź wzorce tekstowe w fakturze
@@ -903,7 +903,7 @@ def detect_existing_invoice_for_proforma_v2(proforma_number, kontrahent, kwota, 
         logger.info(f"🔍 Proforma: {proforma_number}, {kontrahent}, {kwota} PLN")
         
         # ETAP 1: Sprawdź cache proform w system_memory
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         system_memory = get_system_memory()
         
         # Sprawdź czy ta proforma może być już obsłużona (czy istnieje powiązana faktura w cache)

@@ -481,7 +481,7 @@ def get_categories():
         if not g.get('user'):
             return jsonify({'error': 'Brak autoryzacji'}), 401
             
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         memory = get_system_memory()
         categories = memory.get_kategorie()
         
@@ -505,7 +505,7 @@ def get_locations():
         if not g.get('user'):
             return jsonify({'error': 'Brak autoryzacji'}), 401
             
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         memory = get_system_memory()
         locations = memory.get_lokale()
         

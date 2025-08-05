@@ -168699,3 +168699,15 @@ Opłaty za
 2025-08-05 09:16:36,208 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
 2025-08-05 09:16:36,902 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
 2025-08-05 09:16:36,909 - services.monthly_balance_calculator - INFO - ✅ Załadowano 0 bilansów miesięcznych
+2025-08-05 09:17:59,404 - blueprints.tabela_zaawansowana - INFO - 📊 Zaawansowana tabela - user: admin, role: admin
+2025-08-05 09:17:59,667 - services.database_service - INFO - ✅ Soft delete columns added/verified
+2025-08-05 09:17:59,667 - services.database_service - INFO - ✅ Database tables created/verified
+2025-08-05 09:17:59,668 - services.database_service - INFO - 🗄️ DatabaseService initialized with: data/fakturnik.db
+2025-08-05 09:17:59,676 - services.database_service - INFO - 📊 Retrieved 164 invoices for user admin
+2025-08-05 09:17:59,677 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/1, 164 faktur z 164 dla admin
+2025-08-05 09:31:42,033 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
+2025-08-05 09:31:42,370 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
+2025-08-05 09:31:42,379 - services.monthly_balance_calculator - INFO - ✅ Załadowano 0 bilansów miesięcznych
+2025-08-05 09:34:01,323 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
+2025-08-05 09:34:02,151 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
+2025-08-05 09:34:02,159 - services.monthly_balance_calculator - INFO - ✅ Załadowano 0 bilansów miesięcznych

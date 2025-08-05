@@ -9,7 +9,7 @@ from datetime import datetime
 
 # Configuration and services
 from config.settings import ARCHIVE_FOLDER
-from services.system_memory import system_memory, get_system_memory, reload_system_memory
+from services.system_memory_wrapper import system_memory, get_system_memory, reload_system_memory
 from utils.file_utils import get_archive_stats
 
 # Create blueprint

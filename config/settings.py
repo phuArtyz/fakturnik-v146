@@ -61,7 +61,7 @@ try:
     # Dodaj ścieżkę do głównego katalogu aplikacji
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     
-    from services.system_memory import get_system_memory
+    from services.system_memory_wrapper import get_system_memory
     print("🎯 Settings: Próba załadowania SystemMemory...")
     _memory = get_system_memory()
     LOKALE = _memory.get_lokale()
@@ -136,7 +136,7 @@ SALDEO_PIN = '1707'
 def reload_business_data():
     """Odświeża listy biznesowe z SystemMemory"""
     try:
-        from services.system_memory import get_system_memory
+        from services.system_memory_wrapper import get_system_memory
         _memory = get_system_memory()
         global LOKALE, KATEGORIE, TYP_KOSZTU_OPTIONS, STATUS_PLATNOSCI_OPTIONS, TYP_DOKUMENTU_OPTIONS
         LOKALE = _memory.get_lokale()
