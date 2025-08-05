@@ -7,7 +7,7 @@ import logging
 from datetime import datetime
 
 # Configuration and services
-from services.system_memory import system_memory, get_system_memory
+from services.system_memory_wrapper import system_memory, get_system_memory
 
 # Create blueprint WITHOUT url_prefix for clean URLs
 ajenci_bp = Blueprint('ajenci', __name__)
