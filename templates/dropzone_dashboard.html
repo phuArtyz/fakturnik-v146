@@ -143,12 +143,14 @@ async function loadDashboardData() {
 async function loadProcessingInvoices() {
     try {
         const response = await fetch('/api/dropzone-processing-files');
+        console.log("Loading processing invoices...");
         const result = await response.json();
         
+        console.log("API response:", result);
         const resultsArea = document.getElementById('resultsArea');
         
-        if (result.success && result.count > 0) {
-            let html = '<h4>✅ Faktury czekające na edycję (' + result.count + ')</h4>';
+        if (result.success && result.files && result.files.length > 0) {
+            let html = '<h4>✅ Faktury czekające na edycję (' + result.files.length + ')</h4>';
             html += '<table style="width: 100%; border-collapse: collapse; margin-top: 15px;">';
             html += '<tr style="background: #f8f9fa;"><th style="padding: 12px; text-align: left;">Plik</th><th style="padding: 12px; text-align: left;">Kontrahent</th><th style="padding: 12px; text-align: left;">Status</th><th style="padding: 12px; text-align: left;">Akcje</th></tr>';
             

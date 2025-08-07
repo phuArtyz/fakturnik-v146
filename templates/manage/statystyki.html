@@ -29,8 +29,8 @@
             <div class="mt-2">
                 {% set total_sale = namespace(value=0) %}
                 {% for lokal in lokale %}
-                    {% if lokal is mapping and lokal.ilosc_sal %}
-                        {% set total_sale.value = total_sale.value + lokal.ilosc_sal %}
+                    {% if lokal is mapping and lokal.sale_razem %}
+                        {% set total_sale.value = total_sale.value + lokal.sale_razem %}
                     {% else %}
                         {% set total_sale.value = total_sale.value + 1 %}
                     {% endif %}

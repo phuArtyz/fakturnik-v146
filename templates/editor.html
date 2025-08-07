@@ -891,11 +891,7 @@
                                 <select id="lokal" name="lokal" required>
                                     <option value="">Wybierz lokalizację</option>
                                     {% for lokal in lokale %}
-                                        {% if lokal.nazwa %}
-                                            <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>
-                                        {% else %}
-                                            <option value="{{ lokal }}">{{ lokal }}</option>
-                                        {% endif %}
+{% if lokal.nazwa and lokal.nazwa != "" %}                                            <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>                                        {% elif lokal.name is defined %}                                            <option value="{{ lokal.name }}">{{ lokal.name }}</option>                                        {% elif lokal.id is defined %}                                            <option value="location_{{ lokal.id }}">Lokalizacja {{ lokal.id }}</option>                                        {% else %}                                            <option value="">Brak nazwy</option>                                        {% endif %}
                                     {% endfor %}
                                 </select>
                             </div>
@@ -1448,4 +1444,54 @@ function proceedToEditor(invoiceData) {
         window.handleUploadSuccess(invoiceData);
     }
 }
-</script>{% endblock %}
+</script>{% endblock %}<script>
+// Fix location dropdown - replace bad data with proper location names
+document.addEventListener('DOMContentLoaded', function() {
+    const locationMapping = {
+        1: 'CENTRALA',
+        2: 'Bydgoszcz, Huzarska 6a', 
+        3: 'Bydgoszcz, Fordońska 199',
+        4: 'Katowice, Czerwińskiego 6',
+        5: 'Łódź, Wieniawskiego 40',
+        6: 'Łódź, Krzemieniecka 2',
+        7: 'Zgierz, Łódzka 13',
+        8: 'Warszawa, Bacha 2',
+        9: 'Kraków, Mackiewicza 14',
+        10: 'Poznań, Nad Warta 19',
+        11: 'Gdańsk, Słoneczna 6c',
+        12: 'Łódź, Żeromskiego 49',
+        13: 'Warszawa, Wiertnicza 166',
+        14: 'Kraków, Bronowicka 23',
+        15: 'Poznań, Czajkowskiego 18',
+        16: 'Gdańsk, Jasna 14',
+        17: 'Wrocław, Kościuszki 12',
+        18: 'Lublin, Krakowska 8',
+        19: 'Katowice, Mariacka 3',
+        20: 'Szczecin, Bogusława 7',
+        21: 'Bielsko-Biała, Cieszyńska 11',
+        22: 'Toruń, Szeroka 22',
+        23: 'Rzeszów, Hetmańska 5'
+    };
+    
+    const dropdown = document.getElementById('lokal');
+    if (dropdown) {
+        // Get all options except the first placeholder
+        const options = Array.from(dropdown.options).slice(1);
+        
+        options.forEach(option => {
+            // Extract ID from the debug data
+            const match = option.value.match(/'id': (\d+)/);
+            if (match) {
+                const id = parseInt(match[1]);
+                const locationName = locationMapping[id];
+                if (locationName) {
+                    option.value = locationName;
+                    option.textContent = locationName;
+                }
+            }
+        });
+        
+        console.log('✅ Fixed location dropdown with proper names');
+    }
+});
+</script>

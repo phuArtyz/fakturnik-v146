@@ -29,6 +29,7 @@ from blueprints.ajenci import ajenci_bp
 from blueprints.przychody import przychody_bp
 from blueprints.dropzone_api import dropzone_bp
 from blueprints.editor import editor_bp
+from blueprints.lokale import lokale_bp
 
 # Import auth system
 from auth.auth_manager import AuthManager
@@ -99,6 +100,7 @@ def check_auth():
     if (request.endpoint and 
         (request.endpoint.startswith('auth.') or 
          request.endpoint.startswith('static') or
+         request.endpoint.startswith('lokale.') or
          request.path.startswith("/api/") or request.path.startswith("/preview/") or
          request.path in ['/lokale', '/baza-ai', '/ajenci'] or
          request.endpoint in ['health_check', 'test_route'])):
@@ -143,7 +145,7 @@ def users():
 def kategorie():
     """Categories management page"""
     from flask import render_template
-    from services.system_memory_wrapper import get_system_memory
+    from services.system_memory import get_system_memory
     memory = get_system_memory()
     return render_template('kategorie.html', kategorie=memory.get_kategorie())
 
@@ -153,7 +155,7 @@ def kategorie():
 def api_categories():
     """API endpoint for categories management"""
     from flask import jsonify, request
-    from services.system_memory_wrapper import get_system_memory
+    from services.system_memory import get_system_memory
     
     try:
         memory = get_system_memory()
@@ -214,72 +216,6 @@ def api_categories():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-@app.route('/lokale')
-@app.auth_manager.login_required
-@app.auth_manager.permission_required('manage_locations')
-def lokale():
-    """Locations management page"""
-    from flask import render_template
-    return render_template('lokale.html')
-
-@app.route('/api/lokale', methods=['GET', 'POST', 'PUT', 'DELETE'])
-@app.auth_manager.login_required
-@app.auth_manager.permission_required('manage_locations')
-def api_lokale():
-    """API endpoint for lokale management"""
-    from flask import jsonify, request
-    from services.system_memory_wrapper import get_system_memory
-    
-    try:
-        memory = get_system_memory()
-        
-        if request.method == 'GET':
-            lokale = memory.get_lokale()
-            return jsonify({'lokale': lokale})
-        
-        elif request.method == 'POST':
-            data = request.get_json()
-            lokal_name = data.get('name', '').strip()
-            
-            if not lokal_name:
-                return jsonify({'error': 'Nazwa lokalu jest wymagana'}), 400
-            
-            if memory.add_lokal(lokal_name):
-                return jsonify({'success': True, 'message': 'Lokal został dodany'})
-            else:
-                return jsonify({'error': 'Lokal już istnieje'}), 400
-        
-        elif request.method == 'PUT':
-            data = request.get_json()
-            old_name = data.get('oldName', '').strip()
-            new_name = data.get('newName', '').strip()
-            
-            if not old_name or not new_name:
-                return jsonify({'error': 'Stara i nowa nazwa są wymagane'}), 400
-            
-            # Remove old and add new (simple edit)
-            if memory.remove_lokal(old_name) and memory.add_lokal(new_name):
-                return jsonify({'success': True, 'message': 'Lokal został zaktualizowany'})
-            else:
-                return jsonify({'error': 'Błąd podczas edycji lokalu'}), 400
-        
-        elif request.method == 'DELETE':
-            data = request.get_json()
-            lokal_name = data.get('name', '').strip()
-            
-            if not lokal_name:
-                return jsonify({'error': 'Nazwa lokalu jest wymagana'}), 400
-                
-            if lokal_name == 'CENTRALA':
-                return jsonify({'error': 'Nie można usunąć CENTRALI'}), 400
-            
-            if memory.remove_lokal(lokal_name):
-                return jsonify({'success': True, 'message': 'Lokal został usunięty'})
-            else:
-                return jsonify({'error': 'Lokal nie istnieje'}), 400
-                
-    except Exception as e:
-        return jsonify({'error': str(e)}), 500
 
 @app.route('/kontrahenci')
 @app.auth_manager.login_required
@@ -442,7 +378,7 @@ def cleanup_old_files():
 def api_filter_categories():
     """Public endpoint for category options (read-only)"""
     try:
-        from services.system_memory_wrapper import get_system_memory
+        from services.system_memory import get_system_memory
         memory = get_system_memory()
         
         # Get categories from SystemMemory
@@ -464,22 +400,43 @@ def api_filter_categories():
 
 @app.route('/api/filter-options/lokale', methods=['GET'])  
 def api_filter_lokale():
-    """Public endpoint for location options (read-only)"""
+    """Public endpoint for location options (read-only) - now uses database"""
     try:
-        from services.system_memory_wrapper import get_system_memory
-        memory = get_system_memory()
-        
-        # Get locations from SystemMemory
-        lokale = memory.get_lokale()
+        import sqlite3
         lokal_options = []
-        for lokal in lokale:
-            if hasattr(lokal, 'nazwa'):
-                lokal_options.append({'value': lokal.nazwa, 'label': lokal.nazwa})
-            elif isinstance(lokal, dict) and 'nazwa' in lokal:
-                lokal_options.append({'value': lokal['nazwa'], 'label': lokal['nazwa']})
-            else:
-                # Fallback for simple string locations
-                lokal_options.append({'value': str(lokal), 'label': str(lokal)})
+        
+        # Try database first
+        try:
+            conn = sqlite3.connect('data/fakturnik.db')
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            
+            cursor.execute("""
+                SELECT nazwa FROM locations 
+                WHERE deleted_at IS NULL 
+                ORDER BY miasto, nazwa
+            """)
+            
+            for row in cursor.fetchall():
+                lokal_options.append({'value': row['nazwa'], 'label': row['nazwa']})
+            
+            conn.close()
+            
+        except Exception as db_error:
+            logger.warning(f"Database lokale failed: {db_error}, falling back to system_memory")
+            # Fallback to system_memory
+            from services.system_memory import get_system_memory
+            memory = get_system_memory()
+            lokale = memory.get_lokale()
+            
+            for lokal in lokale:
+                if hasattr(lokal, 'nazwa'):
+                    lokal_options.append({'value': lokal.nazwa, 'label': lokal.nazwa})
+                elif isinstance(lokal, dict) and 'nazwa' in lokal:
+                    lokal_options.append({'value': lokal['nazwa'], 'label': lokal['nazwa']})
+                else:
+                    # Fallback for simple string locations
+                    lokal_options.append({'value': str(lokal), 'label': str(lokal)})
         
         return jsonify({'lokale': lokal_options})
     except Exception as e:
@@ -490,7 +447,7 @@ def api_filter_lokale():
 def api_v2_field_options():
     """Combined endpoint for all field options (for backward compatibility)"""
     try:
-        from services.system_memory_wrapper import get_system_memory
+        from services.system_memory import get_system_memory
         memory = get_system_memory()
         
         # Categories - get from SystemMemory
@@ -505,17 +462,37 @@ def api_v2_field_options():
                 # Fallback for simple string categories
                 category_options.append({'value': str(kategoria), 'label': str(kategoria)})
         
-        # Locations - get from SystemMemory
-        lokale = memory.get_lokale()
+        # Locations - get from database first, fallback to SystemMemory
         lokal_options = []
-        for lokal in lokale:
-            if hasattr(lokal, 'nazwa') and hasattr(lokal, 'nazwa'):
-                lokal_options.append({'value': lokal.nazwa, 'label': lokal.nazwa})
-            elif isinstance(lokal, dict) and 'nazwa' in lokal:
-                lokal_options.append({'value': lokal['nazwa'], 'label': lokal['nazwa']})
-            else:
-                # Fallback for simple string locations
-                lokal_options.append({'value': str(lokal), 'label': str(lokal)})
+        try:
+            import sqlite3
+            conn = sqlite3.connect('data/fakturnik.db')
+            conn.row_factory = sqlite3.Row
+            cursor = conn.cursor()
+            
+            cursor.execute("""
+                SELECT nazwa FROM locations 
+                WHERE deleted_at IS NULL 
+                ORDER BY miasto, nazwa
+            """)
+            
+            for row in cursor.fetchall():
+                lokal_options.append({'value': row['nazwa'], 'label': row['nazwa']})
+            
+            conn.close()
+            
+        except Exception as db_error:
+            logger.warning(f"Database lokale in field-options-all failed: {db_error}, falling back")
+            # Fallback to SystemMemory
+            lokale = memory.get_lokale()
+            for lokal in lokale:
+                if hasattr(lokal, 'nazwa'):
+                    lokal_options.append({'value': lokal.nazwa, 'label': lokal.nazwa})
+                elif isinstance(lokal, dict) and 'nazwa' in lokal:
+                    lokal_options.append({'value': lokal['nazwa'], 'label': lokal['nazwa']})
+                else:
+                    # Fallback for simple string locations
+                    lokal_options.append({'value': str(lokal), 'label': str(lokal)})
         
         # Status options
         status_options = [
@@ -552,22 +529,6 @@ def api_v2_field_options():
     except Exception as e:
         logger.error(f"❌ Error getting v2 field options: {e}")
         return jsonify({'error': 'Unable to load field options'}), 500
-
-# Preview endpoint for dropzone files
-# Simple preview endpoint
-@app.route("/preview/<path:filename>")
-def preview_file(filename):
-    """Serve preview files"""
-    import os
-    from flask import send_file, abort
-    try:
-        temp_path = os.path.join("/tmp", filename)
-        if os.path.exists(temp_path):
-            return send_file(temp_path, mimetype="application/pdf")
-        abort(404)
-    except Exception as e:
-        app.logger.error(f"Preview error: {e}")
-        abort(500)
 
 if __name__ == '__main__':
     # Initialize Google Drive

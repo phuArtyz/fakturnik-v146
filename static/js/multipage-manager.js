@@ -85,9 +85,33 @@ class MultipageManager {
         }
     }
 
-    showMultipageInterface(analysis) {
+        showMultipageInterface(analysis) {
         console.log("🔍 showMultipageInterface called with:", analysis);
-        // Safe modal creation with fallback        let modal;        try {            if (typeof bootstrap !== "undefined") {                modal = new bootstrap.Modal(document.getElementById("multipageModal"));                console.log("✅ Bootstrap modal created successfully");            } else {                console.error("❌ Bootstrap not available, using fallback");                // Fallback: continue with normal upload                if (window.currentUploadFile) {                    window.continueNormalUpload(window.currentUploadFile);                }                return;            }        } catch (e) {            console.error("❌ Failed to create Bootstrap modal:", e);            // Fallback: continue with normal upload            if (window.currentUploadFile) {                window.continueNormalUpload(window.currentUploadFile);            }            return;        }
+        
+        // Safe modal creation with fallback
+        let modal;
+        
+        try {
+            if (typeof bootstrap !== "undefined") {
+                modal = new bootstrap.Modal(document.getElementById("multipageModal"));
+                console.log("✅ Bootstrap modal created successfully");
+            } else {
+                console.error("❌ Bootstrap not available, using fallback");
+                // Fallback: continue with normal upload
+                if (window.currentUploadFile) {
+                    window.continueNormalUpload(window.currentUploadFile);
+                }
+                return;
+            }
+        } catch (e) {
+            console.error("❌ Failed to create Bootstrap modal:", e);
+            // Fallback: continue with normal upload
+            if (window.currentUploadFile) {
+                window.continueNormalUpload(window.currentUploadFile);
+            }
+            return;
+        }
+        
         const content = document.getElementById('multipageContent');
         console.log("📋 Modal element found:", document.getElementById("multipageModal"));
 
@@ -97,8 +121,12 @@ class MultipageManager {
         // Attach page-specific event listeners
         this.attachPageEventListeners();
         
-        modal.show();
+        // Show modal only if it was successfully created
+        if (modal) {
+            modal.show();
+        }
     }
+
 
     generateMultipageUI(analysis) {
         const { pages, groups, is_multipage, recommendation } = analysis;

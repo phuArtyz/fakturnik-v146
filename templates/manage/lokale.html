@@ -36,11 +36,11 @@
                             </td>
                             <td>
                                 <span class="badge bg-secondary">
-                                    {{ lokal.ilosc_sal if lokal is mapping and lokal.ilosc_sal else 1 }} sal{{ 'a' if (lokal.ilosc_sal if lokal is mapping else 1) == 1 else ('e' if (lokal.ilosc_sal if lokal is mapping else 1) < 5 else '') }}
+                                    {{ lokal.sale_razem if lokal is mapping and lokal.sale_razem else 1 }} sal{{ 'a' if (lokal.sale_razem if lokal is mapping else 1) == 1 else ('e' if (lokal.sale_razem if lokal is mapping else 1) < 5 else '') }}
                                 </span>
                             </td>
                             <td>
-                                <button class="btn-icon edit" onclick="editLokal('{{ lokal.nazwa if lokal is mapping else lokal }}', {{ lokal.ilosc_sal if lokal is mapping and lokal.ilosc_sal else 1 }})" title="Edytuj">
+                                <button class="btn-icon edit" onclick="editLokal('{{ lokal.nazwa if lokal is mapping else lokal }}', {{ lokal.sale_razem if lokal is mapping and lokal.sale_razem else 1 }})" title="Edytuj">
                                     <i class="fas fa-edit"></i>
                                 </button>
                                 <button class="btn-icon delete" onclick="deleteLokal('{{ lokal.nazwa if lokal is mapping else lokal }}')" title="Usuń">
@@ -77,8 +77,8 @@
                         <h4 class="text-success mb-1">
                             {% set total_sale = namespace(value=0) %}
                             {% for lokal in lokale %}
-                                {% if lokal is mapping and lokal.ilosc_sal %}
-                                    {% set total_sale.value = total_sale.value + lokal.ilosc_sal %}
+                                {% if lokal is mapping and lokal.sale_razem %}
+                                    {% set total_sale.value = total_sale.value + lokal.sale_razem %}
                                 {% else %}
                                     {% set total_sale.value = total_sale.value + 1 %}
                                 {% endif %}
@@ -110,9 +110,13 @@
                     </div>
                     <div class="mb-3">
                         <label for="lokalSale" class="form-label">Ilość Sal *</label>
-                        <input type="number" class="form-control" id="lokalSale" name="ilosc_sal" 
+                        <input type="number" class="form-control" id="lokalSale" name="sale" 
                                value="1" min="1" max="50" required>
                         <div class="form-text">Podaj liczbę sal dostępnych w tym lokalu</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="lokalNotatki" class="form-label">Notatki</label>
+                        <textarea class="form-control" id="lokalNotatki" name="notatki" rows="2"></textarea>
                     </div>
                 </form>
             </div>
@@ -143,8 +147,12 @@
                     </div>
                     <div class="mb-3">
                         <label for="editLokalSale" class="form-label">Ilość Sal *</label>
-                        <input type="number" class="form-control" id="editLokalSale" name="ilosc_sal" 
+                        <input type="number" class="form-control" id="editLokalSale" name="sale" 
                                min="1" max="50" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editLokalNotatki" class="form-label">Notatki</label>
+                        <textarea class="form-control" id="editLokalNotatki" name="notatki" rows="2"></textarea>
                     </div>
                 </form>
             </div>
@@ -167,7 +175,7 @@ function addLokal() {
     
     const data = {
         nazwa: formData.get('nazwa').trim(),
-        ilosc_sal: parseInt(formData.get('ilosc_sal'))
+        sale: parseInt(formData.get('sale'))
     };
     
     if (!data.nazwa) {
@@ -175,7 +183,7 @@ function addLokal() {
         return;
     }
     
-    if (!data.ilosc_sal || data.ilosc_sal < 1) {
+    if (!data.sale_razem || data.sale_razem < 1) {
         alert('Ilość sal musi być liczbą większą od 0');
         return;
     }
@@ -225,37 +233,35 @@ function updateLokal() {
     const oldName = formData.get('old_nazwa');
     const data = {
         nazwa: formData.get('nazwa').trim(),
-        ilosc_sal: parseInt(formData.get('ilosc_sal'))
+        sale: parseInt(formData.get('sale')),
+        notatki: formData.get('notatki') || ''
     };
     
-    // For now, we'll delete the old one and add the new one
-    // TODO: Implement proper update API endpoint
-    deleteLokalSilent(oldName).then(() => {
-        fetch('/manage/api/lokale', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(data)
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showMessage('Lokal zaktualizowany pomyślnie', 'success');
-                // Ukryj modal
-                const modal = bootstrap.Modal.getInstance(document.getElementById('editLokalModal'));
-                if (modal) {
-                    modal.hide();
-                }
-                setTimeout(() => location.reload(), 1000);
-            } else {
-                showMessage(data.error, 'error');
+    // Use proper update API endpoint
+    fetch(`/manage/api/lokale/${encodeURIComponent(oldName)}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage('Lokal zaktualizowany pomyślnie', 'success');
+            // Ukryj modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editLokalModal'));
+            if (modal) {
+                modal.hide();
             }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showMessage('Błąd podczas aktualizacji lokalu', 'error');
-        });
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showMessage(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas aktualizacji lokalu', 'error');
     });
 }
 

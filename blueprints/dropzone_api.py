@@ -9,13 +9,24 @@ from datetime import datetime
 from flask import Blueprint, request, render_template, jsonify, session, g
 
 # Services
-from services.system_memory_wrapper import get_system_memory
+from services.system_memory import get_system_memory
+from services.dropzone_manager import DropzoneManager
 
 # Create blueprint
 dropzone_bp = Blueprint('dropzone', __name__)
 
 import logging
 logger = logging.getLogger(__name__)
+
+# Initialize DropzoneManager
+dropzone_manager = None
+
+def get_dropzone_manager():
+    """Get or create DropzoneManager instance"""
+    global dropzone_manager
+    if dropzone_manager is None:
+        dropzone_manager = DropzoneManager()
+    return dropzone_manager
 
 # Mock dropzone data structure (for demonstration)
 # In production, this would be stored in database or file system
@@ -121,26 +132,35 @@ def dropzone_dashboard_old():
 
 @dropzone_bp.route('/api/dropzone/queue', methods=['GET'])
 def get_dropzone_queue():
-    """API endpoint to get dropzone queue items"""
-    status_filter = request.args.get('status', 'all')
-    
-    # Filter items based on status
-    filtered_queue = []
-    for item in MOCK_DROPZONE_QUEUE:
-        if status_filter == 'all':
-            filtered_queue.append(item)
-        elif status_filter == 'processed' and item['status'] == 'processed' and item['needs_review']:
-            filtered_queue.append(item)
-        elif status_filter == 'error' and item['status'] == 'error':
-            filtered_queue.append(item)
-        elif status_filter == 'completed' and item['status'] == 'completed':
-            filtered_queue.append(item)
-    
-    return jsonify({
-        'success': True,
-        'queue': filtered_queue,
-        'count': len(filtered_queue)
-    })
+    """API endpoint to get dropzone queue items from Google Drive"""
+    try:
+        manager = get_dropzone_manager()
+        
+        # Check for new files and process them
+        result = manager.check_and_process_new_files(skip_move=False)
+        
+        # Get files from processing folder that need review
+        processing_files = []
+        if 'processing_files' in result:
+            processing_files = result['processing_files']
+        
+        return jsonify({
+            'success': True,
+            'queue': processing_files,
+            'count': len(processing_files),
+            'stats': result.get('stats', {}),
+            'processed_count': result.get('processed_count', 0)
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Dropzone queue error: {e}")
+        # Fallback to empty queue
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'queue': [],
+            'count': 0
+        }), 500
 
 @dropzone_bp.route('/api/dropzone/edit/<file_id>', methods=['GET'])
 def edit_dropzone_item(file_id):

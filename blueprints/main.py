@@ -94,7 +94,7 @@ def upload_page():
     return render_template('upload.html', 
                          kategorie=memory.get_kategorie(),
                          lokale=memory.get_lokale(),
-                         typy_dokumentow=memory.memory["business_data"]["typy_dokumentow"],
+                         typy_dokumentow=["Faktura", "Faktura zagraniczna", "Faktura uproszczona", "Faktura zaliczkowa", "Rachunek", "Proforma", "Korekta", "Rachunek kadrowy"],
                          supported_currencies=SUPPORTED_CURRENCIES)
 
 # New routes for sidebar navigation
@@ -1010,15 +1010,15 @@ def upload_progress():
             
             yield f'data: {json.dumps({"progress": 40, "stage": "Google AI analizuje dokument..."})}\n\n'
             sys.stdout.flush()  # Force flush
-            time.sleep(1.2)
+            time.sleep(0.1)
             
             yield f'data: {json.dumps({"progress": 50, "stage": "Rozpoznawanie tekstu w toku..."})}\n\n'
             sys.stdout.flush()
-            time.sleep(1.0)
+            time.sleep(0.1)
             
             yield f'data: {json.dumps({"progress": 60, "stage": "Parsowanie struktury dokumentu..."})}\n\n'
             sys.stdout.flush()
-            time.sleep(0.8)
+            time.sleep(0.1)
             
             # Stara logika multi-page usunięta - teraz jest przed generatorem
             

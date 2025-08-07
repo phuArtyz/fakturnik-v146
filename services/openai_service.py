@@ -100,6 +100,25 @@ def analyze_invoice_with_ai(text):
                 
                 if is_our_nip:
                     logger.warning(f"🚫 ODRZUCAM OpenAI NIP - to NASZ NIP: {nip_clean}")
+                # Sprawdź czy to nie nasza firma lub rachunek kadrowy
+                kontrahent = parsed_result.get("kontrahent", "")
+                if "Artyz" in kontrahent:
+                    # Sprawdź czy to rachunek kadrowy (zawiera imię i nazwisko)
+                    import re
+                    has_person_name = bool(re.search(r"[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+\s+[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+", kontrahent))
+                    rachunek_kadrowy = "rachunek" in text.lower() and has_person_name
+                    
+                    if rachunek_kadrowy:
+                        # Wyciągnij imię i nazwisko zamiast nazwy firmy
+                        name_match = re.search(r"([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+\s+[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)", kontrahent)
+                        if name_match:
+                            parsed_result["kontrahent"] = name_match.group(1)
+                            logger.info(f"📝 Rachunek kadrowy - wyciągnięto imię: {name_match.group(1)}")
+                        else:
+                            parsed_result["kontrahent"] = "Do uzupełnienia - sprawdź imię i nazwisko"
+                    else:
+                        logger.warning(f"🚫 ODRZUCAM fakturę - to NASZA FIRMA: {kontrahent}")
+                        parsed_result["kontrahent"] = "Do uzupełnienia - nasze faktury kosztowe"
                     parsed_result["nip"] = "Do uzupełnienia"
                 else:
                     logger.info(f"✅ OpenAI NIP sprzedawcy OK: {nip_clean}")

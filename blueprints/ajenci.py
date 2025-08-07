@@ -218,17 +218,48 @@ def remove_lokal_from_ajent(ajent_id):
 
 @ajenci_bp.route('/api/lokale', methods=['GET'])
 def get_lokale():
-    """Pobiera listę lokali"""
+    """Pobiera listę lokali z bazy danych"""
     try:
         from flask import g
         if not g.get('user'):
             return jsonify({'error': 'Brak autoryzacji'}), 401
         
-        memory = get_system_memory()
-        lokale = memory.get_lokale()
+        import sqlite3
+        conn = sqlite3.connect('data/fakturnik.db')
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT id, nazwa, miasto, ulica, kod_pocztowy, 
+                   sale_razem, sale_male, sale_duze, notatki, status, is_centrala
+            FROM locations 
+            WHERE deleted_at IS NULL 
+            ORDER BY miasto, nazwa
+        ''')
+        
+        lokale = []
+        for row in cursor.fetchall():
+            lokale.append({
+                'id': row['id'],
+                'nazwa': row['nazwa'],
+                'miasto': row['miasto'],
+                'ulica': row['ulica'],
+                'kod_pocztowy': row['kod_pocztowy'],
+                'sale': row['sale_razem'],  # Keep 'sale' field name for compatibility
+                'sale_razem': row['sale_razem'],
+                'sale_male': row['sale_male'],
+                'sale_duze': row['sale_duze'],
+                'notatki': row['notatki'],
+                'status': row['status'],
+                'is_centrala': bool(row['is_centrala'])
+            })
+        
+        conn.close()
         return jsonify({'success': True, 'lokale': lokale})
+        
     except Exception as e:
-        logger.error(f"❌ Get lokale error: {e}")
+        logger.error(f'❌ Get lokale error: {e}')
+        return jsonify({'error': f'Błąd: {str(e)}'}), 500
         return jsonify({'error': f'Błąd: {str(e)}'}), 500
 
 @ajenci_bp.route('/api/ajenci/<int:ajent_id>/business-units', methods=['POST'])

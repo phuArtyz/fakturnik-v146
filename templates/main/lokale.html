@@ -92,11 +92,11 @@
                                 {% for lokal in lokale %}
                                 <tr data-lokal="{{ lokal.nazwa if lokal is mapping else lokal }}">
                                     <td><strong>{{ lokal.nazwa if lokal is mapping else lokal }}</strong></td>
-                                    <td><span class="badge rooms">{{ lokal.sale if lokal is mapping else 1 }} sal{{ 'a' if (lokal.sale if lokal is mapping else 1) == 1 else ('e' if (lokal.sale if lokal is mapping else 1) < 5 else '') }}</span></td>
+                                    <td><span class="badge rooms">{{ lokal.sale_razem if lokal is mapping else 1 }} sal{{ 'a' if (lokal.sale_razem if lokal is mapping else 1) == 1 else ('e' if (lokal.sale_razem if lokal is mapping else 1) < 5 else '') }}</span></td>
                                     <td>Nieprzypisany</td>
                                     <td><span class="badge unassigned">Wolny</span></td>
                                     <td>
-                                        <button class="btn-action" onclick="editLokal('{{ lokal.nazwa if lokal is mapping else lokal }}', {{ lokal.sale if lokal is mapping else 1 }})" title="Edytuj">
+                                        <button class="btn-action" onclick="editLokal('{{ lokal.nazwa if lokal is mapping else lokal }}', {{ lokal.sale_razem if lokal is mapping else 1 }})" title="Edytuj">
                                             <i class="fas fa-edit"></i>
                                         </button>
                                         <button class="btn-action delete" onclick="deleteLokal('{{ lokal.nazwa if lokal is mapping else lokal }}')" title="Usuń">
@@ -569,7 +569,7 @@ function loadData() {
 
 function updateStats() {
     const totalLokale = lokaleData.length;
-    const totalSale = lokaleData.reduce((sum, lokal) => sum + (lokal.sale || 1), 0);
+    const totalSale = lokaleData.reduce((sum, lokal) => sum + (lokal.sale_razem || 1), 0);
     const avgSale = totalLokale > 0 ? (totalSale / totalLokale).toFixed(1) : 0;
     
     // Count assigned lokale
@@ -610,7 +610,7 @@ function renderTable() {
     const rows = lokaleData.map(lokal => {
         // Handle both string and object format
         const lokalName = (typeof lokal === 'string') ? lokal : (lokal.nazwa || lokal.name || 'Unknown');
-        const sale = (typeof lokal === 'string') ? 1 : (lokal.sale || lokal.roomCount || 1);
+        const sale = (typeof lokal === 'string') ? 1 : (lokal.sale_razem || 1);
         const assignedAgents = assignmentMap.get(lokalName) || [];
         
         const assignmentInfo = assignedAgents.length > 0 
@@ -656,7 +656,7 @@ function renderAssignments() {
             const lokal = lokaleData.find(l => 
                 (typeof l === 'string' ? l : l.nazwa) === lokalName
             );
-            return sum + (typeof lokal === 'string' ? 1 : (lokal?.sale || 1));
+            return sum + (typeof lokal === 'string' ? 1 : (lokal.sale_razem || 1));
         }, 0);
         
         return `

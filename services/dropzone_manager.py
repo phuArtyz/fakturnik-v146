@@ -24,8 +24,16 @@ from config.settings import (
 )
 
 # Services
-from services.openai_service import analyze_invoice_with_ai
 from processors.pdf_processor import extract_text_from_document
+
+def _import_ai_service():
+    """Lazy import AI service to avoid dependency issues"""
+    try:
+        from services.openai_service import analyze_invoice_with_ai
+        return analyze_invoice_with_ai
+    except ImportError as e:
+        logger.warning(f"⚠️ OpenAI service not available: {e}")
+        return None
 
 logger = logging.getLogger(__name__)
 
@@ -69,14 +77,12 @@ class DropzoneManager:
             query = (
                 f"'{WORKFLOW_INBOX_FOLDER_ID}' in parents "
                 f"and createdTime > '{time_iso}' "
-                f"and (mimeType = 'application/pdf' or mimeType = 'image/jpeg' or mimeType = 'image/jpg' or mimeType = 'image/png' or mimeType = 'image/heic' or mimeType = 'application/zip')"
+                f"and mimeType = 'application/pdf'"
             )
             
             result = self.drive_service.files().list(
                 q=query,
                 fields="files(id,name,createdTime,size)",
-                orderBy="createdTime desc",
-                pageSize=20,
                 supportsAllDrives=True,
                 includeItemsFromAllDrives=True
             ).execute()
@@ -244,13 +250,27 @@ class DropzoneManager:
                 logger.warning(f"⚠️ Failed to copy file for preview: {copy_error}")
                 preview_filename = None
             
-            # Step 5: AI Analysis
+            # Step 5: AI Analysis (with lazy import)
             try:
-                invoice_data = analyze_invoice_with_ai(extracted_text)
-                if not invoice_data or not invoice_data.get('kontrahent'):
-                    # Show OCR text for manual inspection
-                    logger.warning(f"⚠️ AI analysis failed for {filename}")
-                    logger.info(f"📄 OCR text preview: {extracted_text[:500]}...")
+                analyze_invoice_with_ai = _import_ai_service()
+                if analyze_invoice_with_ai:
+                    invoice_data = analyze_invoice_with_ai(extracted_text)
+                    if not invoice_data or not invoice_data.get('kontrahent'):
+                        # Show OCR text for manual inspection
+                        logger.warning(f"⚠️ AI analysis failed for {filename}")
+                        logger.info(f"📄 OCR text preview: {extracted_text[:500]}...")
+                else:
+                    # AI service not available, create minimal data structure
+                    logger.warning(f"⚠️ AI service not available, using OCR only for {filename}")
+                    invoice_data = {
+                        'kontrahent': 'OCR Only - Requires Manual Review',
+                        'numer_faktury': '',
+                        'kwota_brutto': 0.0,
+                        'data_wystawienia': '',
+                        'status_platnosci': 'Nieopłacona',
+                        'kategoria': '',
+                        'lokal': ''
+                    }
                     
                     # Create minimal data with OCR text for manual editing
                     invoice_data = {
@@ -383,9 +403,8 @@ class DropzoneManager:
         
         return stats
     
-    def move_to_final_destination(self, file_id: str, lp_number: str = None, kontrahent: str = None, kwota_brutto: float = None) -> Tuple[bool, Optional[str]]:
-        """Move file from processing to main invoices folder and rename with invoice data
-        Returns: (success, drive_link)"""
+    def move_to_final_destination(self, file_id: str, lp_number: str = None, kontrahent: str = None, kwota_brutto: float = None) -> bool:
+        """Move file from processing to main invoices folder and rename with invoice data"""
         try:
             logger.info(f"📁 Moving file {file_id} to final destination...")
             
@@ -428,10 +447,6 @@ class DropzoneManager:
             if self.move_file_to_folder(file_id, WORKFLOW_TARGET_FOLDER_ID):
                 logger.info(f"✅ File moved to main invoices folder")
                 
-                # Generate drive link for the moved file
-                drive_link = f"https://drive.google.com/file/d/{file_id}/view"
-                logger.info(f"🔗 Generated drive link: {drive_link}")
-                
                 # Step 5: Also copy to processed folder as backup
                 try:
                     # Copy file to processed folder for backup (7-10 days)
@@ -444,14 +459,14 @@ class DropzoneManager:
                 except Exception as copy_error:
                     logger.warning(f"⚠️ Failed to create backup in processed folder: {copy_error}")
                 
-                return True, drive_link
+                return True
             else:
                 logger.error(f"❌ Failed to move file to main invoices folder")
-                return False, None
+                return False
                 
         except Exception as e:
             logger.error(f"❌ Error moving file to final destination: {e}")
-            return False, None
+            return False
 
 # Global instance
 dropzone_manager = DropzoneManager()
@@ -465,7 +480,7 @@ def check_and_process_new_files(skip_move: bool = False) -> Dict:
     logger.info(f"🔍 Checking dropzone inbox for new files... (skip_move={skip_move})")
     
     # Get new files (check last 48 hours for testing)
-    new_files = dropzone_manager.check_inbox_for_new_files(hours_back=168)
+    new_files = dropzone_manager.check_inbox_for_new_files(hours_back=48)
     
     if not new_files:
         logger.info("📭 No new files in dropzone inbox")

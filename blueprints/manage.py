@@ -9,7 +9,7 @@ from datetime import datetime
 
 # Configuration and services
 from config.settings import ARCHIVE_FOLDER
-from services.system_memory_wrapper import system_memory, get_system_memory
+from services.system_memory import system_memory, get_system_memory, reload_system_memory
 from utils.file_utils import get_archive_stats
 
 # Create blueprint
@@ -181,15 +181,23 @@ def add_lokal():
     try:
         data = request.get_json()
         new_lokal = data.get('nazwa', '').strip()  # Frontend wysyła 'nazwa'
+        sale = data.get('sale', 1)  # Frontend wysyła 'sale'
+        notatki = data.get('notatki', '')
         
         if not new_lokal:
             return jsonify({'error': 'Nazwa lokalu nie może być pusta'}), 400
             
-        current_lokale = system_memory.get_lokale()
+        current_lokale = [l['nazwa'] if isinstance(l, dict) else l for l in system_memory.get_lokale()]
         if new_lokal in current_lokale:
             return jsonify({'error': 'Lokal już istnieje'}), 400
         
-        success = system_memory.add_lokal(new_lokal)
+        # Create lokal structure
+        lokal_data = {
+            'nazwa': new_lokal,
+            'sale': int(sale) if sale else 1,
+            'notatki': notatki
+        }
+        success = system_memory.add_lokal(lokal_data)
         
         if success:
             # Data is now loaded dynamically from system_memory
@@ -223,6 +231,61 @@ def delete_lokal(lokal):
             
     except Exception as e:
         logger.error(f"❌ Delete lokal error: {e}")
+        return jsonify({'error': f'Błąd: {str(e)}'}), 500
+
+@manage_bp.route('/api/lokale/<lokal>', methods=['PUT'])
+def edit_lokal(lokal):
+    """Edytuje lokal"""
+    try:
+        data = request.get_json()
+        new_nazwa = data.get('nazwa', '').strip()
+        sale = data.get('sale', 1)
+        notatki = data.get('notatki', '')
+        
+        if not new_nazwa:
+            return jsonify({'error': 'Nazwa lokalu nie może być pusta'}), 400
+            
+        # Find and update lokal
+        current_lokale = system_memory.get_lokale()
+        updated_lokale = []
+        found = False
+        
+        for l in current_lokale:
+            if isinstance(l, dict):
+                if l['nazwa'] == lokal:
+                    # Update existing lokal
+                    updated_lokale.append({
+                        'nazwa': new_nazwa,
+                        'sale': int(sale) if sale else 1,
+                        'notatki': notatki
+                    })
+                    found = True
+                else:
+                    updated_lokale.append(l)
+            else:
+                # Old format string
+                if l == lokal:
+                    updated_lokale.append({
+                        'nazwa': new_nazwa,
+                        'sale': int(sale) if sale else 1,
+                        'notatki': notatki
+                    })
+                    found = True
+                else:
+                    updated_lokale.append(l)
+        
+        if not found:
+            return jsonify({'error': 'Lokal nie istnieje'}), 404
+        
+        success = system_memory.update_lokale(updated_lokale)
+        
+        if success:
+            return jsonify({'success': True, 'message': f'Zaktualizowano lokal: {new_nazwa}'})
+        else:
+            return jsonify({'error': 'Nie udało się zaktualizować lokalu'}), 500
+            
+    except Exception as e:
+        logger.error(f"❌ Edit lokal error: {e}")
         return jsonify({'error': f'Błąd: {str(e)}'}), 500
 
 @manage_bp.route('/stats')
@@ -275,7 +338,7 @@ def system_info():
 def reload_memory():
     """Przeładowuje SystemMemory z dysku"""
     try:
-        # reload_system_memory() # Database version - no reload needed
+        reload_system_memory()
         return jsonify({'success': True, 'message': 'SystemMemory przeładowany'})
     except Exception as e:
         logger.error(f"❌ Reload memory error: {e}")

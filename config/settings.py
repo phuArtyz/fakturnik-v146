@@ -66,9 +66,9 @@ try:
     _memory = get_system_memory()
     LOKALE = _memory.get_lokale()
     KATEGORIE = _memory.get_kategorie()
-    TYP_KOSZTU_OPTIONS = _memory.memory["business_data"]["typy_kosztow"]
-    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
-    TYP_DOKUMENTU_OPTIONS = _memory.memory["business_data"]["typy_dokumentow"]
+    TYP_KOSZTU_OPTIONS = ["Koszty własne", "Koszty franczyzodawcy"]
+    STATUS_PLATNOSCI_OPTIONS = ["Opłacone", "Nieopłacone", "Częściowo opłacone"]
+    TYP_DOKUMENTU_OPTIONS = ["Faktura", "Faktura zagraniczna", "Faktura uproszczona", "Faktura zaliczkowa", "Rachunek", "Proforma", "Korekta", "Rachunek kadrowy"]
     print(f"✅ Settings: SystemMemory załadowany - {len(KATEGORIE)} kategorii")
 except Exception as e:
     # Fallback do hardcoded wartości jeśli system_memory nie działa
@@ -141,9 +141,9 @@ def reload_business_data():
         global LOKALE, KATEGORIE, TYP_KOSZTU_OPTIONS, STATUS_PLATNOSCI_OPTIONS, TYP_DOKUMENTU_OPTIONS
         LOKALE = _memory.get_lokale()
         KATEGORIE = _memory.get_kategorie()
-        TYP_KOSZTU_OPTIONS = _memory.memory["business_data"]["typy_kosztow"]
-        STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
-        TYP_DOKUMENTU_OPTIONS = _memory.memory["business_data"]["typy_dokumentow"]
+        TYP_KOSZTU_OPTIONS = ["Koszty własne", "Koszty franczyzodawcy"]
+        STATUS_PLATNOSCI_OPTIONS = ["Opłacone", "Nieopłacone", "Częściowo opłacone"]
+        TYP_DOKUMENTU_OPTIONS = ["Faktura", "Faktura zagraniczna", "Faktura uproszczona", "Faktura zaliczkowa", "Rachunek", "Proforma", "Korekta", "Rachunek kadrowy"]
         return True
     except Exception as e:
         print(f"⚠️ Reload business data failed: {e}")
