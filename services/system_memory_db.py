@@ -131,7 +131,7 @@ class SystemMemoryDB:
             SELECT id, name, rooms_count, active 
             FROM locations 
             WHERE active = 1 
-            ORDER BY name
+            ORDER BY CASE WHEN name = 'CENTRALA' THEN 0 ELSE 1 END, name
         ''')
         
         lokale = []
@@ -139,6 +139,7 @@ class SystemMemoryDB:
             lokale.append({
                 'id': row['id'],
                 'name': row['name'],
+                'nazwa': row['name'],  # Add for template compatibility
                 'sale': row['rooms_count'],
                 'active': bool(row['active'])
             })

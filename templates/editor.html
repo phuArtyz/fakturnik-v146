@@ -891,7 +891,13 @@
                                 <select id="lokal" name="lokal" required>
                                     <option value="">Wybierz lokalizację</option>
                                     {% for lokal in lokale %}
-{% if lokal.nazwa and lokal.nazwa != "" %}                                            <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>                                        {% elif lokal.name is defined %}                                            <option value="{{ lokal.name }}">{{ lokal.name }}</option>                                        {% elif lokal.id is defined %}                                            <option value="location_{{ lokal.id }}">Lokalizacja {{ lokal.id }}</option>                                        {% else %}                                            <option value="">Brak nazwy</option>                                        {% endif %}
+                                        {% if lokal.nazwa %}
+                                            {% if lokal.nazwa == 'CENTRALA' %}
+                                                <option value="{{ lokal.nazwa }}" selected>{{ lokal.nazwa }}</option>
+                                            {% else %}
+                                                <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>
+                                            {% endif %}
+                                        {% endif %}
                                     {% endfor %}
                                 </select>
                             </div>
@@ -1491,7 +1497,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
         
-        console.log('✅ Fixed location dropdown with proper names');
+        console.log("✅ Fixed location dropdown - processed", options.length, "options"); console.log("Dropdown element:", dropdown); with proper names');
     }
 });
 </script>

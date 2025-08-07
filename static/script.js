@@ -1229,18 +1229,17 @@ function loadCurrentBatchInvoice() {
     console.log('🔍 DEBUG preview_file:', currentBatchEntry.preview_file);
     
     // Ustaw plik do podglądu - priorytet: preview_file, potem temp_files
-            if (result.preview_file) {
-                currentPreviewFile = result.preview_file;
-                console.log('📄 Ustawiono currentPreviewFile z preview_file:', currentPreviewFile);
-                console.log("FULL RESULT:", result);
-            } else if (result.temp_files && result.temp_files.length > 0) {
-                // Użyj tylko nazwy pliku, nie pełnej ścieżki
-                let tempFile = result.temp_files[0];
-                currentPreviewFile = tempFile.split('/').pop();
-                console.log('📄 Ustawiono currentPreviewFile z temp_files (nazwa):', currentPreviewFile);
-                console.log("FULL RESULT:", result);
-            } else {
-                currentPreviewFile = null;
+    if (currentBatchEntry.preview_file) {
+        currentPreviewFile = currentBatchEntry.preview_file;
+        console.log('📄 Ustawiono currentPreviewFile z preview_file:', currentPreviewFile);
+    } else if (currentBatchEntry.temp_files && currentBatchEntry.temp_files.length > 0) {
+        // Użyj tylko nazwy pliku, nie pełnej ścieżki
+        let tempFile = currentBatchEntry.temp_files[0];
+        currentPreviewFile = tempFile.split('/').pop();
+        console.log('📄 Ustawiono currentPreviewFile z temp_files (nazwa):', currentPreviewFile);
+    } else {
+        console.log('⚠️ Batch - brak pliku do podglądu');
+        currentPreviewFile = null;
     }
     
     // Wypełnij formularz
@@ -1528,6 +1527,11 @@ function populateForm(data) {
         }
     }
     
+    // 📍 FINAL FALLBACK: Ensure CENTRALA is set if no location was assigned
+    if (!document.getElementById("lokal").value) {
+        document.getElementById("lokal").value = "CENTRALA";
+        console.log("📍 Final fallback: Set CENTRALA as default location");
+    }
     updateDriveFileName();
 }
 
@@ -2256,6 +2260,11 @@ function handleAmountCalculation(event) {
         }
     }
     
+    // 📍 FINAL FALLBACK: Ensure CENTRALA is set if no location was assigned
+    if (!document.getElementById("lokal").value) {
+        document.getElementById("lokal").value = "CENTRALA";
+        console.log("📍 Final fallback: Set CENTRALA as default location");
+    }
     updateDriveFileName();
 }
 
@@ -3043,4 +3052,35 @@ async function saveInvoiceIgnoringDuplicates() {
         saveBtn.disabled = false;
         saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
     }
+}// ==================== CENTRALA DEFAULT FALLBACK ====================
+// Funkcja ustawiania domyślnej lokalizacji CENTRALA
+function setDefaultLocationCentrala() {
+    const lokalField = document.getElementById('lokal');
+    if (lokalField && !lokalField.value) {
+        lokalField.value = 'CENTRALA';
+        console.log('📍 Set default location: CENTRALA');
+    }
 }
+
+// Dodaj fallback po wypełnianiu danych z AI/pamięci
+function ensureCentralaDefault() {
+    setTimeout(() => {
+        setDefaultLocationCentrala();
+    }, 300); // Daj czas na załadowanie danych z AI
+}
+
+// Event listener dla domyślnej CENTRALA
+document.addEventListener('DOMContentLoaded', function() {
+    // Ustaw CENTRALA jako domyślną po załadowaniu strony
+    setTimeout(setDefaultLocationCentrala, 200);
+    
+    // Dodaj obserwator zmian w formularzu
+    const form = document.getElementById('invoiceForm');
+    if (form) {
+        form.addEventListener('reset', function() {
+            setTimeout(setDefaultLocationCentrala, 100);
+        });
+    }
+});
+
+console.log('📍 CENTRALA default location fallback loaded');
