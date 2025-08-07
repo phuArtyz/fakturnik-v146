@@ -191,11 +191,31 @@ def extract_with_google_doc_ai(pdf_file, mime_type="application/pdf"):
                 invoice_data["numer_faktury"] = mention_text
             
             elif entity_type == "supplier_name":
-                # 🔧 FIX: Odrzuć złe wartości jak "Nabywca:"
-                if mention_text and len(mention_text) > 3 and mention_text.lower() not in ['nabywca:', 'nabywca', 'sprzedawca:', 'sprzedawca']:
+                # 🔧 ENHANCED FIX: Comprehensive Polish section label rejection
+                forbidden_labels = [
+                    'nabywca:', 'nabywca', 'sprzedawca:', 'sprzedawca', 
+                    'buyer:', 'seller:', 'kupujący', 'wystawca',
+                    'odbiorca', 'dostawca', 'płatnik'
+                ]
+                
+                # Clean and check the mention text
+                clean_text = mention_text.strip().lower() if mention_text else ""
+                
+                # Enhanced rejection logic
+                is_valid_name = (
+                    mention_text and 
+                    len(mention_text.strip()) > 3 and
+                    clean_text not in forbidden_labels and
+                    not re.match(r'^(nabywca|sprzedawca|buyer|seller|kupujący|wystawca|odbiorca|dostawca)[\s:]*$', clean_text) and
+                    not clean_text.endswith(':') and  # Reject section headers ending with ":"
+                    len([c for c in mention_text if c.isalpha()]) >= 3  # At least 3 letters
+                )
+                
+                if is_valid_name:
                     invoice_data["kontrahent"] = mention_text
+                    logger.info(f"✅ ZAAKCEPTOWANO kontrahenta: '{mention_text}'")
                 else:
-                    logger.warning(f"🚫 ODRZUCAM kontrahenta: '{mention_text}' - to etykieta, nie nazwa!")
+                    logger.warning(f"🚫 ODRZUCAM kontrahenta: '{mention_text}' - to etykieta lub nieprawidłowa nazwa!")
             
             elif entity_type == "supplier_tax_id":
                 nip = re.sub(r'[^0-9]', '', mention_text)
