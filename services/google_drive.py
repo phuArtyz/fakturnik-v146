@@ -109,11 +109,26 @@ def upload_to_google_drive(file_path, lp_number, kontrahent, kwota_brutto):
         
         logger.info(f"📋 Metadata: {file_metadata}")
         
-        # 🔧 FIX: Poprawny MediaFileUpload
+        # 🔧 v1.46.10: Prawidłowy mimetype na podstawie rozszerzenia
+        import os
+        original_extension = os.path.splitext(file_path)[1].lower()
+        
+        mimetype_mapping = {
+            '.pdf': 'application/pdf',
+            '.jpg': 'image/jpeg', 
+            '.jpeg': 'image/jpeg',
+            '.png': 'image/png',
+            '.heic': 'image/heic',
+            '.heif': 'image/heif'
+        }
+        
+        correct_mimetype = mimetype_mapping.get(original_extension, 'application/pdf')
+        logger.info(f"📋 Detected extension: {original_extension} → mimetype: {correct_mimetype}")
+        
         try:
             media = MediaFileUpload(
                 file_path, 
-                mimetype='application/pdf',
+                mimetype=correct_mimetype,
                 resumable=True  # 🆕 Dodano resumable upload
             )
             logger.info("📤 MediaFileUpload utworzony")

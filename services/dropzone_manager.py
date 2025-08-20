@@ -328,6 +328,18 @@ class SimpleDropzoneManager:
             if not temp_path:
                 return False
             
+            # 🔧 v1.46.10: Convert HEIC to JPG for better browser compatibility
+            try:
+                from .image_converter import get_web_compatible_path
+                success, web_path, message = get_web_compatible_path(temp_path, convert_if_needed=True)
+                if success and web_path != temp_path:
+                    logger.info(f"📸 HEIC converted: {temp_path} → {web_path}")
+                    temp_path = web_path  # Use converted file for processing
+                else:
+                    logger.debug(f"📄 No conversion needed: {message}")
+            except Exception as conv_error:
+                logger.warning(f"⚠️ HEIC conversion failed (continuing with original): {conv_error}")
+            
             # 🔍 SERENA: First check for multipage documents to handle separate invoices
             multipage_info = self._check_multipage(temp_path)
             
@@ -776,8 +788,14 @@ class SimpleDropzoneManager:
             for char in ['/', '\\', ':', '*', '?', '"', '<', '>', '|']:
                 clean_kontrahent = clean_kontrahent.replace(char, '')
             
-            # Create new filename: LP_KONTRAHENT_KWOTAzl.pdf
-            new_filename = f"{lp_number}_{clean_kontrahent}_{int(kwota_brutto)}zl.pdf"
+            # 🔧 v1.46.10: Zachowaj oryginalne rozszerzenie zamiast wymuszania .pdf
+            import os
+            original_extension = os.path.splitext(original_name)[1].lower()
+            if not original_extension:
+                original_extension = '.pdf'  # Fallback tylko jeśli brak rozszerzenia
+            
+            # Create new filename with ORIGINAL extension: LP_KONTRAHENT_KWOTAzl.jpg/.pdf/.heic
+            new_filename = f"{lp_number}_{clean_kontrahent}_{int(kwota_brutto)}zl{original_extension}"
             
             logger.info(f"   📝 New filename: '{new_filename}'")
             logger.info(f"🎯 Moving file {file_id}: {original_name} → {new_filename}")
