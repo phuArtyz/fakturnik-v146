@@ -129,9 +129,13 @@ PAYROLL_BANK_ACCOUNTS_FILE = '/opt/faktury-app/bank_accounts.json'
 
 # ==================== SENDGRID CONFIGURATION ====================
 # SendGrid Email Service for Saldeo Integration
-SENDGRID_API_KEY = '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'
+# 🔐 BEZPIECZNE - pobierane z .env file
+SENDGRID_API_KEY = os.getenv('SENDGRID_API_KEY', '')
 SENDGRID_FROM_EMAIL = 'auto@artyz.pl'
 SENDGRID_FROM_NAME = 'Fakturnik Artyz'
+
+if not SENDGRID_API_KEY:
+    print("⚠️ UWAGA: Brak SENDGRID_API_KEY w .env file!")
 
 # Saldeo Configuration
 SALDEO_EMAIL = 'artyz_edpro@dok.saldeo.pl'
