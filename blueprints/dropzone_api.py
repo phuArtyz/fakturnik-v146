@@ -821,36 +821,93 @@ def mark_duplicate():
 
 @dropzone_bp.route('/api/dropzone/preview-extension/<file_id>', methods=['GET'])
 def get_preview_extension(file_id):
-    """🔍 SERENA: Get correct preview file extension for dropzone file"""
+    """🔍 v1.46.11: Enhanced preview extension detection with fallbacks and debugging"""
     try:
         logger.info(f"🔍 PREVIEW: Getting extension for dropzone file {file_id[:8]}...")
         
-        # Check for different extensions in order of preference
-        extensions = ['.pdf', '.jpeg', '.jpg', '.png', '.heic']
+        # Check for different extensions and naming patterns in order of preference
+        extensions = ['.pdf', '.jpeg', '.jpg', '.png', '.heic', '.heif']
         
-        for ext in extensions:
-            preview_path = f"/tmp/dropzone_{file_id}{ext}"
-            if os.path.exists(preview_path):
-                logger.info(f"✅ PREVIEW: Found file with extension {ext}")
-                return jsonify({
-                    'success': True,
-                    'extension': ext,
-                    'preview_url': f"/preview/dropzone_{file_id}{ext}"
-                })
+        # Multiple naming patterns to check
+        naming_patterns = [
+            f"dropzone_{file_id}",           # Standard pattern
+            f"dropzone_fallback_{file_id}",  # Fallback pattern
+            f"tmp_{file_id}",                # Alternative pattern
+            f"{file_id}",                    # Direct file_id
+            f"processing_{file_id}",         # Processing pattern
+        ]
+        
+        found_files = []
+        
+        # Check all combinations of patterns and extensions
+        for pattern in naming_patterns:
+            for ext in extensions:
+                preview_path = f"/tmp/{pattern}{ext}"
+                if os.path.exists(preview_path):
+                    file_size = os.path.getsize(preview_path)
+                    found_files.append({
+                        'path': preview_path,
+                        'pattern': pattern,
+                        'extension': ext,
+                        'size': file_size
+                    })
+                    logger.info(f"✅ PREVIEW: Found {pattern}{ext} ({file_size} bytes)")
+        
+        # If files found, return the best one (prefer PDF, then by size)
+        if found_files:
+            # Sort by preference: PDF first, then by file size descending
+            def sort_key(f):
+                ext_priority = 0 if f['extension'] == '.pdf' else 1
+                return (ext_priority, -f['size'])  # Negative size for descending order
+            
+            best_file = sorted(found_files, key=sort_key)[0]
+            
+            # Create URL with just the filename (without /tmp/)
+            filename = os.path.basename(best_file['path'])
+            preview_url = f"/preview/{filename}"
+            
+            logger.info(f"✅ PREVIEW: Selected best file: {best_file['path']} -> {preview_url}")
+            return jsonify({
+                'success': True,
+                'extension': best_file['extension'],
+                'preview_url': preview_url,
+                'debug_info': {
+                    'found_files': len(found_files),
+                    'selected_pattern': best_file['pattern'],
+                    'file_size': best_file['size']
+                }
+            })
+        
+        # Debug: List what's actually in /tmp/
+        try:
+            tmp_files = [f for f in os.listdir('/tmp/') if file_id in f]
+            logger.info(f"🔍 PREVIEW DEBUG: Files in /tmp/ containing '{file_id}': {tmp_files[:10]}")
+        except Exception as debug_e:
+            logger.warning(f"⚠️ PREVIEW DEBUG: Could not list /tmp/: {debug_e}")
         
         # No preview file found
-        logger.warning(f"⚠️ PREVIEW: No preview file found for {file_id}")
+        error_msg = f"Preview file not found. Searched {len(naming_patterns)} patterns x {len(extensions)} extensions = {len(naming_patterns) * len(extensions)} combinations."
+        logger.warning(f"⚠️ PREVIEW: {error_msg}")
         return jsonify({
             'success': False,
-            'error': 'Preview file not found',
-            'extension': None
+            'error': error_msg,
+            'debug_info': {
+                'file_id': file_id,
+                'patterns_searched': naming_patterns,
+                'extensions_searched': extensions,
+                'total_combinations': len(naming_patterns) * len(extensions)
+            }
         }), 404
         
     except Exception as e:
         logger.error(f"❌ PREVIEW: Error getting extension for {file_id}: {e}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': str(e),
+            'debug_info': {
+                'file_id': file_id,
+                'error_type': type(e).__name__
+            }
         }), 500
 
 @dropzone_bp.route('/api/dropzone/multipage-analyze/<file_id>', methods=['GET'])

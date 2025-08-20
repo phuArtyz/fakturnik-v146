@@ -369,7 +369,31 @@ class AgentManager {
             const result = await response.json();
             
             if (result.success) {
-                this.showSuccess('Ajent został dodany pomyślnie!');
+                // v1.46.12: Enhanced success messaging with business unit details
+                let successMessage = result.message || 'Ajent został dodany pomyślnie!';
+                
+                // Add business unit details if available
+                if (result.business_units) {
+                    const { created_count, failed_count, failed } = result.business_units;
+                    
+                    if (failed_count > 0) {
+                        // Show detailed error information for failed business units
+                        let failedDetails = failed.map(f => `• ${f.name} (CSV ID: ${f.csvId}): ${f.error}`).join('\n');
+                        successMessage += `\n\n⚠️ Problemy z firmami:\n${failedDetails}`;
+                        
+                        if (created_count > 0) {
+                            successMessage += `\n\n✅ Utworzono ${created_count} firm(y) pomyślnie.`;
+                        }
+                        
+                        // Use warning style for partial success
+                        this.showWarning(successMessage);
+                    } else {
+                        this.showSuccess(successMessage);
+                    }
+                } else {
+                    this.showSuccess(successMessage);
+                }
+                
                 bootstrap.Modal.getInstance(document.getElementById('addAgentModal')).hide();
                 this.loadAgents(); // Refresh list
             } else {
@@ -565,6 +589,14 @@ class AgentManager {
     }
     
     showError(message) {
+        document.getElementById('errorMessage').textContent = message;
+        const toast = new bootstrap.Toast(document.getElementById('errorToast'));
+        toast.show();
+    }
+    
+    // v1.46.12: Add warning notification for partial success scenarios
+    showWarning(message) {
+        // Use error toast with warning styling for detailed CSV ID conflict messages
         document.getElementById('errorMessage').textContent = message;
         const toast = new bootstrap.Toast(document.getElementById('errorToast'));
         toast.show();

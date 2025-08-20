@@ -315,14 +315,28 @@ class SystemDatabaseService:
             conn = self.get_connection()
             cursor = conn.cursor()
             
-            # Check if CSV ID already exists for this agent
+            # v1.46.12: Check if CSV ID already exists for this agent
             cursor.execute("""
                 SELECT id FROM business_units 
                 WHERE agent_id = ? AND csv_id = ?
             """, (agent_id, unit_data.get('csvId', '')))
             
             if cursor.fetchone():
-                return False, 'Firma z tym CSV ID jest już przypisana do ajenta'
+                return False, 'Firma z tym CSV ID jest już przypisana do tego ajenta'
+            
+            # v1.46.12: CRITICAL FIX - Check if CSV ID exists globally for ACTIVE agents only
+            # This prevents orphaned records from deleted agents causing conflicts
+            cursor.execute("""
+                SELECT bu.id, bu.agent_id, a.first_name, a.last_name 
+                FROM business_units bu
+                JOIN agents a ON bu.agent_id = a.id 
+                WHERE bu.csv_id = ? AND a.active = 1 AND a.deleted_at IS NULL
+            """, (unit_data.get('csvId', ''),))
+            
+            existing_unit = cursor.fetchone()
+            if existing_unit:
+                agent_name = f"{existing_unit['first_name']} {existing_unit['last_name']}"
+                return False, f'CSV ID {unit_data.get("csvId")} jest już używane przez aktywnego ajenta: {agent_name}'
             
             # Insert new business unit
             cursor.execute("""

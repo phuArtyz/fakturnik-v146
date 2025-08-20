@@ -77348,3 +77348,127 @@ Vie...
 2025-08-20 17:04:50,218 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:04:50] "GET /static/logo_artyz_white.svg HTTP/1.1" 200 -
 2025-08-20 17:04:50,243 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
 2025-08-20 17:04:50,244 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:04:50] "GET /static/favicon.svg HTTP/1.1" 200 -
+2025-08-20 17:30:07,867 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:30:07,869 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 17:30:07,869 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:30:08,189 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 17:30:08,220 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 17:30:08,238 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 17:30:08,238 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 17:30:08,274 - werkzeug - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5070
+ * Running on http://192.168.1.4:5070
+2025-08-20 17:30:08,274 - werkzeug - INFO - [33mPress CTRL+C to quit[0m
+2025-08-20 17:30:08,275 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 17:30:09,081 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:30:09,081 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 17:30:09,082 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:30:09,375 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 17:30:09,399 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 17:30:09,416 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 17:30:09,416 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 17:30:09,436 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 17:30:09,443 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 17:30:17,961 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:30:17] "[32mHEAD / HTTP/1.1[0m" 302 -
+2025-08-20 17:31:15,586 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/dropzone_api.py', reloading
+2025-08-20 17:31:15,698 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 17:31:16,524 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:31:16,524 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 17:31:16,524 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:31:16,823 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 17:31:16,851 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 17:31:16,868 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 17:31:16,869 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 17:31:16,896 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 17:31:16,904 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 17:32:42,049 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:42,090 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:42] "[32mGET /dropzone HTTP/1.1[0m" 302 -
+2025-08-20 17:32:42,131 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:42,153 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:42] "GET /auth/login HTTP/1.1" 200 -
+2025-08-20 17:32:42,184 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:42,184 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:42,199 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:42] "[36mGET /static/auth/auth_style.css HTTP/1.1[0m" 304 -
+2025-08-20 17:32:42,205 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:42] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 17:32:47,479 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:47,481 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:47,481 - auth.auth_manager - WARNING - ⚠️ Login failed - user not found: admin
+2025-08-20 17:32:47,481 - auth.auth_routes - WARNING - ❌ Failed login attempt for: admin
+2025-08-20 17:32:47,483 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:47] "POST /auth/login HTTP/1.1" 200 -
+2025-08-20 17:32:47,506 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:47,507 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:47,508 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:47] "[36mGET /static/auth/auth_style.css HTTP/1.1[0m" 304 -
+2025-08-20 17:32:47,509 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:47] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 17:32:54,671 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:54,672 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:54,672 - auth.auth_manager - WARNING - ⚠️ Login failed - user not found: admin
+2025-08-20 17:32:54,672 - auth.auth_routes - WARNING - ❌ Failed login attempt for: admin
+2025-08-20 17:32:54,673 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:54] "POST /auth/login HTTP/1.1" 200 -
+2025-08-20 17:32:54,691 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:54,693 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:54] "[36mGET /static/auth/auth_style.css HTTP/1.1[0m" 304 -
+2025-08-20 17:32:54,693 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:32:54,694 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:32:54] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 17:33:09,069 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:33:09,071 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:33:09,071 - auth.auth_manager - WARNING - ⚠️ Login failed - user not found: admin
+2025-08-20 17:33:09,071 - auth.auth_routes - WARNING - ❌ Failed login attempt for: admin
+2025-08-20 17:33:09,071 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:33:09] "POST /auth/login HTTP/1.1" 200 -
+2025-08-20 17:33:09,088 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:33:09,089 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:33:09,091 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:33:09] "[36mGET /static/auth/auth_style.css HTTP/1.1[0m" 304 -
+2025-08-20 17:33:09,093 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 17:33:09] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 17:54:15,648 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/services/system_database_service.py', reloading
+2025-08-20 17:54:15,813 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 17:54:16,842 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:54:16,842 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 17:54:16,842 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:54:17,151 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 17:54:17,177 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 17:54:17,196 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 17:54:17,196 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 17:54:17,219 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 17:54:17,227 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 17:54:23,117 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/services/system_database_service.py', reloading
+2025-08-20 17:54:23,219 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 17:54:23,946 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:54:23,946 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 17:54:23,946 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:54:24,241 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 17:54:24,267 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 17:54:24,285 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 17:54:24,285 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 17:54:24,308 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 17:54:24,314 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 17:54:38,837 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/ajenci.py', reloading
+2025-08-20 17:54:38,960 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 17:54:39,699 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:54:39,699 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 17:54:39,699 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:54:40,000 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 17:54:40,029 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 17:54:40,046 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 17:54:40,046 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 17:54:40,068 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 17:54:40,074 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 17:54:52,457 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/ajenci.py', reloading
+2025-08-20 17:54:52,586 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 17:54:53,377 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:54:53,377 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 17:54:53,377 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:54:53,686 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 17:54:53,713 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 17:54:53,731 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 17:54:53,731 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 17:54:53,755 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 17:54:53,761 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 17:56:07,743 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/ajenci.py', reloading
+2025-08-20 17:56:07,847 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 17:56:08,625 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:56:08,625 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 17:56:08,625 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 17:56:08,924 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 17:56:08,952 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 17:56:08,970 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 17:56:08,970 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 17:56:08,994 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 17:56:09,001 - werkzeug - INFO -  * Debugger PIN: 253-246-854

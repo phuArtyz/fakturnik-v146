@@ -2895,6 +2895,12 @@ async function loadDropzonePreview(fileId) {
         console.log(`📋 PREVIEW: File info received:`, result);
         
         if (result.success && result.preview_url && result.extension) {
+            // v1.46.11: Enhanced preview handling with debug info
+            console.log(`🔍 PREVIEW: File found - Type: ${result.extension}, URL: ${result.preview_url}`);
+            if (result.debug_info) {
+                console.log(`🔍 PREVIEW DEBUG:`, result.debug_info);
+            }
+            
             // Determine file type and show appropriate preview
             if (isImageFile(result.extension)) {
                 await showImagePreview(fileId, result.preview_url);
@@ -2904,7 +2910,16 @@ async function loadDropzonePreview(fileId) {
                 showErrorPreview(fileId, result.preview_url, 'Nieznany format pliku');
             }
         } else {
-            showErrorPreview(fileId, null, result.error || 'Brak pliku do podglądu');
+            // v1.46.11: Enhanced error handling with debug info
+            let errorMessage = result.error || 'Brak pliku do podglądu';
+            console.log(`❌ PREVIEW: Failed to load - ${errorMessage}`);
+            
+            if (result.debug_info) {
+                console.log(`🔍 PREVIEW DEBUG INFO:`, result.debug_info);
+                errorMessage += `\n\nDebug: Przeszukano ${result.debug_info.total_combinations || 'wiele'} kombinacji nazw plików.`;
+            }
+            
+            showErrorPreview(fileId, null, errorMessage);
         }
         
     } catch (error) {
@@ -3164,18 +3179,166 @@ function showErrorPreview(fileId, previewUrl, errorMessage) {
     if (errorDiv) {
         errorDiv.style.display = 'block';
         
-        // Update error message if there's a specific container for it
-        const errorText = errorDiv.querySelector('small');
-        if (errorText) {
-            errorText.textContent = errorMessage;
+        // v1.46.11: Enhanced error display with user-friendly information
+        const errorContent = `
+            <div style="padding: 20px; text-align: center;">
+                <div style="color: #ff6b6b; font-size: 16px; margin-bottom: 10px;">
+                    📄 Podgląd tymczasowo niedostępny
+                </div>
+                <div style="font-size: 13px; color: #666; margin-bottom: 15px;">
+                    ${errorMessage.split('\n')[0]}
+                </div>
+                ${previewUrl ? `
+                    <a href="${previewUrl}" target="_blank" style="
+                        display: inline-block; 
+                        padding: 8px 16px; 
+                        background: #AFD117; 
+                        color: white; 
+                        text-decoration: none; 
+                        border-radius: 4px; 
+                        margin: 5px;
+                        font-size: 13px;
+                    ">
+                        🔗 Spróbuj otworzyć bezpośrednio
+                    </a>
+                ` : ''}
+                <button onclick="retryPreview('${fileId}')" style="
+                    display: inline-block; 
+                    padding: 8px 16px; 
+                    background: #6c757d; 
+                    color: white; 
+                    border: none; 
+                    border-radius: 4px; 
+                    cursor: pointer;
+                    margin: 5px;
+                    font-size: 13px;
+                ">
+                    🔄 Spróbuj ponownie
+                </button>
+                <button onclick="showPreviewDebugInfo('${fileId}', \`${errorMessage}\`)" style="
+                    display: inline-block; 
+                    padding: 8px 16px; 
+                    background: #17a2b8; 
+                    color: white; 
+                    border: none; 
+                    border-radius: 4px; 
+                    cursor: pointer;
+                    margin: 5px;
+                    font-size: 13px;
+                ">
+                    🔍 Pokaż szczegóły
+                </button>
+            </div>
+        `;
+        
+        errorDiv.innerHTML = errorContent;
+        
+        // Hide the old direct link since we have a new one in the content
+        if (directLink) {
+            directLink.style.display = 'none';
+        }
+    }
+}
+
+// v1.46.11: Helper function to retry preview loading
+function retryPreview(fileId) {
+    console.log(`🔄 PREVIEW: Retrying preview for ${fileId}`);
+    
+    // Show loading state again
+    const loading = document.querySelector(`#duplicate-comparison-${fileId} .preview-loading`);
+    const errorDiv = document.getElementById(`preview-error-${fileId}`);
+    
+    if (loading) loading.style.display = 'block';
+    if (errorDiv) errorDiv.style.display = 'none';
+    
+    // Retry the preview loading
+    loadDropzonePreview(fileId);
+}
+
+// v1.46.11: Helper function to show debug information
+function showPreviewDebugInfo(fileId, errorMessage) {
+    console.log(`🔍 PREVIEW DEBUG: Showing debug info for ${fileId}`);
+    
+    const debugModal = document.createElement('div');
+    debugModal.innerHTML = `
+        <div class="modal fade" id="previewDebugModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">🔍 Debug - Problemy z podglądem</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <h6>📋 Informacje techniczne:</h6>
+                        <pre style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-size: 12px; white-space: pre-wrap;">${errorMessage}</pre>
+                        
+                        <h6>🔧 Co możesz sprawdzić:</h6>
+                        <ul>
+                            <li>Sprawdź czy plik faktury jest w trakcie przetwarzania</li>
+                            <li>Odśwież stronę i spróbuj ponownie</li>
+                            <li>Jeśli problem się powtarza, skontaktuj się z administratorem</li>
+                        </ul>
+                        
+                        <h6>🎯 File ID: <code>${fileId}</code></h6>
+                        
+                        <div class="mt-3">
+                            <button onclick="checkTmpFiles('${fileId}')" class="btn btn-sm btn-info">
+                                🔍 Sprawdź pliki tymczasowe
+                            </button>
+                            <button onclick="retryPreview('${fileId}'); bootstrap.Modal.getInstance(document.getElementById('previewDebugModal')).hide();" class="btn btn-sm btn-primary">
+                                🔄 Spróbuj ponownie
+                            </button>
+                        </div>
+                        
+                        <div id="tmpFilesResult" class="mt-3" style="display: none;">
+                            <h6>📁 Wynik sprawdzenia plików:</h6>
+                            <div id="tmpFilesContent" style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-size: 12px;"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zamknij</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(debugModal);
+    const modal = new bootstrap.Modal(document.getElementById('previewDebugModal'));
+    
+    // Clean up modal when closed
+    document.getElementById('previewDebugModal').addEventListener('hidden.bs.modal', function() {
+        debugModal.remove();
+    });
+    
+    modal.show();
+}
+
+// v1.46.11: Helper function to check temporary files for debugging
+async function checkTmpFiles(fileId) {
+    console.log(`🔍 Checking temporary files for ${fileId}`);
+    
+    const resultDiv = document.getElementById('tmpFilesResult');
+    const contentDiv = document.getElementById('tmpFilesContent');
+    
+    if (resultDiv) resultDiv.style.display = 'block';
+    if (contentDiv) contentDiv.innerHTML = '🔄 Sprawdzam...';
+    
+    try {
+        // Call the API to get debug information again
+        const response = await fetch(`/api/dropzone/preview-extension/${fileId}`);
+        const result = await response.json();
+        
+        let debugText = `Status: ${response.status}\n\n`;
+        debugText += `Response: ${JSON.stringify(result, null, 2)}`;
+        
+        if (contentDiv) {
+            contentDiv.innerHTML = `<pre style="white-space: pre-wrap;">${debugText}</pre>`;
         }
         
-        // Set up direct link if available
-        if (directLink && previewUrl) {
-            directLink.href = previewUrl;
-            directLink.style.display = 'inline-block';
-        } else if (directLink) {
-            directLink.style.display = 'none';
+    } catch (error) {
+        if (contentDiv) {
+            contentDiv.innerHTML = `❌ Błąd podczas sprawdzania: ${error.message}`;
         }
     }
 }

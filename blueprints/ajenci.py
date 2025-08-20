@@ -306,16 +306,69 @@ def add_ajent():
                 'error': 'Nie udało się utworzyć konta użytkownika. Agent nie został dodany.'
             }), 500
         
+        # v1.46.12: Create business units if provided in the request
+        business_units = data.get('businessUnits', [])
+        created_units = []
+        failed_units = []
+        
+        if business_units:
+            db_service = get_database_service()
+            for unit_data in business_units:
+                try:
+                    import uuid
+                    # Ensure the unit has an ID
+                    if not unit_data.get('id'):
+                        unit_data['id'] = str(uuid.uuid4())
+                    
+                    success, message = db_service.create_business_unit(agent_id, unit_data)
+                    
+                    if success:
+                        created_units.append({
+                            'name': unit_data.get('name'),
+                            'csvId': unit_data.get('csvId')
+                        })
+                        logger.info(f"✅ Created business unit: {unit_data.get('name')} (CSV ID: {unit_data.get('csvId')})")
+                    else:
+                        failed_units.append({
+                            'name': unit_data.get('name'),
+                            'csvId': unit_data.get('csvId'),
+                            'error': message
+                        })
+                        logger.warning(f"❌ Failed to create business unit {unit_data.get('name')}: {message}")
+                        
+                except Exception as unit_error:
+                    failed_units.append({
+                        'name': unit_data.get('name', 'Unknown'),
+                        'csvId': unit_data.get('csvId', 'Unknown'),
+                        'error': str(unit_error)
+                    })
+                    logger.error(f"❌ Exception creating business unit {unit_data.get('name')}: {unit_error}")
+        
         # CRITICAL FIX: Force cache invalidation to ensure new agent appears immediately
         # The SystemDatabaseService has a 1-minute cache that prevents fresh data
         db_service = get_database_service()
         db_service.refs['cached_agents'] = None  # Clear cache
         db_service.refs['last_cache_time'] = None  # Reset cache time
         
-        # Success - return response with generated password
-        return jsonify({
+        # Success - return response with generated password and business unit creation results
+        # Prepare response message based on business unit creation results
+        base_message = f'Dodano ajenta: {data["firstName"]} {data["lastName"]}'
+        
+        if business_units:
+            if created_units and not failed_units:
+                business_message = f'. Utworzono {len(created_units)} firm(y).'
+            elif created_units and failed_units:
+                business_message = f'. Utworzono {len(created_units)} firm(y), {len(failed_units)} nie udało się dodać.'
+            elif failed_units and not created_units:
+                business_message = f'. UWAGA: Nie udało się dodać żadnej firmy!'
+            else:
+                business_message = ''
+        else:
+            business_message = ''
+        
+        response_data = {
             'success': True, 
-            'message': f'Dodano ajenta: {data["firstName"]} {data["lastName"]}',
+            'message': base_message + business_message,
             'agent_id': agent_id,
             'user_created': True,
             'login_credentials': {
@@ -327,7 +380,24 @@ def add_ajent():
                 'pl': f'Konto użytkownika zostało utworzone. Login: {username_clean}, Hasło: {password}. Prosimy o zmianę hasła przy pierwszym logowaniu.',
                 'en': f'User account created. Login: {username_clean}, Password: {password}. Please change password on first login.'
             }
-        })
+        }
+        
+        # Add business unit results if any were processed
+        if business_units:
+            response_data['business_units'] = {
+                'created': created_units,
+                'failed': failed_units,
+                'total_requested': len(business_units),
+                'created_count': len(created_units),
+                'failed_count': len(failed_units)
+            }
+            
+            # If any business units failed to create, mark this as a partial success
+            if failed_units:
+                response_data['partial_success'] = True
+                response_data['warnings'] = [f"Nie udało się utworzyć {len(failed_units)} firm(y)"]
+        
+        return jsonify(response_data)
             
     except Exception as e:
         logger.error(f"❌ Add ajent error: {e}")
@@ -418,6 +488,20 @@ def delete_ajent(ajent_id):
             if not agent:
                 conn.close()
                 return jsonify({'error': 'Ajent nie istnieje lub został już usunięty'}), 404
+            
+            # v1.46.12: CRITICAL FIX - Also soft delete associated business units to prevent orphaned records
+            # This prevents CSV ID conflicts when creating new agents with same IDs (19/38)
+            try:
+                cursor.execute("""
+                    UPDATE business_units 
+                    SET deleted_at = CURRENT_TIMESTAMP 
+                    WHERE agent_id = ? AND (deleted_at IS NULL OR deleted_at = '')
+                """, (ajent_id,))
+                
+                deleted_units_count = cursor.rowcount
+                logger.info(f"🧹 Soft deleted {deleted_units_count} business units for agent {ajent_id}")
+            except Exception as bu_error:
+                logger.warning(f"⚠️ Could not soft delete business units (table may not have deleted_at column): {bu_error}")
             
             # Perform delete based on schema capabilities
             if has_deleted_at:
