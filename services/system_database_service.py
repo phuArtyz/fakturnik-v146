@@ -255,12 +255,18 @@ class SystemDatabaseService:
                     
                     # Add new business units
                     for bu in business_units:
+                        # CRITICAL FIX: Generate UUID if business unit doesn't have one
+                        import uuid
+                        bu_id = bu.get('id')
+                        if not bu_id:
+                            bu_id = str(uuid.uuid4())
+                            
                         cursor.execute("""
                         INSERT INTO business_units 
                         (id, agent_id, name, nip, csv_id, location_name, room_count)
                         VALUES (?, ?, ?, ?, ?, ?, ?)
                     """, (
-                        bu.get('id', ''),
+                        bu_id,  # Fixed: Use generated UUID instead of empty string
                         agent_id,
                         bu.get('name', ''),
                         bu.get('nip', ''),

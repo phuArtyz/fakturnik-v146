@@ -14,6 +14,13 @@
 - **User:** root
 - **Access:** ssh root@134.122.80.166
 
+## 📦 GITHUB REPOSITORY
+- **Repository:** https://github.com/phuArtyz/fakturnik-v146
+- **Owner:** phuArtyz
+- **Email:** phuartyz@gmail.com
+- **Token:** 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
+- **Status:** Created 2025-08-20, ready for auto-deploy setup
+
 ### Production URLs
 - **HTTPS:** https://fakturnik.artyz.pl/ (primary)
 - **HTTP:** http://134.122.80.166/ (backup/direct)
