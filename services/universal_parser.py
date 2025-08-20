@@ -9,65 +9,163 @@ import re
 import logging
 import json
 import os
+import hashlib
+import time
 from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Optional
+from functools import lru_cache, wraps
 
 logger = logging.getLogger(__name__)
 
-# Ścieżka do pliku pamięci parsera
+# Cache statistics
+CACHE_STATS = {
+    'hits': 0,
+    'misses': 0,
+    'total_time_saved': 0.0
+}
+
+# Ścieżki do plików pamięci parsera z fallback
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE_DIR = os.path.join(BASE_DIR, 'cache')
+
+# Podstawowe ścieżki 
 PARSER_MEMORY_FILE = '/opt/faktury-app/parser_memory.json'
-# Ścieżka do pliku uczenia parsera
 PARSER_LEARNING_FILE = '/opt/faktury-app/parser_learning.json'
 
+# Fallback ścieżki (lokalne kopie)
+LOCAL_PARSER_MEMORY_FILE = os.path.join(BASE_DIR, 'parser_memory.json')
+LOCAL_PARSER_LEARNING_FILE = os.path.join(BASE_DIR, 'parser_learning.json')
+CACHE_PARSER_MEMORY_FILE = os.path.join(CACHE_DIR, 'parser_memory.json')
+CACHE_PARSER_LEARNING_FILE = os.path.join(CACHE_DIR, 'parser_learning.json')
+
+# Upewnij się że katalog cache istnieje
+def ensure_cache_directory():
+    """Tworzy katalog cache jeśli nie istnieje"""
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        logger.info(f"📁 Cache directory ensured: {CACHE_DIR}")
+        return True
+    except Exception as e:
+        logger.warning(f"⚠️ Cannot create cache directory: {e}")
+        return False
+
 def load_parser_memory():
-    """Wczytaj pamięć parsera"""
-    if os.path.exists(PARSER_MEMORY_FILE):
-        try:
-            with open(PARSER_MEMORY_FILE, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except:
-            return {"kontrahenci": {}, "wzorce_sukcesu": {}}
-    return {"kontrahenci": {}, "wzorce_sukcesu": {}}
+    """Wczytaj pamięć parsera z fallback system"""
+    default_memory = {"kontrahenci": {}, "wzorce_sukcesu": {}}
+    
+    # Lista ścieżek do sprawdzenia (w kolejności priorytetu)
+    paths_to_check = [
+        PARSER_MEMORY_FILE,
+        LOCAL_PARSER_MEMORY_FILE,
+        CACHE_PARSER_MEMORY_FILE
+    ]
+    
+    for file_path in paths_to_check:
+        if os.path.exists(file_path):
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    memory = json.load(f)
+                    logger.info(f"✅ Loaded parser memory from: {file_path}")
+                    return memory
+            except Exception as e:
+                logger.warning(f"⚠️ Failed to load memory from {file_path}: {e}")
+                continue
+    
+    logger.info("📝 No valid parser memory found, using defaults")
+    return default_memory
 
 def save_parser_memory(memory):
-    """Zapisz pamięć parsera"""
-    try:
-        with open(PARSER_MEMORY_FILE, 'w', encoding='utf-8') as f:
-            json.dump(memory, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.warning(f"Nie udało się zapisać pamięci parsera: {e}")
+    """Zapisz pamięć parsera z fallback system"""
+    ensure_cache_directory()
+    
+    # Lista ścieżek do zapisania (próbuj wszystkie)
+    paths_to_save = [
+        PARSER_MEMORY_FILE,
+        LOCAL_PARSER_MEMORY_FILE,
+        CACHE_PARSER_MEMORY_FILE
+    ]
+    
+    saved_count = 0
+    for file_path in paths_to_save:
+        try:
+            # Upewnij się że katalog istnieje
+            os.makedirs(os.path.dirname(file_path), exist_ok=True)
+            
+            with open(file_path, 'w', encoding='utf-8') as f:
+                json.dump(memory, f, ensure_ascii=False, indent=2)
+            
+            logger.info(f"✅ Saved parser memory to: {file_path}")
+            saved_count += 1
+        except Exception as e:
+            logger.warning(f"⚠️ Failed to save memory to {file_path}: {e}")
+    
+    if saved_count == 0:
+        logger.error("❌ Could not save parser memory to any location!")
+    else:
+        logger.info(f"💾 Parser memory saved to {saved_count} locations")
 
 # ========== NOWE FUNKCJE V1.4 - MACHINE LEARNING LITE ==========
 
 def load_parser_learning():
-    """Wczytaj dane uczenia parsera"""
-    if os.path.exists(PARSER_LEARNING_FILE):
-        try:
-            with open(PARSER_LEARNING_FILE, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except:
-            return {
-                "version": "1.4",
-                "learned_patterns": {},
-                "field_corrections": {},
-                "total_corrections": 0,
-                "accuracy_stats": {}
-            }
-    return {
+    """Wczytaj dane uczenia parsera z fallback system"""
+    default_learning = {
         "version": "1.4",
         "learned_patterns": {},
         "field_corrections": {},
         "total_corrections": 0,
         "accuracy_stats": {}
     }
+    
+    # Lista ścieżek do sprawdzenia (w kolejności priorytetu)
+    paths_to_check = [
+        PARSER_LEARNING_FILE,
+        LOCAL_PARSER_LEARNING_FILE,
+        CACHE_PARSER_LEARNING_FILE
+    ]
+    
+    for file_path in paths_to_check:
+        if os.path.exists(file_path):
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    learning = json.load(f)
+                    logger.info(f"✅ Loaded parser learning from: {file_path}")
+                    return learning
+            except Exception as e:
+                logger.warning(f"⚠️ Failed to load learning from {file_path}: {e}")
+                continue
+    
+    logger.info("📚 No valid parser learning found, using defaults")
+    return default_learning
 
 def save_parser_learning(learning_data):
-    """Zapisz dane uczenia parsera"""
-    try:
-        with open(PARSER_LEARNING_FILE, 'w', encoding='utf-8') as f:
-            json.dump(learning_data, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        logger.warning(f"Nie udało się zapisać danych uczenia: {e}")
+    """Zapisz dane uczenia parsera z fallback system"""
+    ensure_cache_directory()
+    
+    # Lista ścieżek do zapisania (próbuj wszystkie)
+    paths_to_save = [
+        PARSER_LEARNING_FILE,
+        LOCAL_PARSER_LEARNING_FILE,
+        CACHE_PARSER_LEARNING_FILE
+    ]
+    
+    saved_count = 0
+    for file_path in paths_to_save:
+        try:
+            # Upewnij się że katalog istnieje
+            os.makedirs(os.path.dirname(file_path), exist_ok=True)
+            
+            with open(file_path, 'w', encoding='utf-8') as f:
+                json.dump(learning_data, f, ensure_ascii=False, indent=2)
+            
+            logger.info(f"✅ Saved parser learning to: {file_path}")
+            saved_count += 1
+        except Exception as e:
+            logger.warning(f"⚠️ Failed to save learning to {file_path}: {e}")
+    
+    if saved_count == 0:
+        logger.error("❌ Could not save parser learning to any location!")
+    else:
+        logger.info(f"💾 Parser learning saved to {saved_count} locations")
 
 def learn_from_correction(original_data: Dict, corrected_data: Dict, document_text: str, filename: str = None):
     """
@@ -690,7 +788,27 @@ def identify_role_by_nip(nips: List[str]) -> Dict[str, str]:
 def contextualize_amounts(text: str, all_numbers: Dict) -> Dict[str, float]:
     """
     ULEPSZONA analiza kwot - obsługuje wszystkie typy faktur
+    🔧 ENHANCED v1.46: Priorytet dla sekcji podsumowania
     """
+    # 🔧 NOWE v1.46: Użyj ulepszonej funkcji extract_summary_amounts
+    try:
+        from services.enhanced_amount_extractor import extract_summary_amounts
+        enhanced_result = extract_summary_amounts(text)
+        
+        # Jeśli uzyskano wysoką pewność, użyj tego wyniku
+        if enhanced_result['confidence'] >= 0.75:
+            logger.info(f"🎯 ENHANCED: Używam extract_summary_amounts (confidence: {enhanced_result['confidence']:.2f})")
+            return {
+                'netto': enhanced_result['kwota_netto'],
+                'vat': enhanced_result['vat'], 
+                'brutto': enhanced_result['brutto']
+            }
+    except ImportError:
+        logger.warning("⚠️ Enhanced amount extractor not available, using legacy method")
+    except Exception as e:
+        logger.warning(f"⚠️ Enhanced amount extractor failed: {e}")
+    
+    # FALLBACK: Stara metoda
     amounts = all_numbers.get('amounts', [])
     if not amounts:
         return {'netto': 0.0, 'vat': 0.0, 'brutto': 0.0}
@@ -1209,6 +1327,80 @@ def confidence_by_position(field: str, section: str, value: any) -> float:
     
     return round(final_confidence, 2)
 
+# ========== CACHE LAYER FUNCTIONS ==========
+
+def performance_timer(func):
+    """Decorator do mierzenia czasu wykonania funkcji"""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        start_time = time.time()
+        result = func(*args, **kwargs)
+        end_time = time.time()
+        execution_time = end_time - start_time
+        logger.info(f"⏱️ {func.__name__} executed in {execution_time:.3f}s")
+        return result
+    return wrapper
+
+def generate_cache_key(text: str, google_ai_data: Dict = None) -> str:
+    """
+    Generuje unikalny klucz cache na podstawie tekstu i ustawień
+    """
+    # Hash tekstu dla oszczędności pamięci
+    text_hash = hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
+    
+    # Dodaj hash ustawień Google AI jeśli są
+    ai_hash = ""
+    if google_ai_data:
+        ai_str = json.dumps(google_ai_data, sort_keys=True)
+        ai_hash = hashlib.sha256(ai_str.encode('utf-8')).hexdigest()[:8]
+    
+    cache_key = f"{text_hash}_{ai_hash}"
+    return cache_key
+
+def get_cache_stats() -> Dict:
+    """Zwraca statystyki cache"""
+    total_requests = CACHE_STATS['hits'] + CACHE_STATS['misses']
+    hit_rate = (CACHE_STATS['hits'] / total_requests * 100) if total_requests > 0 else 0
+    
+    return {
+        'total_requests': total_requests,
+        'cache_hits': CACHE_STATS['hits'],
+        'cache_misses': CACHE_STATS['misses'],
+        'hit_rate_percent': round(hit_rate, 2),
+        'time_saved_seconds': round(CACHE_STATS['total_time_saved'], 3)
+    }
+
+def reset_cache_stats():
+    """Resetuje statystyki cache"""
+    CACHE_STATS['hits'] = 0
+    CACHE_STATS['misses'] = 0
+    CACHE_STATS['total_time_saved'] = 0.0
+    logger.info("🔄 Cache statistics reset")
+
+# Simple cache storage instead of lru_cache for complex objects
+_DOCUMENT_CACHE = {}
+_CACHE_MAX_SIZE = 1000
+
+def _get_from_cache(text_hash: str, ai_hash: str, text: str, google_ai_data: Dict) -> Optional[Dict]:
+    """Get result from cache if available"""
+    cache_key = f"{text_hash}_{ai_hash}"
+    if cache_key in _DOCUMENT_CACHE:
+        return _DOCUMENT_CACHE[cache_key]
+    return None
+
+def _store_in_cache(text_hash: str, ai_hash: str, text: str, google_ai_data: Dict, result: Dict):
+    """Store result in cache"""
+    cache_key = f"{text_hash}_{ai_hash}"
+    
+    # Clean cache if too large
+    if len(_DOCUMENT_CACHE) >= _CACHE_MAX_SIZE:
+        # Remove oldest entries (simple FIFO)
+        keys_to_remove = list(_DOCUMENT_CACHE.keys())[:100]
+        for key in keys_to_remove:
+            del _DOCUMENT_CACHE[key]
+    
+    _DOCUMENT_CACHE[cache_key] = result
+
 def extract_with_structure_awareness(text: str, field_type: str) -> Tuple[Optional[str], float]:
     """
     Wyciąga dane z uwzględnieniem struktury dokumentu.
@@ -1289,7 +1481,7 @@ def extract_with_structure_awareness(text: str, field_type: str) -> Tuple[Option
     
     return None, 0.0
 
-def parse_document_universal(text: str, google_ai_data: Dict = None) -> Dict:
+def _parse_document_universal_core(text: str, google_ai_data: Dict = None) -> Dict:
     """
     Główna funkcja parsująca v1.4 - używa wszystkich strategii + pamięć + analiza struktury + ML
     """
@@ -1391,6 +1583,18 @@ def parse_document_universal(text: str, google_ai_data: Dict = None) -> Dict:
     vat_amount = amounts.get('vat', 0.0) 
     brutto_amount = amounts.get('brutto', 0.0)
     
+    # 🔧 SERENA ENHANCEMENT: If brutto is 0 or suspicious, use enhanced extraction
+    if brutto_amount == 0 or (netto_amount > 0 and brutto_amount < netto_amount):
+        try:
+            from services.enhanced_brutto_parser import enhance_brutto_extraction
+            enhanced_brutto = enhance_brutto_extraction(text, amounts)
+            if enhanced_brutto > 0:
+                logger.info(f"🔧 SERENA: Enhanced brutto extraction: {brutto_amount} → {enhanced_brutto}")
+                brutto_amount = enhanced_brutto
+                amounts['brutto'] = enhanced_brutto
+        except Exception as e:
+            logger.warning(f"⚠️ Enhanced brutto extraction failed: {e}")
+    
     # Jeśli to korekta z ujemnymi netto/VAT ale dodatnim brutto - prawdopodobnie błąd
     if doc_type == 'Korekta' and netto_amount < 0 and vat_amount < 0 and brutto_amount > 0:
         calculated_brutto = netto_amount + vat_amount
@@ -1433,6 +1637,12 @@ def parse_document_universal(text: str, google_ai_data: Dict = None) -> Dict:
         if defaults.get('suggested'):
             result['sugestie'] = defaults
             logger.info(f"💡 Znaleziono sugestie dla {kontrahent}: {defaults}")
+        else:
+            # 🚀 CONTEXT7 FALLBACK: Generate intelligent suggestions for unknown contractors
+            fallback_suggestions = generate_context7_fallback_suggestions(kontrahent, text, result)
+            if fallback_suggestions:
+                result['sugestie'] = fallback_suggestions
+                logger.info(f"🤖 CONTEXT7: Generated fallback sugestie dla {kontrahent}: {fallback_suggestions}")
     
     # 12. NOWE v1.4: Zastosuj nauczoną wiedzę 
     improved_data, confidence_updates = apply_learned_knowledge(text, result)
@@ -1471,3 +1681,622 @@ def parse_document_universal(text: str, google_ai_data: Dict = None) -> Dict:
     logger.info(f"🎯 Poziomy pewności: {result['confidence']}")
     
     return result
+
+
+def generate_context7_fallback_suggestions(kontrahent: str, text: str, result: Dict) -> Dict:
+    """
+    🚀 CONTEXT7 FALLBACK: Generate intelligent category suggestions for unknown contractors
+    Uses real categories and locations from system_memory.json instead of hardcoded patterns
+    """
+    import re
+    from typing import Dict, Optional
+    
+    # ✅ LOAD REAL CATEGORIES AND LOCATIONS FROM SYSTEM MEMORY
+    try:
+        from services.system_memory import get_system_memory
+        memory = get_system_memory()
+        real_categories = [cat['name'] for cat in memory.get_kategorie() if cat.get('name')]
+        real_locations = [loc.nazwa for loc in memory.get_lokale() if hasattr(loc, 'nazwa')]
+        logger.info(f"🎯 Using {len(real_categories)} real categories and {len(real_locations)} real locations from system memory")
+    except Exception as e:
+        logger.warning(f"⚠️ Failed to load system memory, falling back to hardcoded: {e}")
+        real_categories = ['Wyposażenie', 'Czynsz franczyza', 'Media', 'Koszty centrala', 'Wynagrodzenia', 'Instrumenty']
+        real_locations = ['CENTRALA']
+    
+    # Pattern-based category mapping using REAL categories from system memory
+    # Only use categories that actually exist in the system
+    category_patterns = {}
+    
+    # Build patterns only for categories that exist in system_memory.json
+    if 'Koszty centrala' in real_categories:
+        category_patterns['Koszty centrala'] = [
+            r'media\s*expert', r'allegro', r'amazon', r'zalando', r'rtv\s*euro', r'agd',
+            r'elektronika', r'komputery', r'biurowe', r'office', r'papiernia', r'materiały biurowe',
+            r'sieć', r'internet', r'hosting', r'domain', r'software', r'licencj', r'adobe',
+            r'microsoft', r'google', r'apple', r'telefon', r'gsm', r'orange', r'play', r'plus',
+            r't-mobile', r'era', r'smartfon', r'laptop', r'monitor'
+        ]
+    
+    if 'Wyposażenie' in real_categories:
+        category_patterns['Wyposażenie'] = [
+            r'bechcicki', r'castorama', r'leroy\s*merlin', r'obi', r'bricomarche', r'praktiker',
+            r'budowlan', r'cement', r'piasek', r'żwir', r'cegła', r'blok', r'stal', r'drewno',
+            r'farba', r'lakier', r'klej', r'śruby', r'gwoździe', r'narzędzi', r'wiertło',
+            r'profile?', r'kątownik', r'rury', r'instalac', r'elektryczn', r'hydrauliczn',
+            r'instalator', r'elektryk', r'hydraulik', r'budowa', r'remont'
+        ]
+    
+    if 'Media' in real_categories:
+        category_patterns['Media'] = [
+            r'orlen', r'bp', r'shell', r'circle\s*k', r'lotos', r'moya', r'auchan\s*drive',
+            r'paliw', r'benzyn', r'diesel', r'olej\s*napędowy', r'gaz', r'lpg', r'stacj[aei]',
+            r'prąd', r'energia', r'elektryczna', r'gaz', r'woda', r'kanalizacja', r'śmieci',
+            r'pge', r'enea', r'energa', r'tauron'
+        ]
+    
+    if 'Instrumenty' in real_categories:
+        category_patterns['Instrumenty'] = [
+            r'uber', r'bolt', r'taxi', r'przewóz', r'transport', r'spedyc', r'logistyk',
+            r'kurier', r'poczta', r'dhl', r'ups', r'fedex', r'dpd', r'paczkomat',
+            r'przesył', r'dostaw', r'fracht'
+        ]
+    
+    if 'Inne' in real_categories:
+        category_patterns['Inne'] = [
+            r'facebook', r'google\s*ads', r'reklam', r'marketing', r'social\s*media',
+            r'influencer', r'kampania', r'promocj', r'grafik', r'design', r'strona\s*internetowa',
+            r'www', r'seo', r'sem', r'adwords', r'analytics'
+        ]
+    
+    # Business type patterns
+    business_patterns = {
+        'retail': r'sp\.\s*z\s*o\.?o\.?|s\.?a\.?|sklep|market|centrum|galeria',
+        'manufacturing': r'produkcj|wytwórn|fabryka|zakład',
+        'service': r'serwis|usług|konsulting|doradztwo',
+        'construction': r'budowlan|konstrukcyjn|architekton|projekto'
+    }
+    
+    # Use first real category as default, or fallback
+    default_category = real_categories[0] if real_categories else 'Koszty centrala'
+    default_location = real_locations[0] if real_locations else 'CENTRALA'
+    
+    suggestions = {
+        'suggested': True,
+        'confidence': 0.6,  # Medium confidence for AI suggestions
+        'source': 'context7_ai',
+        'kategoria': default_category,
+        'lokal': default_location,
+        'typ_kosztu': 'Zmienny'  # Default
+    }
+    
+    # Enhanced pattern matching
+    search_text = f"{kontrahent} {text}".lower()
+    
+    # 1. Match by contractor name and invoice content
+    best_category = default_category
+    best_confidence = 0.4
+    
+    for category, patterns in category_patterns.items():
+        matches = 0
+        for pattern in patterns:
+            if re.search(pattern, search_text, re.IGNORECASE):
+                matches += 1
+        
+        if matches > 0:
+            confidence = min(0.9, 0.5 + (matches * 0.1))
+            if confidence > best_confidence:
+                best_category = category
+                best_confidence = confidence
+    
+    suggestions['kategoria'] = best_category
+    suggestions['confidence'] = best_confidence
+    
+    # 2. Determine cost type based on amount
+    brutto = result.get('brutto', 0)
+    if isinstance(brutto, (int, float)):
+        if brutto > 5000:
+            suggestions['typ_kosztu'] = 'Stały'
+            suggestions['confidence'] += 0.1
+        elif brutto < 100:
+            suggestions['typ_kosztu'] = 'Drobne'
+        else:
+            suggestions['typ_kosztu'] = 'Zmienny'
+    
+    # 3. Advanced business intelligence - using ONLY real categories
+    if re.search(r'media\s*expert|rtv|agd|elektronik', search_text, re.IGNORECASE):
+        if 'Koszty centrala' in real_categories:
+            suggestions.update({
+                'kategoria': 'Koszty centrala',
+                'typ_kosztu': 'Zmienny',
+                'confidence': 0.9,
+                'reasoning': 'Electronics/appliance retailer'
+            })
+    elif re.search(r'bechcicki|budowlan|material|cement|farba', search_text, re.IGNORECASE):
+        if 'Remont' in real_categories:
+            suggestions.update({
+                'kategoria': 'Remont',
+                'typ_kosztu': 'Zmienny',
+                'confidence': 0.9,
+                'reasoning': 'Construction materials supplier - Bechcicki materials'
+            })
+        elif 'Wyposażenie' in real_categories:
+            # Fallback to Wyposażenie if Remont not available
+            suggestions.update({
+                'kategoria': 'Wyposażenie',
+                'typ_kosztu': 'Zmienny',
+                'confidence': 0.8,
+                'reasoning': 'Construction materials supplier (fallback to Wyposażenie)'
+            })
+    elif re.search(r'orlen|shell|bp|paliw|benzyn', search_text, re.IGNORECASE):
+        if 'Media' in real_categories:
+            suggestions.update({
+                'kategoria': 'Media',
+                'typ_kosztu': 'Zmienny',
+                'confidence': 0.95,
+                'reasoning': 'Fuel/energy station'
+            })
+        elif 'Inne' in real_categories:
+            suggestions.update({
+                'kategoria': 'Inne',
+                'typ_kosztu': 'Zmienny',
+                'confidence': 0.85,
+                'reasoning': 'Fuel station (fallback category)'
+            })
+    
+    # 3.5. Smart location suggestion based on contractor patterns
+    if real_locations and len(real_locations) > 1:
+        # Try to match location patterns in contractor name or invoice text
+        for location in real_locations:
+            if hasattr(location, 'nazwa'):
+                location_name = location.nazwa
+            else:
+                location_name = str(location)
+            
+            # Extract city from location name (e.g., "Warszawa, Bacha 2" -> "Warszawa")
+            city_match = re.match(r'^([^,]+)', location_name)
+            if city_match:
+                city = city_match.group(1).strip()
+                if city.lower() in search_text.lower():
+                    suggestions['lokal'] = location_name
+                    suggestions['confidence'] += 0.1
+                    suggestions['reasoning'] = f"Location matched: {city}"
+                    break
+    
+    # 4. Document type intelligence
+    if result.get('is_paragon'):
+        suggestions['typ_kosztu'] = 'Drobne'
+        suggestions['confidence'] *= 0.9  # Slightly lower confidence for receipts
+    
+    # Log the suggestions for debugging
+    logger.info(f"🤖 CONTEXT7 suggestions for '{kontrahent}': kategoria={suggestions['kategoria']}, lokal={suggestions['lokal']}, confidence={suggestions['confidence']}")
+    
+    # Only return suggestions if we have reasonable confidence
+    if suggestions['confidence'] >= 0.5:
+        return suggestions
+    
+    return None
+
+
+@performance_timer
+def parse_document_universal(text: str, google_ai_data: Dict = None) -> Dict:
+    """
+    Zoptymalizowana funkcja parsująca z cache layer
+    
+    Implementuje:
+    - LRU Cache dla max 1000 dokumentów
+    - Performance monitoring
+    - Cache statistics
+    - Fallback error handling
+    
+    Args:
+        text: Tekst dokumentu do parsowania
+        google_ai_data: Opcjonalne dane z Google AI
+        
+    Returns:
+        Dict z wyparsowanymi danymi + cache info
+    """
+    start_time = time.time()
+    
+    # Generuj klucze cache
+    text_hash = hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
+    ai_data_str = json.dumps(google_ai_data, sort_keys=True) if google_ai_data else ""
+    ai_hash = hashlib.sha256(ai_data_str.encode('utf-8')).hexdigest()[:8] if ai_data_str else ""
+    
+    # Sprawdź cache
+    logger.info(f"🔍 Cache lookup for document hash: {text_hash}")
+    cached_result = _get_from_cache(text_hash, ai_hash, text, google_ai_data)
+    
+    if cached_result is not None:
+        # Cache HIT
+        CACHE_STATS['hits'] += 1
+        execution_time = time.time() - start_time
+        CACHE_STATS['total_time_saved'] += max(0, 2.0 - execution_time)  # Zakładamy że średni czas to 2s
+        
+        # Dodaj cache info do rezultatu
+        cached_result['cache_info'] = {
+            'cache_hit': True,
+            'cache_key': f"{text_hash}_{ai_hash}",
+            'execution_time': execution_time
+        }
+        
+        logger.info(f"✅ Cache HIT! Parsed in {execution_time:.3f}s")
+        return cached_result
+        
+    # Cache MISS - wykonaj parsowanie
+    CACHE_STATS['misses'] += 1
+    logger.info("⭕ Cache MISS. Direct parsing")
+    
+    try:
+        result = _parse_document_universal_core(text, google_ai_data)
+        execution_time = time.time() - start_time
+        
+        # Store in cache
+        _store_in_cache(text_hash, ai_hash, text, google_ai_data, result)
+        
+        result['cache_info'] = {
+            'cache_hit': False,
+            'execution_time': execution_time
+        }
+        
+        logger.info(f"⭕ Cache MISS. Direct parsing in {execution_time:.3f}s")
+        return result
+            
+    except Exception as parse_error:
+        # Ostateczny fallback - zwróć podstawowe dane
+        logger.error(f"❌ Critical parsing error: {parse_error}")
+        execution_time = time.time() - start_time
+        
+        return {
+            'typ': 'Nieznany',
+            'numer': '',
+            'kontrahent': '',
+            'nip': '',
+            'kwota_netto': 0.0,
+            'vat': 0.0,
+            'brutto': 0.0,
+            'termin_platnosci': 'BRAK',
+            'confidence': {'overall': 0.0},
+            'error': f"Critical parsing failure: {parse_error}",
+            'cache_info': {
+                'cache_hit': False,
+                'execution_time': execution_time,
+                'fallback_used': True
+            }
+        }
+
+
+def robust_universal_parse(text: str, google_ai_data: Dict = None, max_retries: int = 3) -> Dict:
+    """
+    Robustna funkcja parsująca z fallback strategies i retry mechanism
+    
+    Strategia:
+    1. Spróbuj standardowego parsowania
+    2. Przy błędzie, spróbuj uproszczonego parsowania
+    3. Przy kolejnym błędzie, zwróć minimalne dane
+    4. Wszystko z retry mechanism
+    
+    Args:
+        text: Tekst dokumentu
+        google_ai_data: Opcjonalne dane z Google AI
+        max_retries: Maksymalna liczba prób
+        
+    Returns:
+        Dict z wyparsowanymi danymi
+    """
+    errors = []
+    
+    for attempt in range(max_retries):
+        try:
+            logger.info(f"🔄 Robust parsing attempt {attempt + 1}/{max_retries}")
+            
+            if attempt == 0:
+                # Pierwsza próba - standardowe parsowanie
+                result = parse_document_universal(text, google_ai_data)
+                
+                # Sprawdź czy wynik jest sensowny
+                if _validate_parsing_result(result):
+                    logger.info("✅ Standard parsing succeeded")
+                    result['parsing_attempts'] = attempt + 1
+                    return result
+                else:
+                    raise ValueError("Parsing result validation failed")
+                    
+            elif attempt == 1:
+                # Druga próba - uproszczone parsowanie (bez Google AI)
+                logger.info("⚠️ Trying simplified parsing (no Google AI)")
+                result = parse_document_universal(text, None)
+                
+                if _validate_parsing_result(result, strict=False):
+                    logger.info("✅ Simplified parsing succeeded")
+                    result['parsing_attempts'] = attempt + 1
+                    result['fallback_used'] = 'simplified'
+                    return result
+                else:
+                    raise ValueError("Simplified parsing result validation failed")
+                    
+            else:
+                # Trzecia próba - emergency fallback
+                logger.info("🚨 Emergency fallback parsing")
+                result = _emergency_fallback_parse(text)
+                result['parsing_attempts'] = attempt + 1
+                result['fallback_used'] = 'emergency'
+                return result
+                
+        except Exception as e:
+            error_msg = f"Attempt {attempt + 1} failed: {str(e)}"
+            errors.append(error_msg)
+            logger.warning(f"❌ {error_msg}")
+            
+            if attempt < max_retries - 1:
+                import time
+                time.sleep(0.1 * (attempt + 1))  # Progresywne opóźnienie
+    
+    # Wszystkie próby nie powiodły się
+    logger.error(f"💥 All {max_retries} parsing attempts failed")
+    return {
+        'typ': 'Błąd parsowania',
+        'numer': '',
+        'kontrahent': '',
+        'nip': '',
+        'kwota_netto': 0.0,
+        'vat': 0.0,
+        'brutto': 0.0,
+        'termin_platnosci': 'BRAK',
+        'confidence': {'overall': 0.0},
+        'error': f"All parsing attempts failed: {'; '.join(errors)}",
+        'parsing_attempts': max_retries,
+        'fallback_used': 'total_failure'
+    }
+
+
+def _validate_parsing_result(result: Dict, strict: bool = True) -> bool:
+    """
+    Waliduje wynik parsowania
+    
+    Args:
+        result: Wynik parsowania
+        strict: Czy stosować ścisłą walidację
+        
+    Returns:
+        True jeśli wynik jest OK
+    """
+    if not result or not isinstance(result, dict):
+        return False
+    
+    # Sprawdź czy brakuje kluczowych błędów
+    if 'error' in result:
+        return False
+    
+    # Sprawdź podstawowe pola
+    required_fields = ['typ', 'kontrahent', 'brutto']
+    for field in required_fields:
+        if field not in result:
+            return False
+    
+    if strict:
+        # Ścisła walidacja
+        if not result.get('kontrahent'):
+            return False
+        
+        if not result.get('brutto') or result['brutto'] <= 0:
+            return False
+        
+        # Sprawdź confidence
+        confidence = result.get('confidence', {})
+        if isinstance(confidence, dict):
+            overall_conf = confidence.get('overall', 0)
+            if overall_conf < 0.3:  # Minimalna akceptowalna pewność
+                return False
+    
+    return True
+
+
+def _emergency_fallback_parse(text: str) -> Dict:
+    """
+    Emergency fallback - wyciąga tylko podstawowe informacje
+    """
+    logger.info("🚨 EMERGENCY FALLBACK: Extracting basic information only")
+    
+    result = {
+        'typ': 'Dokument',
+        'numer': '',
+        'kontrahent': '',
+        'nip': '',
+        'kwota_netto': 0.0,
+        'vat': 0.0,
+        'brutto': 0.0,
+        'termin_platnosci': 'BRAK',
+        'confidence': {'overall': 0.2},
+        'emergency_fallback': True
+    }
+    
+    try:
+        # Spróbuj znaleźć jakąkolwiek kwotę
+        import re
+        amounts = re.findall(r'(\d{1,6}[.,]\d{2})', text)
+        if amounts:
+            # Weź największą kwotę jako brutto
+            parsed_amounts = []
+            for amount_str in amounts:
+                try:
+                    amount = float(amount_str.replace(',', '.'))
+                    parsed_amounts.append(amount)
+                except:
+                    continue
+            
+            if parsed_amounts:
+                result['brutto'] = max(parsed_amounts)
+                result['confidence']['overall'] = 0.4
+        
+        # Spróbuj znaleźć jakąkolwiek nazwę (pierwsza linia z literami)
+        lines = text.split('\n')
+        for line in lines[:10]:
+            line = line.strip()
+            if len(line) > 5 and any(c.isalpha() for c in line):
+                if not any(word in line.lower() for word in ['faktura', 'rachunek', 'data', 'nip']):
+                    result['kontrahent'] = line[:50]  # Maksymalnie 50 znaków
+                    break
+        
+        # Spróbuj określić typ dokumentu
+        text_lower = text.lower()
+        if 'faktura' in text_lower:
+            result['typ'] = 'Faktura'
+        elif 'rachunek' in text_lower:
+            result['typ'] = 'Rachunek'
+        elif 'korekta' in text_lower:
+            result['typ'] = 'Korekta'
+            
+    except Exception as e:
+        logger.warning(f"⚠️ Emergency fallback extraction failed: {e}")
+    
+    return result
+
+
+# ========== PERFORMANCE MONITORING FUNCTIONS ==========
+
+def get_parser_performance_stats() -> Dict:
+    """
+    Zwraca kompleksowe statystyki wydajności parsera
+    """
+    cache_stats = get_cache_stats()
+    
+    # Sprawdź dostępność enhanced extractor stats
+    try:
+        from services.enhanced_amount_extractor import get_enhanced_extractor_stats
+        enhanced_stats = get_enhanced_extractor_stats()
+    except ImportError:
+        enhanced_stats = {'cache_size': 0, 'cache_max_size': 0}
+    
+    # Sprawdź learning stats
+    learning_stats = get_learning_stats()
+    
+    return {
+        'universal_parser_cache': cache_stats,
+        'enhanced_extractor_cache': enhanced_stats,
+        'machine_learning': learning_stats,
+        'memory_paths': {
+            'primary_memory': PARSER_MEMORY_FILE,
+            'local_memory': LOCAL_PARSER_MEMORY_FILE,
+            'cache_memory': CACHE_PARSER_MEMORY_FILE,
+            'primary_learning': PARSER_LEARNING_FILE,
+            'local_learning': LOCAL_PARSER_LEARNING_FILE,
+            'cache_learning': CACHE_PARSER_LEARNING_FILE
+        },
+        'system_health': {
+            'cache_directory_exists': os.path.exists(CACHE_DIR),
+            'memory_files_accessible': any([
+                os.path.exists(PARSER_MEMORY_FILE),
+                os.path.exists(LOCAL_PARSER_MEMORY_FILE),
+                os.path.exists(CACHE_PARSER_MEMORY_FILE)
+            ]),
+            'learning_files_accessible': any([
+                os.path.exists(PARSER_LEARNING_FILE),
+                os.path.exists(LOCAL_PARSER_LEARNING_FILE),
+                os.path.exists(CACHE_PARSER_LEARNING_FILE)
+            ])
+        }
+    }
+
+def reset_all_parser_stats():
+    """Resetuje wszystkie statystyki parsera"""
+    reset_cache_stats()
+    
+    try:
+        from services.enhanced_amount_extractor import clear_enhanced_extractor_cache
+        clear_enhanced_extractor_cache()
+    except ImportError:
+        pass
+    
+    logger.info("🔄 All parser statistics reset")
+
+def log_parsing_performance(text_length: int, execution_time: float, cache_hit: bool, method: str):
+    """
+    Loguje szczegóły wydajności parsowania
+    """
+    chars_per_second = text_length / execution_time if execution_time > 0 else 0
+    
+    logger.info(f"📊 PERFORMANCE: {text_length} chars in {execution_time:.3f}s "
+               f"({chars_per_second:.0f} chars/s) - "
+               f"Cache: {'HIT' if cache_hit else 'MISS'} - "
+               f"Method: {method}")
+
+@performance_timer  
+def benchmark_parser_performance(test_texts: List[str], iterations: int = 3) -> Dict:
+    """
+    Benchmark wydajności parsera na zestawie testowych tekstów
+    
+    Args:
+        test_texts: Lista tekstów do testowania
+        iterations: Liczba iteracji każdego testu
+        
+    Returns:
+        Dict z wynikami benchmarku
+    """
+    results = {
+        'total_tests': len(test_texts) * iterations,
+        'total_time': 0.0,
+        'cache_hits': 0,
+        'cache_misses': 0,
+        'successful_parses': 0,
+        'failed_parses': 0,
+        'average_time_per_document': 0.0,
+        'throughput_docs_per_second': 0.0,
+        'details': []
+    }
+    
+    logger.info(f"🏁 Starting parser benchmark: {len(test_texts)} texts × {iterations} iterations")
+    
+    for i, text in enumerate(test_texts):
+        for iteration in range(iterations):
+            start_time = time.time()
+            
+            try:
+                result = parse_document_universal(text)
+                execution_time = time.time() - start_time
+                
+                results['total_time'] += execution_time
+                results['successful_parses'] += 1
+                
+                # Check if it was a cache hit
+                cache_hit = result.get('cache_info', {}).get('cache_hit', False)
+                if cache_hit:
+                    results['cache_hits'] += 1
+                else:
+                    results['cache_misses'] += 1
+                
+                results['details'].append({
+                    'text_id': i,
+                    'iteration': iteration,
+                    'execution_time': execution_time,
+                    'cache_hit': cache_hit,
+                    'confidence': result.get('confidence', {}).get('overall', 0),
+                    'kontrahent_found': bool(result.get('kontrahent')),
+                    'amount_found': bool(result.get('brutto', 0) > 0)
+                })
+                
+            except Exception as e:
+                execution_time = time.time() - start_time
+                results['total_time'] += execution_time
+                results['failed_parses'] += 1
+                
+                results['details'].append({
+                    'text_id': i,
+                    'iteration': iteration,
+                    'execution_time': execution_time,
+                    'error': str(e),
+                    'cache_hit': False
+                })
+    
+    # Calculate final statistics
+    if results['total_tests'] > 0:
+        results['average_time_per_document'] = results['total_time'] / results['total_tests']
+        results['throughput_docs_per_second'] = results['total_tests'] / results['total_time']
+    
+    results['cache_hit_rate'] = (results['cache_hits'] / results['total_tests'] * 100) if results['total_tests'] > 0 else 0
+    results['success_rate'] = (results['successful_parses'] / results['total_tests'] * 100) if results['total_tests'] > 0 else 0
+    
+    logger.info(f"🏆 Benchmark completed: {results['success_rate']:.1f}% success rate, "
+               f"{results['cache_hit_rate']:.1f}% cache hit rate, "
+               f"{results['throughput_docs_per_second']:.1f} docs/sec")
+    
+    return results

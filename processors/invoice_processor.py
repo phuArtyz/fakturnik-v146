@@ -21,25 +21,48 @@ def detect_paragon(text):
     """🔧 FIX: Lepsze wykrywanie paragonów (faktur uproszczonych)"""
     text_upper = text.upper()
     
-    # 🔧 KLUCZOWA ZMIANA: Jeśli ma termin płatności → NIE jest paragon
-    # Paragony NIGDY nie mają terminu płatności
-    # 🆕 NAPRAWIONY PATTERN - obsługuje "zaplaty" bez polskich znaków
+    # 🚀 SERENA FIX: Ulepszona logika terminu płatności - mniej restrykcyjna
+    # Sprawdź czy ma termin płatności I jednocześnie inne cechy faktury
     if re.search(r'termin płatności|termin zapłaty|termin zaplaty|payment due|termin platnosci|due date', text, re.IGNORECASE):
-        logger.info(f"🔧 NIE paragon - znaleziono termin płatności")
-        return False
+        # Jeśli ma termin płatności + "FAKTURA VAT" → na pewno nie paragon
+        if re.search(r'FAKTURA\s+(VAT|NR)', text, re.IGNORECASE):
+            logger.info(f"🚀 SERENA: NIE paragon - termin płatności + FAKTURA VAT/NR")
+            return False
+        # Jeśli ma tylko termin płatności → może być paragon z błędem OCR, sprawdź dalej
+        logger.info(f"🚀 SERENA: Znaleziono termin płatności ale sprawdzam dalej (może być błąd OCR)")
     
-    # 🔧 FIX: Pozytywne słowa kluczowe dla paragonów
+    # 🚀 SERENA FIX: Rozszerzone pozytywne słowa kluczowe dla paragonów
     paragon_keywords = [
         'PARAGON FISKALNY', 'PARAGON', 'FAKTURA UPROSZCZONA',
-        'FISKALNY', 'SPRZEDAŻ DETALICZNA', 'RACHUNEK UPROSZCZONY'
+        'FISKALNY', 'SPRZEDAŻ DETALICZNA', 'RACHUNEK UPROSZCZONY',
+        'PARAGON SPRZEDAŻY',  # 🆕 SERENA: Nowe słowo kluczowe
+        'RACHUNEK FISKALNY',  # 🆕 SERENA: Nowe słowo kluczowe
+        'DOKUMENT SPRZEDAŻY',  # 🆕 SERENA: Nowe słowo kluczowe
+        # 🆕 2025-08-13: Enhanced keywords for JPG/HEIC receipts
+        'PARAGON NR', 'PAR.', 'PAR NR', 'P.FISKALNY',
+        'RACHUNEK NR', 'KASA FISKALNA', 'DRUKARKA FISKALNA',
+        'SPRZEDAŻ GOTÓWKOWA', 'ZAKUPY', 'SKLEP', 
+        'MARKET', 'APTEKA', 'STACJA PALIW', 'RESTAURACJA',
+        'KAWIARNIA', 'BAR', 'PIZZERIA', 'BISTRO',
+        # Common receipt patterns in Polish
+        'DO ZAPLATY', 'GOTÓWKA', 'KARTA', 'SUMA PLN',
+        'TOTAL PLN', 'RAZEM PLN', 'SUMA:', 'RAZEM:',
+        # Receipt-specific VAT patterns  
+        'ZWOL. Z VAT', 'ZWOLNIONE', 'PTU', 'GR.VAT A',
+        'GR.VAT B', 'GR.VAT C', 'STAWKA 23%', 'STAWKA 8%',
+        # 🚀 SERENA: Modern receipt patterns
+        'DZIĘKUJEMY ZA ZAKUPY', 'ZAPRASZAMY PONOWNIE',
+        'KASA', 'OPERATOR', 'NIP SKLEPU', 'REG.KASA',
+        'BLIK', 'PŁATNOŚĆ KARTĄ', 'TERMINAL', 'POS'
     ]
     
-    # 🆕 FIX: Negatywne słowa - jeśli są to NIE paragon
+    # 🚀 SERENA FIX: Mniej restrykcyjne negatywne słowa - usunięte zbyt szeroke
     not_paragon_keywords = [
-        'FAKTURA VAT', 'FAKTURA NR', 'INVOICE', 'PRO FORMA', 'PROFORMA',
-        'RACHUNEK NR',  # 🆕 Dodane - rachunki z numerem to faktury
-        'PRZEDSIĘBIORSTWO OBSL', 'PKS',  # 🆕 NOWY: PKS faktura to zawsze faktura!
-        'SPRZEDAWCA:'  # 🆕 NOWY: Jeśli ma sekcję sprzedawcy → faktura
+        'FAKTURA VAT', 'INVOICE', 'PRO FORMA', 'PROFORMA',
+        # USUNIĘTE przez Serenę: 'RACHUNEK NR', 'SPRZEDAWCA:' - zbyt restrykcyjne
+        'PRZEDSIĘBIORSTWO HANDLOWE',  # 🆕 SERENA: Bardziej precyzyjne
+        'FAKTURA HANDLOWA',  # 🆕 SERENA: Konkretniejsze
+        'PRZEDSIĘBIORSTWO OBSL', 'PKS'  # Zachowane - specyficzne przypadki
     ]
     
     # Sprawdź negatywne słowa NAJPIERW
@@ -67,6 +90,65 @@ def detect_paragon(text):
     for pattern in our_nip_patterns:
         if re.search(pattern, text, re.IGNORECASE):
             logger.info(f"🆕 Możliwy paragon - znaleziono nasz NIP nabywcy: {pattern}")
+            return True
+    
+    # 🚀 SERENA FIX: Dodatkowe sprawdzanie kontekstu dokumentu
+    # Sprawdź czy dokument ma charakterystyki paragonu:
+    text_length = len(text)
+    has_our_nip = any(re.search(pattern, text, re.IGNORECASE) for pattern in our_nip_patterns)
+    
+    # Jeśli dokument jest krótki + ma nasz NIP + brak szczegółowych danych faktury
+    if text_length < 1000 and has_our_nip:
+        # Sprawdź czy BRAK typowych elementów faktury
+        lacks_invoice_elements = not re.search(r'NABYWCA:|SPRZEDAWCA:|PRZEDSIĘBIORSTWO|NIP\s*SPRZEDAWCY', text, re.IGNORECASE)
+        if lacks_invoice_elements:
+            logger.info(f"🚀 SERENA: Prawdopodobnie paragon - krótki tekst ({text_length} znaków) + nasz NIP + brak elementów faktury")
+            return True
+    
+    # 🆕 2025-08-13: Enhanced pattern detection for JPG/HEIC receipts
+    # Check for receipt-specific patterns that often appear in low-quality OCR
+    receipt_patterns = [
+        # Time stamps (receipts often have time)
+        r'\d{2}:\d{2}:\d{2}',  # HH:MM:SS
+        r'\d{2}:\d{2}',        # HH:MM
+        # Cash register patterns
+        r'KASA\s*\d+',
+        r'KASJERA?\s*\d+',
+        r'OPERATOR\s*\d+',
+        # Receipt numbering
+        r'PAR\s*\d+',
+        r'PARAGON\s*\d+',
+        r'RACHUNEK\s*\d+',
+        # Common receipt footer patterns
+        r'DZIĘKUJEMY\s*ZA\s*ZAKUPY',
+        r'ZAPRASZAMY\s*PONOWNIE',
+        r'MIŁEGO\s*DNIA',
+        # Payment method indicators
+        r'GOTÓWKA\s*PLN',
+        r'KARTA\s*PLN',
+        r'WYDANO\s*PLN',
+        r'RESZTA\s*PLN'
+    ]
+    
+    receipt_pattern_matches = 0
+    for pattern in receipt_patterns:
+        if re.search(pattern, text, re.IGNORECASE):
+            receipt_pattern_matches += 1
+    
+    # If multiple receipt patterns detected, likely a receipt
+    if receipt_pattern_matches >= 2:
+        logger.info(f"🆕 ENHANCED: Wykryto paragon - znaleziono {receipt_pattern_matches} wzorców paragonowych")
+        return True
+    
+    # 🆕 2025-08-13: Check for short documents with typical receipt characteristics
+    if text_length < 800:  # Very short documents
+        # Check for amount + payment patterns
+        has_amount = re.search(r'\d+[,\.]\d{2}\s*(PLN|zł)', text, re.IGNORECASE)
+        has_payment_method = re.search(r'(GOTÓWKA|KARTA|CASH|CARD)', text, re.IGNORECASE)
+        has_store_info = re.search(r'(SKLEP|MARKET|RESTAURACJA|BAR|KAWIARNIA)', text, re.IGNORECASE)
+        
+        if has_amount and (has_payment_method or has_store_info):
+            logger.info(f"🆕 ENHANCED: Prawdopodobnie paragon - krótki dokument z kwotą i wzorcami sprzedaży")
             return True
     
     return False
@@ -114,8 +196,12 @@ def validate_and_fix_amounts(brutto, vat, netto, is_paragon=False):
     
     return brutto_val, vat_val, netto_val, messages
 
-def process_single_document(file_path, filename, original_file=None, override_lp=None):
-    """🔧 v1.05 - Przetwarza pojedynczy dokument + WALUTY + poprawki cleanup"""
+def process_single_document(file_path, filename, original_file=None, override_lp=None, fast_mode=False):
+    """🔧 v1.05 - Przetwarza pojedynczy dokument + WALUTY + poprawki cleanup
+    
+    Args:
+        fast_mode (bool): Skip heavy image preprocessing for faster processing
+    """
     try:
         logger.info(f"📄 === ROZPOCZYNAM PRZETWARZANIE: {filename} ===")
         logger.info(f"📌 Przetwarzam: {filename}")
@@ -131,7 +217,9 @@ def process_single_document(file_path, filename, original_file=None, override_lp
             }
         
         with open(file_path, 'rb') as file:
-            text, google_structured_data = extract_text_from_document(file, filename)
+            if fast_mode:
+                logger.info("⚡ FAST MODE: Skipping heavy image preprocessing")
+            text, google_structured_data = extract_text_from_document(file, filename, fast_mode=fast_mode)
             
             # Sprawdź czy extract_text_from_document zwrócił błąd (string) zamiast tekstu
             if isinstance(text, str) and ("Google Document AI wymaga" in text or "Brak dostępu" in text or "Przekroczono limit" in text):
@@ -149,8 +237,9 @@ def process_single_document(file_path, filename, original_file=None, override_lp
                     'error': 'Za mało tekstu w dokumencie',
                     'type': 'error'
                 }
-            # 🔧 FIX: Wykryj typ dokumentu - FAKTURA ma priorytet nad RACHUNEK
+            # 🔧 FIX: Wykryj typ dokumentu - PARAGON ma NAJWYŻSZY priorytet
             def detect_document_type(text):
+                # 🚀 SERENA PHASE 1: PARAGON detection FIRST (before any FAKTURA checks)
                 if detect_paragon(text):
                     return 'Faktura uproszczona'
                 elif re.search(r'PRO\s*FORMA|PROFORMA', text, re.IGNORECASE):
@@ -396,6 +485,9 @@ def process_single_document(file_path, filename, original_file=None, override_lp
                         # Dodaj sugestie z pamięci jeśli są
                         if 'sugestie' in universal_result:
                             invoice_data['sugestie'] = universal_result['sugestie']
+                        
+                        # 🆕 SERENA FIX: Walidacja i auto-korekcja kwot OCR
+                        invoice_data = validate_and_fix_ocr_amounts(invoice_data, text)
                             
                 except Exception as e:
                     logger.warning(f"⚠️ Universal Parser error: {e}")
@@ -482,13 +574,20 @@ def process_single_document(file_path, filename, original_file=None, override_lp
                 
                 # 🔧 FIX: Business logic + poprawione domyślne wartości + opłacona = pusty termin
                 if is_paragon:
-                    # 🆕 Domyślne wartości dla paragonów (ale BEZ auto-opłacona!)
-                    invoice_data['kategoria'] = 'Koszty centrala'
-                    invoice_data['typ_kosztu'] = 'Zmienny' 
-                    invoice_data['lokal'] = 'CENTRALA'
+                    # 🆕 2025-08-13: Enhanced paragon defaults - only set if not already set by AI
+                    if 'kategoria' not in invoice_data or not invoice_data.get('kategoria'):
+                        invoice_data['kategoria'] = 'Koszty centrala'
+                    if 'typ_kosztu' not in invoice_data or not invoice_data.get('typ_kosztu'):
+                        invoice_data['typ_kosztu'] = 'Zmienny'
+                    if 'lokal' not in invoice_data or not invoice_data.get('lokal'):
+                        invoice_data['lokal'] = 'CENTRALA'
                     # 🔧 FIX: NIE ustawiaj automatycznie "Opłacona" - niech użytkownik wybierze
                     if 'status_platnosci' not in invoice_data:
                         invoice_data['status_platnosci'] = 'Nieopłacona'
+                    # 🆕 2025-08-13: Ensure paragon-specific fields are cleared
+                    invoice_data['termin_platnosci'] = ''  # Always clear for receipts
+                    invoice_data['numer_konta'] = ''       # Always clear for receipts
+                    logger.info(f"🆕 PARAGON: Ustawiono domyślne wartości + wyczyszczono pola specyficzne dla faktur")
                 
                 # 🔧 FIX: Sprawdź ponownie status po ustawieniu domyślnych wartości
                 if invoice_data.get('status_platnosci') == 'Opłacona':
@@ -538,16 +637,42 @@ def process_single_document(file_path, filename, original_file=None, override_lp
                 # DEBUG usunięty - był zapis do /tmp/
                 
                 logger.info(f"🔍 BATCH: Sprawdzam duplikaty dla: numer={invoice_data.get('numer_faktury', '')}, NIP={invoice_data.get('nip', '')}, kontrahent={invoice_data.get('kontrahent', '')}")
-                duplicates = check_duplicates(
-                    invoice_data.get('kontrahent', ''),
-                    invoice_data.get('netto', 0),  # Kwota netto
-                    invoice_data.get('brutto', 0),  # Kwota brutto
-                    invoice_data.get('data_wystawienia', ''),
-                    invoice_data.get('numer_faktury', ''),
-                    invoice_data.get('nip', ''),
-                    invoice_data.get('typ', document_type)  # Użyj właściwego typu dokumentu
-                )
-                logger.info(f"🔍 BATCH: Wynik duplikatów: {len(duplicates)} znalezionych")
+                
+                # 🆕 SERENA: Use new unified duplicate detection service
+                try:
+                    from services.duplicate_detection_service import get_duplicate_detection_service
+                    duplicate_service = get_duplicate_detection_service()
+                    duplicate_result = duplicate_service.check_duplicates_unified(
+                        invoice_data=invoice_data,
+                        source='upload',
+                        check_proforma=True
+                    )
+                    
+                    # Convert to legacy format for compatibility
+                    duplicates = []
+                    if duplicate_result.get('exact_matches'):
+                        duplicates.extend(duplicate_result['exact_matches'])
+                    if duplicate_result.get('fuzzy_matches'):
+                        duplicates.extend(duplicate_result['fuzzy_matches'])
+                    
+                    logger.info(f"🎯 SERENA UPLOAD: Smart duplicates type: {duplicate_result.get('duplicate_type')}")
+                    logger.info(f"🎯 SERENA UPLOAD: Confidence: {duplicate_result.get('confidence_score', 0):.2%}")
+                    
+                except Exception as e:
+                    logger.error(f"❌ New duplicate service failed, using fallback: {e}")
+                    # Fallback to old system
+                    duplicates = check_duplicates(
+                        invoice_data.get('kontrahent', ''),
+                        invoice_data.get('netto', 0),  # Kwota netto
+                        invoice_data.get('brutto', 0),  # Kwota brutto
+                        invoice_data.get('data_wystawienia', ''),
+                        invoice_data.get('numer_faktury', ''),
+                        invoice_data.get('nip', ''),
+                        invoice_data.get('typ', document_type)  # Użyj właściwego typu dokumentu
+                    )
+                    duplicate_result = {'has_duplicates': len(duplicates) > 0}
+                
+                logger.info(f"🔍 UPLOAD: Wynik duplikatów: {len(duplicates)} znalezionych")
                 
                 if duplicates:
                     logger.info(f"⚠️ Znaleziono {len(duplicates)} duplikatów")
@@ -642,7 +767,14 @@ def process_single_document(file_path, filename, original_file=None, override_lp
                     'temp_files': [file_path] if file_path else [],  # 🆕 Dodajemy temp_files dla batch
                     'is_paragon': is_paragon,          # 🆕 NOWY: Czy to paragon
                     'amount_corrections': invoice_data.get('amount_corrections', []),  # 🆕 NOWY: Komunikaty przeliczeń
-                    'document_text': text              # v1.4: Tekst dokumentu dla uczenia
+                    'document_text': text,             # v1.4: Tekst dokumentu dla uczenia
+                    'ocr_text': text,                  # 🔧 SERENA: OCR text for table display
+                    # 🆕 SERENA: Add smart duplicate data from upload processing
+                    'smart_duplicates': duplicate_result.get('smart_duplicates', {}),
+                    'duplicate_type': duplicate_result.get('duplicate_type'),
+                    'recommended_action': duplicate_result.get('recommended_action'),
+                    'has_duplicates': duplicate_result.get('has_duplicates', len(duplicates) > 0),
+                    'confidence_score': duplicate_result.get('confidence_score', 0)
                 }
                 
 
@@ -696,5 +828,178 @@ def determine_cost_type(kategoria):
         return 'Stały'
     else:
         return 'Zmienny'
+
+# ==================== AMOUNT VALIDATION & CORRECTION 🆕 SERENA ====================
+
+def validate_and_fix_ocr_amounts(invoice_data, document_text):
+    """
+    🆕 SERENA FIX: Intelligent amount validation and correction
+    
+    Detects OCR errors like:
+    - Invoice number mistaken for brutto amount (52671 as brutto instead of invoice number)
+    - Unrealistic netto vs brutto ratios
+    - Missing or swapped VAT calculations
+    
+    Args:
+        invoice_data: Invoice data from OCR
+        document_text: Full document text for re-extraction
+        
+    Returns:
+        Corrected invoice_data with amount_corrections log
+    """
+    logger.info("🔍 SERENA: Starting intelligent amount validation...")
+    
+    try:
+        # Extract current amounts
+        netto = float(invoice_data.get('kwota_netto', 0) or 0)
+        vat = float(invoice_data.get('vat', 0) or 0)
+        brutto = float(invoice_data.get('brutto', 0) or 0)
+        
+        corrections = []
+        
+        logger.info(f"🔍 Current amounts: netto={netto}, vat={vat}, brutto={brutto}")
+        
+        # Rule 1: Check if brutto looks like invoice number (too large, round number)
+        invoice_number = invoice_data.get('numer_faktury', '')
+        if brutto > 10000 and invoice_number:
+            # Check if brutto matches invoice number pattern
+            number_part = ''.join(filter(str.isdigit, invoice_number))
+            if number_part and abs(brutto - float(number_part)) < 1:
+                logger.warning(f"🚨 SERENA: Brutto {brutto} looks like invoice number {invoice_number}")
+                
+                # Try to re-extract amounts from document text
+                corrected_amounts = extract_amounts_from_text(document_text)
+                if corrected_amounts:
+                    logger.info(f"✅ SERENA: Re-extracted amounts: {corrected_amounts}")
+                    invoice_data.update(corrected_amounts)
+                    corrections.append(f"Poprawiono kwotę brutto z {brutto} (numer faktury) na {corrected_amounts.get('brutto', brutto)}")
+                    
+                    netto = float(corrected_amounts.get('kwota_netto', netto))
+                    vat = float(corrected_amounts.get('vat', vat))  
+                    brutto = float(corrected_amounts.get('brutto', brutto))
+        
+        # Rule 2: Check mathematical consistency (netto + VAT = brutto)
+        if netto > 0 and brutto > 0:
+            expected_brutto = netto + vat
+            brutto_diff = abs(brutto - expected_brutto)
+            
+            if brutto_diff > 0.02:  # More than 2 cents difference
+                logger.warning(f"🚨 SERENA: Math inconsistency - netto({netto}) + VAT({vat}) = {expected_brutto}, but brutto={brutto}")
+                
+                # Try to fix based on Polish VAT rates (23%, 8%, 5%, 0%)
+                common_vat_rates = [0.23, 0.08, 0.05, 0.0]
+                best_match = None
+                best_diff = float('inf')
+                
+                for rate in common_vat_rates:
+                    calculated_vat = round(netto * rate, 2)
+                    calculated_brutto = netto + calculated_vat
+                    diff = abs(brutto - calculated_brutto)
+                    
+                    if diff < best_diff:
+                        best_diff = diff
+                        best_match = (rate, calculated_vat, calculated_brutto)
+                
+                if best_match and best_diff < 1.0:  # Within 1 PLN difference
+                    rate, correct_vat, correct_brutto = best_match
+                    logger.info(f"✅ SERENA: Correcting VAT with {rate*100}% rate: VAT={correct_vat}, brutto={correct_brutto}")
+                    
+                    invoice_data['vat'] = correct_vat
+                    invoice_data['brutto'] = correct_brutto
+                    corrections.append(f"Poprawiono VAT na {correct_vat} PLN (stawka {rate*100}%) i brutto na {correct_brutto} PLN")
+        
+        # Rule 3: Check if amounts are realistic
+        if netto < 0.01 and brutto > 10:
+            logger.warning(f"🚨 SERENA: Unrealistic netto {netto} vs brutto {brutto}")
+            # Try to calculate netto from brutto assuming 23% VAT
+            estimated_netto = round(brutto / 1.23, 2)
+            estimated_vat = round(brutto - estimated_netto, 2)
+            
+            if estimated_netto > 0:
+                logger.info(f"✅ SERENA: Estimating netto={estimated_netto}, VAT={estimated_vat} from brutto={brutto}")
+                invoice_data['kwota_netto'] = estimated_netto
+                invoice_data['vat'] = estimated_vat
+                corrections.append(f"Obliczono netto {estimated_netto} PLN i VAT {estimated_vat} PLN z brutto (stawka 23%)")
+        
+        # Add corrections log to invoice data
+        if corrections:
+            invoice_data['amount_corrections'] = corrections
+            logger.info(f"✅ SERENA: Applied {len(corrections)} amount corrections")
+        else:
+            logger.info("✅ SERENA: No amount corrections needed")
+            
+    except Exception as e:
+        logger.error(f"❌ SERENA: Amount validation error: {e}")
+    
+    return invoice_data
+
+def extract_amounts_from_text(text):
+    """
+    Re-extract amounts from document text using regex patterns
+    
+    Args:
+        text: Full document text
+        
+    Returns:
+        dict with corrected amounts or None
+    """
+    import re
+    
+    try:
+        # Polish amount patterns
+        patterns = {
+            'razem_do_zaplaty': [
+                r'Razem do zapłaty[:\s]*([0-9]+[,.]?[0-9]*)\s*PLN',
+                r'Do zapłaty[:\s]*([0-9]+[,.]?[0-9]*)',
+                r'Suma[:\s]*([0-9]+[,.]?[0-9]*)'
+            ],
+            'netto': [
+                r'wartość netto[:\s]*([0-9]+[,.]?[0-9]*)',
+                r'Netto[:\s]*([0-9]+[,.]?[0-9]*)',
+                r'Razem[:\s]*([0-9]+[,.]?[0-9]*)\s*[0-9]+[,.]?[0-9]*\s*([0-9]+[,.]?[0-9]*)'  # "Razem: 41,00 9,43 50,43"
+            ],
+            'vat': [
+                r'kwota VAT[:\s]*([0-9]+[,.]?[0-9]*)',
+                r'VAT[:\s]*([0-9]+[,.]?[0-9]*)'
+            ]
+        }
+        
+        amounts = {}
+        
+        # Try to extract brutto (total amount)
+        for pattern in patterns['razem_do_zaplaty']:
+            match = re.search(pattern, text, re.IGNORECASE)
+            if match:
+                brutto_str = match.group(1).replace(',', '.')
+                amounts['brutto'] = float(brutto_str)
+                logger.info(f"🔍 Found brutto in text: {amounts['brutto']}")
+                break
+        
+        # Look for "Razem:" table line pattern: "Razem: 41,00 9,43 50,43"
+        razem_pattern = r'Razem[:\s]*([0-9]+[,.]?[0-9]*)\s+([0-9]+[,.]?[0-9]*)\s+([0-9]+[,.]?[0-9]*)'
+        razem_match = re.search(razem_pattern, text, re.IGNORECASE)
+        if razem_match:
+            try:
+                netto_val = float(razem_match.group(1).replace(',', '.'))
+                vat_val = float(razem_match.group(2).replace(',', '.'))
+                brutto_val = float(razem_match.group(3).replace(',', '.'))
+                
+                # Validate math: netto + VAT = brutto
+                if abs((netto_val + vat_val) - brutto_val) < 0.02:
+                    amounts.update({
+                        'kwota_netto': netto_val,
+                        'vat': vat_val,
+                        'brutto': brutto_val
+                    })
+                    logger.info(f"✅ Extracted from Razem line: netto={netto_val}, VAT={vat_val}, brutto={brutto_val}")
+                
+            except ValueError as e:
+                logger.error(f"Error parsing Razem line: {e}")
+        
+        return amounts if amounts else None
+        
+    except Exception as e:
+        logger.error(f"Error extracting amounts from text: {e}")
+        return None
 
 # ==================== GOOGLE SHEETS v1.05 🆕 ====================

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Business Unit Editing</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1>Test Business Unit Editing</h1>
+        
+        <!-- Simulate table row structure from dashboard.html -->
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nazwa podmiotu</th>
+                    <th>NIP</th>
+                    <th>Akcje</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Row from Katarzyna Starosta with real UUID -->
+                <tr data-unit-id="1de75420-428a-4f8d-be54-edd5d26c1e70">
+                    <td><code>11</code></td>
+                    <td>Artyz Poznań Starosta Katarzyna Sp. z o.o.</td>
+                    <td><code>1234567890</code></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="editUnit('1de75420-428a-4f8d-be54-edd5d26c1e70')" title="Edytuj">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                    </td>
+                </tr>
+                
+                <!-- Second row -->
+                <tr data-unit-id="cc076efa-9363-4291-b17f-a89ba3809e16">
+                    <td><code>30</code></td>
+                    <td>Artyz Poznań Starosta Małgorzata Sp. z o.o.</td>
+                    <td><code>Brak</code></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="editUnit('cc076efa-9363-4291-b17f-a89ba3809e16')" title="Edytuj">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        
+        <!-- Test results -->
+        <div id="testResults" class="mt-4"></div>
+    </div>
+
+    <!-- Edit Modal (copy from dashboard.html) -->
+    <div class="modal fade" id="editUnitModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background-color: #AFD117; color: white;">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit me-2"></i>Edytuj podmiot
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editUnitForm">
+                        <input type="hidden" id="editUnitId">
+                        <div class="mb-3">
+                            <label for="editCsvId" class="form-label">CSV ID</label>
+                            <input type="text" class="form-control" id="editCsvId" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editUnitName" class="form-label">Nazwa podmiotu</label>
+                            <input type="text" class="form-control" id="editUnitName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="editUnitNip" class="form-label">NIP</label>
+                            <input type="text" class="form-control" id="editUnitNip">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                    <button type="button" class="btn btn-primary" onclick="testSave()" style="background-color: #AFD117; border-color: #AFD117;">
+                        Test Save
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://kit.fontawesome.com/your-fontawesome-kit.js" crossorigin="anonymous"></script>
+    
+    <script>
+        // Copy the fixed editUnit function
+        function editUnit(unitId) {
+            // Debug: log what we're looking for
+            console.log('Looking for business unit with ID:', unitId);
+            
+            // Find business unit data by ID
+            const unitRow = document.querySelector(`tr[data-unit-id="${unitId}"]`);
+            if (!unitRow) {
+                // Debug: show available rows
+                const allRows = document.querySelectorAll('tr[data-unit-id]');
+                console.log('Available business unit rows:', Array.from(allRows).map(row => row.getAttribute('data-unit-id')));
+                alert('Nie znaleziono podmiotu');
+                return;
+            }
+            
+            // Extract data from table row
+            const cells = unitRow.querySelectorAll('td');
+            const csvId = cells[0].querySelector('code').textContent.trim();
+            const name = cells[1].textContent.trim();
+            const nip = cells[2].querySelector('code') ? cells[2].querySelector('code').textContent.trim() : cells[2].textContent.trim();
+            
+            // Fill edit form
+            document.getElementById('editCsvId').value = csvId;
+            document.getElementById('editUnitName').value = name;
+            document.getElementById('editUnitNip').value = nip === 'Brak' ? '' : nip;
+            document.getElementById('editUnitId').value = unitId;
+            
+            // Show success message
+            document.getElementById('testResults').innerHTML = `
+                <div class="alert alert-success">
+                    <h5>✅ editUnit() SUCCESS!</h5>
+                    <p><strong>Found business unit:</strong> ${name}</p>
+                    <p><strong>CSV ID:</strong> ${csvId}</p>
+                    <p><strong>NIP:</strong> ${nip}</p>
+                    <p><strong>Unit ID:</strong> ${unitId}</p>
+                </div>
+            `;
+            
+            // Show edit modal
+            new bootstrap.Modal(document.getElementById('editUnitModal')).show();
+        }
+        
+        function testSave() {
+            const unitId = document.getElementById('editUnitId').value;
+            const csvId = document.getElementById('editCsvId').value;
+            const name = document.getElementById('editUnitName').value;
+            const nip = document.getElementById('editUnitNip').value;
+            
+            document.getElementById('testResults').innerHTML += `
+                <div class="alert alert-info">
+                    <h5>📝 Form Data Ready:</h5>
+                    <p><strong>Unit ID:</strong> ${unitId}</p>
+                    <p><strong>CSV ID:</strong> ${csvId}</p>
+                    <p><strong>Name:</strong> ${name}</p>
+                    <p><strong>NIP:</strong> ${nip}</p>
+                    <p>✅ Ready to submit to API!</p>
+                </div>
+            `;
+            
+            // Close modal
+            bootstrap.Modal.getInstance(document.getElementById('editUnitModal')).hide();
+        }
+    </script>
+</body>
+</html>

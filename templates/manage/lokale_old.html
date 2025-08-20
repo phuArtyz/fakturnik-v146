@@ -1,0 +1,295 @@
+{% extends "manage/base.html" %}
+
+{% block title %}Lokale - Fakturnik 2.0{% endblock %}
+{% block page_title %}Zarządzanie Lokalami{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-map-marker-alt me-2"></i>Zarządzanie Lokalami</h1>
+    <p>Dodawaj, edytuj i usuwaj lokale oraz zarządzaj liczbą sal w każdym lokalu</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="table-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3>Lista Lokali</h3>
+                <button class="btn btn-add" data-bs-toggle="modal" data-bs-target="#addLokalModal">
+                    <i class="fas fa-plus me-2"></i>Dodaj Lokal
+                </button>
+            </div>
+            
+            <table class="manage-table">
+                <thead>
+                    <tr>
+                        <th width="60%">Nazwa Lokalu</th>
+                        <th width="20%">Ilość Sal</th>
+                        <th width="20%">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody id="lokaleTableBody">
+                    {% if lokale %}
+                        {% for lokal in lokale %}
+                        <tr data-lokal="{{ lokal.nazwa if lokal is mapping else lokal }}">
+                            <td>
+                                <strong>{{ lokal.nazwa if lokal is mapping else lokal }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">
+                                    {{ lokal.sale if lokal is mapping and lokal.sale else 1 }} sal{{ 'a' if (lokal.sale if lokal is mapping else 1) == 1 else ('e' if (lokal.sale if lokal is mapping else 1) < 5 else '') }}
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn-icon edit" onclick="editLokal('{{ lokal.nazwa if lokal is mapping else lokal }}', {{ lokal.sale if lokal is mapping and lokal.sale else 1 }})" title="Edytuj">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-icon delete" onclick="deleteLokal('{{ lokal.nazwa if lokal is mapping else lokal }}')" title="Usuń">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center text-muted py-4">
+                            <i class="fas fa-map-marker-alt fa-3x mb-3 d-block"></i>
+                            Brak lokali w systemie. Dodaj pierwszy lokal.
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="table-container">
+            <h3>Statystyki</h3>
+            <div class="row text-center">
+                <div class="col-12 mb-3">
+                    <div class="bg-light p-3 rounded">
+                        <h4 class="text-primary mb-1">{{ lokale|length }}</h4>
+                        <small class="text-muted">Łączna liczba lokali</small>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="bg-light p-3 rounded">
+                        <h4 class="text-success mb-1">
+                            {% set total_sale = namespace(value=0) %}
+                            {% for lokal in lokale %}
+                                {% if lokal is mapping and lokal.sale %}
+                                    {% set total_sale.value = total_sale.value + lokal.sale %}
+                                {% else %}
+                                    {% set total_sale.value = total_sale.value + 1 %}
+                                {% endif %}
+                            {% endfor %}
+                            {{ total_sale.value }}
+                        </h4>
+                        <small class="text-muted">Łączna liczba sal</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Lokal Modal -->
+<div class="modal fade" id="addLokalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Dodaj Nowy Lokal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addLokalForm">
+                    <div class="mb-3">
+                        <label for="lokalNazwa" class="form-label">Nazwa Lokalu *</label>
+                        <input type="text" class="form-control" id="lokalNazwa" name="nazwa" required 
+                               placeholder="np. Warszawa - Tarnowiecka 13">
+                    </div>
+                    <div class="mb-3">
+                        <label for="lokalSale" class="form-label">Ilość Sal *</label>
+                        <input type="number" class="form-control" id="lokalSale" name="sale" 
+                               value="1" min="1" max="50" required>
+                        <div class="form-text">Podaj liczbę sal dostępnych w tym lokalu</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="lokalNotatki" class="form-label">Notatki</label>
+                        <textarea class="form-control" id="lokalNotatki" name="notatki" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                <button type="button" class="btn btn-add" onclick="addLokal()">
+                    <i class="fas fa-save me-1"></i>Dodaj Lokal
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Lokal Modal -->
+<div class="modal fade" id="editLokalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edytuj Lokal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editLokalForm">
+                    <input type="hidden" id="editLokalOldName" name="old_nazwa">
+                    <div class="mb-3">
+                        <label for="editLokalNazwa" class="form-label">Nazwa Lokalu *</label>
+                        <input type="text" class="form-control" id="editLokalNazwa" name="nazwa" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editLokalSale" class="form-label">Ilość Sal *</label>
+                        <input type="number" class="form-control" id="editLokalSale" name="sale" 
+                               min="1" max="50" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editLokalNotatki" class="form-label">Notatki</label>
+                        <textarea class="form-control" id="editLokalNotatki" name="notatki" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                <button type="button" class="btn btn-add" onclick="updateLokal()">
+                    <i class="fas fa-save me-1"></i>Zapisz Zmiany
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addLokal() {
+    const form = document.getElementById('addLokalForm');
+    const formData = new FormData(form);
+    
+    const data = {
+        nazwa: formData.get('nazwa').trim(),
+        sale: parseInt(formData.get('sale'))
+    };
+    
+    if (!data.nazwa) {
+        alert('Nazwa lokalu jest wymagana');
+        return;
+    }
+    
+    if (!data.sale || data.sale < 1) {
+        alert('Ilość sal musi być liczbą większą od 0');
+        return;
+    }
+    
+    fetch('/manage/api/lokale', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage(data.message, 'success');
+            // Ukryj modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addLokalModal'));
+            if (modal) {
+                modal.hide();
+            }
+            form.reset();
+            document.getElementById('lokalSale').value = 1; // Reset to default
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showMessage(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas dodawania lokalu', 'error');
+    });
+}
+
+function editLokal(nazwa, iloscSal) {
+    document.getElementById('editLokalOldName').value = nazwa;
+    document.getElementById('editLokalNazwa').value = nazwa;
+    document.getElementById('editLokalSale').value = iloscSal;
+    
+    const modal = new bootstrap.Modal(document.getElementById('editLokalModal'));
+    modal.show();
+}
+
+function updateLokal() {
+    const form = document.getElementById('editLokalForm');
+    const formData = new FormData(form);
+    
+    const oldName = formData.get('old_nazwa');
+    const data = {
+        nazwa: formData.get('nazwa').trim(),
+        sale: parseInt(formData.get('sale')),
+        notatki: formData.get('notatki') || ''
+    };
+    
+    // Use proper update API endpoint
+    fetch(`/manage/api/lokale/${encodeURIComponent(oldName)}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage('Lokal zaktualizowany pomyślnie', 'success');
+            // Ukryj modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editLokalModal'));
+            if (modal) {
+                modal.hide();
+            }
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showMessage(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas aktualizacji lokalu', 'error');
+    });
+}
+
+function deleteLokal(nazwa) {
+    confirmDelete(nazwa, () => {
+        fetch(`/manage/api/lokale/${encodeURIComponent(nazwa)}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(data.message, 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showMessage(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Błąd podczas usuwania lokalu', 'error');
+        });
+    });
+}
+
+function deleteLokalSilent(nazwa) {
+    return fetch(`/manage/api/lokale/${encodeURIComponent(nazwa)}`, {
+        method: 'DELETE'
+    }).then(response => response.json());
+}
+</script>
+{% endblock %}

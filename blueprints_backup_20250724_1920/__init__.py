@@ -1,1 +1,0 @@
-# Blueprints package for Fakturnik v1.2

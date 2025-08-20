@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Import przychodów</title>
+    
+    <!-- Bootstrap 5 + Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    
+    <!-- TransformaSans Font -->
+    <link rel="preload" href="{{ url_for('static', filename='fonts/TransformaSans-Variable.ttf') }}" as="font" type="font/ttf" crossorigin>
+    
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-title i {
+            color: #AFD117;
+        }
+
+        .help-icon {
+            margin-left: 10px;
+            cursor: pointer;
+            font-size: 14px !important;
+            opacity: 0.8;
+            transition: all 0.2s ease;
+        }
+
+        .help-icon:hover {
+            opacity: 1;
+            transform: scale(1.1);
+            color: #9BC015 !important;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+
+        /* Content area */
+        .page-content {
+            padding: 0 20px 40px;
+            margin-top: 20px;
+        }
+        
+        /* ✅ PERFECT PATTERN: Summary cards - bardzo blada zieleń */
+        .summary-card-primary {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+            border-left: 4px solid #AFD117 !important;
+        }
+        
+        .summary-card-success {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.12) 0%, rgba(175, 209, 23, 0.06) 100%);
+            border-left: 4px solid #AFD117 !important;
+        }
+        
+        .summary-card-info {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.08) 0%, rgba(175, 209, 23, 0.04) 100%);
+            border-left: 4px solid #AFD117 !important;
+        }
+        
+        .summary-card-warning {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.15) 0%, rgba(175, 209, 23, 0.08) 100%);
+            border-left: 4px solid #AFD117 !important;
+        }
+
+        .summary-card-content {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 15px;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .summary-card-number {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .summary-card-primary .summary-card-number { color: #AFD117; }
+        .summary-card-success .summary-card-number { color: #28a745; }
+        .summary-card-info .summary-card-number { color: #17a2b8; }
+        .summary-card-warning .summary-card-number { color: #ffc107; }
+        
+        /* Wąski dropzone styling */
+        .dropzone-narrow {
+            border: 2px dashed #AFD117;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.05) 0%, rgba(175, 209, 23, 0.02) 100%);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .dropzone-narrow:hover {
+            border-color: #9BC015;
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+            transform: translateY(-2px);
+        }
+        
+        .dropzone-narrow.dragover {
+            border-color: #6563E3;
+            background: linear-gradient(135deg, rgba(101, 99, 227, 0.1) 0%, rgba(101, 99, 227, 0.05) 100%);
+        }
+        
+        .dropzone-icon {
+            font-size: 24px;
+            color: #AFD117;
+            margin-bottom: 10px;
+        }
+        
+        .dropzone-text {
+            font-size: 14px;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+        
+        .dropzone-hint {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        /* Card styling */
+        .card {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            background: #f8f9fa;
+            color: #495057;
+            border: none;
+            border-bottom: 3px solid #AFD117;
+            padding: 15px 20px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .card-header h5 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* ✅ PERFECT PATTERN: Table styling */
+        .table {
+            margin: 0;
+            font-size: 13px;
+        }
+
+        .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+            padding: 12px 15px;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .table tbody td {
+            padding: 12px 15px;
+            border-color: #e9ecef;
+            vertical-align: middle;
+        }
+
+        .table tbody tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Button styles */
+        .google-btn {
+            background: #f8f9fa;
+            color: #495057;
+            border: 1px solid #dee2e6;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #AFD117;
+            color: white;
+            border-color: #AFD117;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.primary {
+            background: #AFD117;
+            color: white;
+            border-color: #AFD117;
+        }
+
+        .google-btn.success {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+
+        .google-btn.success:hover {
+            background: #218838;
+            border-color: #1e7e34;
+        }
+
+        .google-btn i {
+            font-size: 12px;
+        }
+
+        /* Form styling */
+        .form-control {
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .form-control:focus {
+            border-color: #AFD117;
+            box-shadow: 0 0 0 0.2rem rgba(175, 209, 23, 0.25);
+        }
+
+        /* Progress bar */
+        .progress {
+            height: 6px;
+            border-radius: 3px;
+            background: #f0f0f0;
+        }
+
+        .progress-bar {
+            background: #AFD117;
+            border-radius: 3px;
+        }
+
+        /* Alert styling */
+        .alert {
+            border-radius: 6px;
+            border: none;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+
+        /* Period selector */
+        .period-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .period-selector label {
+            margin: 0;
+            font-size: 13px;
+            color: white;
+        }
+
+        .period-selector select {
+            padding: 6px 12px;
+            border: 1px solid #2a5257;
+            border-radius: 4px;
+            background: white;
+            font-size: 13px;
+            color: #333;
+        }
+
+        /* Upload section */
+        .upload-section {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        /* Missing IDs styling */
+        .missing-ids {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .missing-id-tag {
+            display: inline-block;
+            margin: 2px 4px;
+            padding: 4px 8px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* Amount formatting */
+        .amount-positive { color: #28a745; font-weight: 600; }
+        .amount-marketing { color: #17a2b8; font-weight: 600; }
+        .amount-margin { color: #6f42c1; font-weight: 600; }
+
+        /* Modal styling */
+        .modal-content {
+            border-radius: 8px;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        
+        .modal-header {
+            background: #143134;
+            color: white;
+            border-radius: 8px 8px 0 0;
+            border-bottom: none;
+            padding: 20px;
+        }
+        
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        .btn-close {
+            background: transparent;
+            border: none;
+            color: white;
+            opacity: 0.8;
+            font-size: 20px;
+        }
+        
+        .btn-close:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+        
+        .modal-body {
+            padding: 25px;
+        }
+        
+        .modal-footer {
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            border-radius: 0 0 8px 8px;
+            padding: 15px 25px;
+        }
+        
+        /* Missing ID tags improvements */
+        .missing-id-tag {
+            display: inline-block;
+            margin: 2px 4px;
+            padding: 6px 12px;
+            background: white;
+            border: 2px solid #AFD117;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #143134;
+            transition: all 0.2s ease;
+        }
+        
+        .missing-id-tag:hover {
+            background: #AFD117;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(175, 209, 23, 0.3);
+        }
+        
+        /* Button improvements */
+        .btn-secondary {
+            background: #6c757d;
+            border-color: #6c757d;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+            border-color: #545b62;
+        }
+        
+        /* Form improvements */
+        .form-label {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 5px;
+            font-size: 13px;
+        }
+        
+        .form-control:focus {
+            border-color: #AFD117;
+            box-shadow: 0 0 0 0.2rem rgba(175, 209, 23, 0.25);
+        }
+        
+        /* Gap utility class for older browsers */
+        .d-flex.gap-2 > * + * {
+            margin-left: 10px;
+        }
+
+        /* Help modal styling */
+        .help-section {
+            padding: 15px 0;
+        }
+
+        .help-section h6 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .help-section ul {
+            margin-bottom: 0;
+            padding-left: 20px;
+        }
+
+        .help-section li {
+            margin-bottom: 8px;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #6c757d;
+        }
+
+        .help-section li strong {
+            color: #495057;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            body {
+                padding-left: 0;
+            }
+            
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .page-header {
+                margin: 10px;
+                padding: 15px;
+                flex-direction: column;
+                gap: 15px;
+                align-items: stretch;
+            }
+            
+            .header-actions {
+                justify-content: center;
+                gap: 8px;
+            }
+            
+            .page-content {
+                padding: 0 10px 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-coins"></i> Przychody
+            <i class="fas fa-info-circle help-icon" onclick="showHelpModal()" title="Instrukcja importu CSV"></i>
+        </div>
+        <div class="header-actions">
+            <div class="period-selector">
+                <label for="period-dropdown">Okres:</label>
+                <select id="period-dropdown" onchange="loadPeriodData()">
+                    <option value="">📊 Wybierz okres do podglądu...</option>
+                    <option value="15.05.25-14.06.25">Maj 2025 (15.05.25-14.06.25)</option>
+                    <option value="15.06.25-14.07.25">Czerwiec 2025 (15.06.25-14.07.25)</option>
+                    <option value="15.07.25-14.08.25">Lipiec 2025 (15.07.25-14.08.25)</option>
+                    <option value="15.08.25-14.09.25">Sierpień 2025 (15.08.25-14.09.25)</option>
+                    <option value="15.09.25-14.10.25">Wrzesień 2025 (15.09.25-14.10.25)</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+
+    <!-- Page Content -->
+    <div class="page-content">
+        <!-- ✅ PERFECT PATTERN: Summary Cards -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="card summary-card-primary summary-card-content">
+                    <span>Okres: <span class="summary-card-number" id="summaryPeriod">-</span></span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card summary-card-success summary-card-content">
+                    <span>Faktury: <span class="summary-card-number" id="summaryInvoices">-</span></span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card summary-card-info summary-card-content">
+                    <span>Firmy: <span class="summary-card-number" id="summaryCompanies">-</span></span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card summary-card-warning summary-card-content">
+                    <span>Błędy: <span class="summary-card-number" id="summaryErrors">-</span></span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Wąski Dropzone Section -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-upload"></i> Upload CSV z przychodami</h5>
+            </div>
+            <div class="card-body">
+                <div class="dropzone-narrow" id="csv-dropzone">
+                    <div class="dropzone-icon">
+                        <i class="fas fa-file-csv"></i>
+                    </div>
+                    <div class="dropzone-text">
+                        <strong>Kliknij aby wybrać plik CSV</strong> lub przeciągnij i upuść
+                    </div>
+                    <div class="dropzone-hint">
+                        Maksymalny rozmiar: 10MB | Obsługiwane formaty: .csv
+                    </div>
+                    <input type="file" 
+                           id="csv-file" 
+                           name="csv_file" 
+                           accept=".csv" 
+                           style="display: none;"
+                           required
+                           onchange="handleFileSelect(this)">
+                </div>
+                
+                <!-- Progress -->
+                <div id="upload-progress" style="display: none; margin-top: 20px;">
+                    <div class="progress">
+                        <div id="progress-bar" class="progress-bar" style="width: 0%"></div>
+                    </div>
+                    <p id="progress-text" class="mt-2 mb-0 text-muted"></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="results-section" style="display: none;">
+            
+            <!-- Revenue Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-coins"></i> Przychody z podziałem na składniki</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table id="revenue-table" class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Ajent</th>
+                                    <th>Nazwa firmy</th>
+                                    <th style="text-align: center;">CSV ID</th>
+                                    <th style="text-align: right;">Kwota całkowita</th>
+                                    <th style="text-align: right;">52% Ajent</th>
+                                    <th style="text-align: right;">10% Marketing</th>
+                                    <th style="text-align: right;">38% Marża</th>
+                                </tr>
+                            </thead>
+                            <tbody id="revenue-table-body">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                            <tfoot id="revenue-table-footer" style="display: none;">
+                                <tr style="background: #f8f9fa; font-weight: 600;">
+                                    <td colspan="2">SUMA:</td>
+                                    <td style="text-align: center;">—</td>
+                                    <td style="text-align: right;" id="total-amount">0,00 zł</td>
+                                    <td style="text-align: right;" id="total-agent">0,00 zł</td>
+                                    <td style="text-align: right;" id="total-marketing">0,00 zł</td>
+                                    <td style="text-align: right;" id="total-margin">0,00 zł</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    
+                    <!-- Save Button -->
+                    <div id="save-section" class="p-3" style="display: none; border-top: 1px solid #e9ecef;">
+                        <button id="save-revenues-btn" class="google-btn success">
+                            <i class="fas fa-save"></i> Zapisz przychody do systemu
+                        </button>
+                        <small class="text-muted ms-3">
+                            <i class="fas fa-info-circle"></i> System automatycznie sprawdzi duplikaty
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Missing IDs Section -->
+        <div id="missing-ids-section" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Brakujące mapowania CSV ID</h5>
+                </div>
+                <div class="card-body">
+                    <div id="missing-ids-content"></div>
+                    
+                    <!-- Quick Assignment Forms -->
+                    <div id="quick-assignment-forms"></div>
+                    
+                    <hr>
+                    <div class="d-flex gap-2">
+                        <button id="assign-all-btn" class="google-btn primary" onclick="showQuickAssignmentForms()">
+                            <i class="fas fa-plus"></i> Przypisz CSV ID
+                        </button>
+                        <a href="/ajenci" class="google-btn">
+                            <i class="fas fa-users"></i> Przejdź do Ajenci
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Add Agent Modal -->
+        <div class="modal fade" id="addAgentModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-user-plus"></i> Dodaj nowego ajenta
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="quick-agent-form">
+                            <div class="mb-3">
+                                <label for="new-agent-firstname" class="form-label">Imię:</label>
+                                <input type="text" id="new-agent-firstname" name="firstName" class="form-control" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="new-agent-lastname" class="form-label">Nazwisko:</label>
+                                <input type="text" id="new-agent-lastname" name="lastName" class="form-control" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="new-agent-email" class="form-label">Email:</label>
+                                <input type="email" id="new-agent-email" name="email" class="form-control" required>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                        <button type="button" class="google-btn primary" onclick="quickSaveAgent()">
+                            <i class="fas fa-save"></i> Dodaj ajenta
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- CSV Assignment Modal -->
+        <div class="modal fade" id="csvAssignmentModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-plus"></i> Przypisz CSV ID do Ajenta
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="csv-assignment-form">
+                            <input type="hidden" id="assignment-csv-id" name="csv_id">
+                            
+                            <div class="mb-3">
+                                <label class="form-label">CSV ID:</label>
+                                <input type="text" id="assignment-csv-id-display" class="form-control" disabled>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="assignment-agent" class="form-label">Wybierz Ajenta:</label>
+                                <select id="assignment-agent" name="agent_id" class="form-control" required onchange="handleAgentSelection(this)">
+                                    <option value="">-- Wybierz ajenta --</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="assignment-company-name" class="form-label">Nazwa firmy:</label>
+                                <input type="text" id="assignment-company-name" name="company_name" class="form-control" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="assignment-nip" class="form-label">NIP (opcjonalnie):</label>
+                                <input type="text" id="assignment-nip" name="nip" class="form-control" 
+                                       placeholder="1234567890">
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label for="assignment-lokal" class="form-label">Lokal (opcjonalnie):</label>
+                                    <select id="assignment-lokal" name="lokal" class="form-control" onchange="updateRoomCount()">
+                                        <option value="">-- Wybierz lokal --</option>
+                                    </select>
+                                    <small id="lokal-info" class="text-muted" style="display: none;">
+                                        <i class="fas fa-door-open"></i> <span id="lokal-sala-count">0</span> sal dostępnych
+                                    </small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="assignment-rooms" class="form-label">Liczba sal:</label>
+                                    <input type="number" id="assignment-rooms" name="roomCount" class="form-control" min="0" value="0">
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                        <button type="button" class="google-btn primary" onclick="saveCsvAssignment()">
+                            <i class="fas fa-save"></i> Zapisz mapowanie
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="modal fade" id="helpModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-info-circle"></i> Instrukcja: Import przychodów CSV
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="help-section">
+                        <h6><i class="fas fa-upload text-success"></i> Jak importować pliki CSV</h6>
+                        <ul>
+                            <li><strong>Kliknij</strong> w obszar dropzone lub <strong>przeciągnij plik CSV</strong> z eksploratora</li>
+                            <li>System automatycznie <strong>wykryje rzeczywisty zakres dat</strong> z faktur CSV (np. 1-14.07.25)</li>
+                            <li>CSV może zawierać <strong>wiele firm i ajentów</strong> - system je pogrupuje</li>
+                            <li>Po przetworzeniu zobaczysz <strong>podgląd danych z podziałem 52%/10%/38%</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="help-section mt-4">
+                        <h6><i class="fas fa-exclamation-triangle text-warning"></i> Co gdy brakuje CSV ID?</h6>
+                        <ul>
+                            <li>Jeśli jakieś CSV ID <strong>nie jest przypisane do ajenta</strong>, system je wyświetli</li>
+                            <li><strong>Kliknij na nieprzypisan CSV ID</strong> aby je szybko przypisać</li>
+                            <li>Wypełnij formularz: wybierz ajenta, wpisz nazwę firmy, dodaj lokal</li>
+                            <li>Po przypisaniu wszystkich ID, system <strong>automatycznie przetworzy CSV ponownie</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="help-section mt-4">
+                        <h6><i class="fas fa-save text-primary"></i> Zapisywanie do systemu</h6>
+                        <ul>
+                            <li>Po sprawdzeniu danych kliknij <strong>"Zapisz przychody do systemu"</strong></li>
+                            <li>System automatycznie sprawdzi duplikaty i <strong>zsumuje kwoty z tego samego okresu</strong></li>
+                            <li>Jeśli importujesz ten sam okres ponownie, kwoty się <strong>dodadzą do istniejących</strong></li>
+                            <li>Po zapisaniu zobaczysz potwierdzenie: <strong>"Zapisano dane z X faktur"</strong></li>
+                        </ul>
+                    </div>
+
+                    <div class="help-section mt-4">
+                        <h6><i class="fas fa-undo text-info"></i> Czy można cofnąć import?</h6>
+                        <p class="mb-0 text-muted">
+                            <i class="fas fa-info-circle"></i> 
+                            Aktualnie system nie ma funkcji cofania importu. W przyszłości dodamy tabelę historii importów 
+                            z możliwością usuwania konkretnych sesji importu.
+                        </p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Zamknij</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Sidebar JavaScript -->
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    
+    <!-- JavaScript -->
+    <script>
+        // Store current parse result globally
+        window.currentParseResult = null;
+
+        // Handle file selection - auto trigger upload
+        function handleFileSelect(input) {
+            console.log('handleFileSelect called with:', input);
+            
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                console.log('File selected:', file.name, 'Size:', file.size);
+                
+                // Store file for potential re-processing after adding missing IDs
+                window.lastUploadedFile = file;
+                
+                // Validate file type
+                if (!file.name.toLowerCase().endsWith('.csv')) {
+                    alert('Wybierz plik CSV');
+                    return;
+                }
+                
+                // Update dropzone display
+                const dropzone = document.getElementById('csv-dropzone');
+                dropzone.innerHTML = `
+                    <div class="dropzone-icon">
+                        <i class="fas fa-file-csv text-success"></i>
+                    </div>
+                    <div class="dropzone-text">
+                        <strong>${file.name}</strong>
+                    </div>
+                    <div class="dropzone-hint">
+                        Rozmiar: ${(file.size / 1024).toFixed(1)} KB
+                    </div>
+                `;
+                
+                // Auto-upload with working method
+                console.log('Starting upload...');
+                uploadFile(file);
+            } else {
+                console.log('No file selected');
+            }
+        }
+        
+        // Upload file function - EXACT COPY of working version
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('csv_file', file);
+            
+            // Show progress
+            showProgress('Wczytywanie pliku CSV...');
+            
+            try {
+                const response = await fetch('/api/przychody/upload-csv', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                // Check if response is ok before trying to parse JSON
+                if (!response.ok) {
+                    hideProgress();
+                    if (response.status === 401) {
+                        alert('❌ Błąd autoryzacji - odśwież stronę i spróbuj ponownie');
+                        return;
+                    } else {
+                        alert(`❌ Błąd serwera: ${response.status} ${response.statusText}`);
+                        return;
+                    }
+                }
+                
+                const result = await response.json();
+                hideProgress();
+                
+                console.log('Parse result:', result); // Debug log
+                
+                if (result.success) {
+                    console.log(`DEBUG: Wywołuję displayResults, period=${result.period}, companies=${Object.keys(result.csv_totals || {}).length}`);
+                    displayResults(result);
+                } else {
+                    alert(`Błąd: ${result.error}`);
+                }
+                
+            } catch (error) {
+                hideProgress();
+                console.error('Upload error:', error);
+                alert(`Błąd połączenia: ${error.message}`);
+            }
+        }
+        
+        // Drag and drop functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const dropzone = document.getElementById('csv-dropzone');
+            
+            // Add click handler for dropzone
+            dropzone.addEventListener('click', function() {
+                console.log('Dropzone clicked');
+                const fileInput = document.getElementById('csv-file');
+                console.log('File input element:', fileInput);
+                if (fileInput) {
+                    fileInput.click();
+                } else {
+                    console.error('File input not found!');
+                }
+            });
+            
+            dropzone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                dropzone.classList.add('dragover');
+            });
+            
+            dropzone.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+            });
+            
+            dropzone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                dropzone.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    const file = files[0];
+                    if (file.name.toLowerCase().endsWith('.csv')) {
+                        document.getElementById('csv-file').files = files;
+                        handleFileSelect({ files: files });
+                    } else {
+                        alert('Wybierz plik CSV');
+                    }
+                }
+            });
+        });
+
+        function showProgress(text) {
+            document.getElementById('upload-progress').style.display = 'block';
+            document.getElementById('progress-text').textContent = text;
+            document.getElementById('progress-bar').style.width = '50%';
+        }
+
+        function hideProgress() {
+            document.getElementById('upload-progress').style.display = 'none';
+            document.getElementById('progress-bar').style.width = '0%';
+        }
+
+        function displayResults(result) {
+            // Show results section
+            document.getElementById('results-section').style.display = 'block';
+            
+            // Update summary cards
+            document.getElementById('summaryPeriod').textContent = result.period || '-';
+            document.getElementById('summaryInvoices').textContent = result.total_invoices_in_csv || 0;
+            document.getElementById('summaryCompanies').textContent = Object.keys(result.csv_totals || {}).length;
+            document.getElementById('summaryErrors').textContent = (result.invalid_rows || []).length;
+            
+            // Check for missing IDs
+            if (result.missing_ids && result.missing_ids.length > 0) {
+                displayMissingIds(result.missing_ids);
+                // Continue to show data for existing companies
+            }
+            
+            // Store parse result for saving
+            window.currentParseResult = result;
+            
+            // Load revenue breakdown for this period
+            // ALWAYS use parse result for fresh uploads to get the latest grouping logic
+            if (result.partial_data || (result.missing_ids && result.missing_ids.length > 0) || result.csv_totals) {
+                // Use parse result directly for fresh data with grouping
+                loadRevenueBreakdownFromParseResult(result);
+            } else {
+                // Load from saved data (only for period dropdown changes)
+                loadRevenueBreakdown(result.period);
+            }
+        }
+
+        async function loadRevenueBreakdown(period) {
+            try {
+                const response = await fetch(`/api/przychody/revenue-breakdown?period=${encodeURIComponent(period)}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayRevenueTable(result);
+                } else {
+                    alert(`Błąd ładowania danych: ${result.error}`);
+                }
+            } catch (error) {
+                alert(`Błąd połączenia: ${error.message}`);
+            }
+        }
+
+        async function loadRevenueBreakdownFromParseResult(parseResult) {
+            try {
+                const response = await fetch('/api/przychody/parse-result-breakdown', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        parse_result: parseResult
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    displayRevenueTable(result);
+                } else {
+                    alert(`Błąd ładowania danych: ${result.error}`);
+                }
+            } catch (error) {
+                alert(`Błąd połączenia: ${error.message}`);
+            }
+        }
+
+        function displayRevenueTable(data) {
+            const tbody = document.getElementById('revenue-table-body');
+            const footer = document.getElementById('revenue-table-footer');
+            
+            // Clear existing rows
+            tbody.innerHTML = '';
+            
+            if (data.companies.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Brak danych dla tego okresu</td></tr>';
+                return;
+            }
+            
+            // Add data rows with expandable structure
+            data.companies.forEach(company => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-agent-id', company.agent_id || '');
+                
+                // Add expand/collapse icon for multi-company agents
+                let agentNameDisplay = company.agent_name;
+                if (company.is_expandable) {
+                    agentNameDisplay = `
+                        <span class="expand-toggle" onclick="toggleAgentDetails('${company.agent_id}')" style="cursor: pointer; margin-right: 8px;">
+                            <i class="fas fa-caret-right" id="icon-${company.agent_id}"></i>
+                        </span>
+                        ${company.agent_name}
+                    `;
+                }
+
+                row.innerHTML = `
+                    <td>${agentNameDisplay}</td>
+                    <td>${company.company_name}</td>
+                    <td style="text-align: center;">${company.csv_id}</td>
+                    <td style="text-align: right;">${formatAmount(company.total_amount)}</td>
+                    <td style="text-align: right;">${formatAmount(company.breakdown.agent_share)}</td>
+                    <td style="text-align: right;">${formatAmount(company.breakdown.marketing_share)}</td>
+                    <td style="text-align: right;">${formatAmount(company.breakdown.company_margin)}</td>
+                `;
+                
+                tbody.appendChild(row);
+                
+                // Add hidden detail rows for expandable agents
+                if (company.is_expandable && company.detail_companies) {
+                    company.detail_companies.forEach(detail => {
+                        const detailRow = document.createElement('tr');
+                        detailRow.className = `detail-row detail-${company.agent_id}`;
+                        detailRow.style.display = 'none';
+                        detailRow.style.color = '#666';
+                        detailRow.style.fontSize = '0.9em';
+                        
+                        detailRow.innerHTML = `
+                            <td style="padding-left: 30px;">└ ${detail.company_name}</td>
+                            <td>ID: ${detail.csv_id}</td>
+                            <td style="text-align: center;">${detail.csv_id}</td>
+                            <td style="text-align: right;">${formatAmount(detail.total_amount)}</td>
+                            <td style="text-align: right;">${formatAmount(detail.breakdown.agent_share)}</td>
+                            <td style="text-align: right;">${formatAmount(detail.breakdown.marketing_share)}</td>
+                            <td style="text-align: right;">${formatAmount(detail.breakdown.company_margin)}</td>
+                        `;
+                        
+                        tbody.appendChild(detailRow);
+                    });
+                }
+            });
+            
+            // Update footer totals
+            document.getElementById('total-amount').textContent = formatAmount(data.total_amount);
+            document.getElementById('total-agent').textContent = formatAmount(data.total_breakdown.agent_share);
+            document.getElementById('total-marketing').textContent = formatAmount(data.total_breakdown.marketing_share);
+            document.getElementById('total-margin').textContent = formatAmount(data.total_breakdown.company_margin);
+            
+            // Show footer and save section
+            footer.style.display = 'table-footer-group';
+            document.getElementById('save-section').style.display = 'block';
+        }
+
+        function displayMissingIds(missingIds) {
+            document.getElementById('missing-ids-section').style.display = 'block';
+            
+            const content = document.getElementById('missing-ids-content');
+            const missingCount = missingIds.length;
+            
+            // Calculate found companies from current parse result
+            const totalCompanies = window.currentParseResult ? Object.keys(window.currentParseResult.csv_totals || {}).length : 0;
+            const foundCount = totalCompanies - missingCount;
+            
+            content.innerHTML = `
+                <p><strong>Brakuje ${missingCount} firm w systemie.</strong></p>
+                <p>Następujące CSV ID nie są przypisane do żadnego Business Unit:</p>
+                <div style="max-height: 200px; overflow-y: auto; background: #f8f9fa; padding: 15px; border-radius: 4px; margin: 15px 0;">
+                    ${missingIds.map(id => `
+                        <span class="missing-id-tag" style="cursor: pointer;" onclick="openCsvAssignmentModal('${id}')">
+                            ${id} <i class="fas fa-plus" style="margin-left: 5px; font-size: 10px;"></i>
+                        </span>
+                    `).join('')}
+                </div>
+                <div class="alert alert-info mt-3">
+                    <strong><i class="fas fa-chart-line"></i> Poniżej widzisz dane dla ${foundCount} firm które są już w systemie</strong>
+                    <br><small><i class="fas fa-mouse-pointer"></i> Kliknij CSV ID powyżej aby je przypisać</small>
+                </div>
+            `;
+            
+            // Store missing IDs globally
+            window.currentMissingIds = missingIds;
+        }
+
+        function formatAmount(amount) {
+            // Format with space as thousands separator (Polish style)
+            return new Intl.NumberFormat('pl-PL', {
+                style: 'decimal',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+                useGrouping: true
+            }).format(amount).replace(/\u00A0/g, ' ') + ' zł';
+        }
+
+        // Period dropdown change - enhanced functionality
+        function loadPeriodData() {
+            const period = document.getElementById('period-dropdown').value;
+            if (period) {
+                // Clear upload results and show historical data
+                document.getElementById('results-section').style.display = 'block';
+                document.getElementById('missing-ids-section').style.display = 'none';
+                
+                // Update summary cards for selected period
+                document.getElementById('summaryPeriod').textContent = period;
+                document.getElementById('summaryInvoices').textContent = '-';
+                document.getElementById('summaryCompanies').textContent = '-';
+                document.getElementById('summaryErrors').textContent = '-';
+                
+                // Load historical data for selected period
+                loadRevenueBreakdown(period);
+            } else {
+                // Hide results when no period selected
+                document.getElementById('results-section').style.display = 'none';
+                document.getElementById('missing-ids-section').style.display = 'none';
+                
+                // Reset summary cards
+                document.getElementById('summaryPeriod').textContent = '-';
+                document.getElementById('summaryInvoices').textContent = '-';
+                document.getElementById('summaryCompanies').textContent = '-';
+                document.getElementById('summaryErrors').textContent = '-';
+            }
+        }
+
+        // Save revenues button and other initialization
+        document.addEventListener('DOMContentLoaded', function() {
+            const saveBtn = document.getElementById('save-revenues-btn');
+            if (saveBtn) {
+                saveBtn.addEventListener('click', async function() {
+                    if (!window.currentParseResult) {
+                    alert('Brak danych do zapisu');
+                    return;
+                }
+                
+                const button = this;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Zapisywanie...';
+                button.disabled = true;
+                
+                try {
+                    const response = await fetch('/api/przychody/save-revenues', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            parse_result: window.currentParseResult,
+                            imported_by: 'admin'
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        const totalInvoices = result.total_invoices_saved || 'nieznana liczba';
+                        const entries = result.added_entries || 0;
+                        alert(`✅ Zapisano dane z ${totalInvoices} faktur (${entries} firm) do systemu`);
+                        // Reload the table to show updated data
+                        loadRevenueBreakdown(window.currentParseResult.period);
+                    } else {
+                        alert(`Błąd zapisu: ${result.error}`);
+                    }
+                    
+                } catch (error) {
+                    alert(`Błąd połączenia: ${error.message}`);
+                } finally {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                }
+            });
+            }
+            
+            // Load agents and locations only when modal is opened
+            // loadAgentsAndLocations();
+        });
+
+        // CSV Assignment Modal Functions
+        async function openCsvAssignmentModal(csvId) {
+            const modal = new bootstrap.Modal(document.getElementById('csvAssignmentModal'));
+            
+            // Set CSV ID
+            document.getElementById('assignment-csv-id').value = csvId;
+            document.getElementById('assignment-csv-id-display').value = csvId;
+            
+            // Reset form
+            document.getElementById('csv-assignment-form').reset();
+            document.getElementById('assignment-csv-id').value = csvId;
+            document.getElementById('assignment-csv-id-display').value = csvId;
+            
+            // Load agents and locations when modal opens
+            await loadAgentsAndLocations();
+            
+            modal.show();
+        }
+
+        async function loadAgentsAndLocations(forceReload = false) {
+            try {
+                // Load agents - using correct endpoint
+                const url = forceReload ? '/api/ajenci?force_reload=true' : '/api/ajenci';
+                console.log('Loading agents from', url, forceReload ? '(forced reload)' : '(cache OK)');
+                const agentsResponse = await fetch(url);
+                console.log('Agents response status:', agentsResponse.status);
+                
+                if (!agentsResponse.ok) {
+                    if (agentsResponse.status === 401) {
+                        console.error('❌ Authentication error - need to refresh login');
+                        alert('❌ Sesja wygasła. Odśwież stronę i zaloguj się ponownie.');
+                        return;
+                    }
+                    throw new Error(`HTTP ${agentsResponse.status}: ${agentsResponse.statusText}`);
+                }
+                
+                const agentsData = await agentsResponse.json();
+                console.log('Loaded agents data:', agentsData);
+                
+                // Extract agents array from response structure
+                const agents = agentsData.ajenci || agentsData || [];
+                console.log('Extracted agents array:', agents);
+                console.log('Number of agents before filtering:', agents.length);
+                
+                // Debug active status types
+                if (agents.length > 0) {
+                    console.log('Sample agent active values:', agents.slice(0, 3).map(a => ({
+                        name: `${a.firstName} ${a.lastName}`,
+                        active: a.active,
+                        activeType: typeof a.active
+                    })));
+                }
+                
+                const agentSelect = document.getElementById('assignment-agent');
+                agentSelect.innerHTML = '<option value="">-- Wybierz ajenta --</option>';
+                
+                // Add option to create new agent
+                const newAgentOption = document.createElement('option');
+                newAgentOption.value = '__NEW_AGENT__';
+                newAgentOption.textContent = '+ Dodaj nowego ajenta';
+                newAgentOption.style.fontWeight = 'bold';
+                newAgentOption.style.color = '#AFD117';
+                agentSelect.appendChild(newAgentOption);
+                
+                if (agents && agents.length > 0) {
+                    // Sort agents by lastName then firstName
+                    // Fix: Handle both boolean and numeric active values (SQLite stores as 0/1)
+                    const sortedAgents = agents.filter(agent => agent.active === true || agent.active === 1).sort((a, b) => {
+                        const lastNameA = (a.lastName || '').toLowerCase();
+                        const lastNameB = (b.lastName || '').toLowerCase();
+                        const firstNameA = (a.firstName || '').toLowerCase();
+                        const firstNameB = (b.firstName || '').toLowerCase();
+                        
+                        if (lastNameA === lastNameB) {
+                            return firstNameA.localeCompare(firstNameB);
+                        }
+                        return lastNameA.localeCompare(lastNameB);
+                    });
+                    
+                    console.log('Number of active agents after filtering:', sortedAgents.length);
+                    
+                    sortedAgents.forEach(agent => {
+                        const option = document.createElement('option');
+                        option.value = agent.id;
+                        // Display as "Imię Nazwisko" but sorted by lastName
+                        option.textContent = `${agent.firstName || ''} ${agent.lastName || ''}`.trim();
+                        agentSelect.appendChild(option);
+                    });
+                } else {
+                    console.warn('No agents loaded or agents array is empty:', agents);
+                    console.warn('Raw API response structure:', agentsData);
+                }
+                
+                // Load locations - using correct endpoint  
+                console.log('Loading locations from /api/filter-options/lokale...');
+                const locationsResponse = await fetch('/api/filter-options/lokale');
+                console.log('Locations response status:', locationsResponse.status);
+                
+                if (locationsResponse.ok) {
+                    const locationsData = await locationsResponse.json();
+                    console.log('Loaded locations data:', locationsData);
+                    
+                    const locationSelect = document.getElementById('assignment-lokal');
+                    locationSelect.innerHTML = '<option value="">-- Wybierz lokal --</option>';
+                    
+                    if (locationsData && locationsData.lokale && locationsData.lokale.length > 0) {
+                        console.log('Number of locations loaded:', locationsData.lokale.length);
+                        locationsData.lokale.forEach(location => {
+                            const option = document.createElement('option');
+                            option.value = location.value;
+                            option.textContent = location.label;
+                            locationSelect.appendChild(option);
+                        });
+                    } else {
+                        console.warn('No locations found in response:', locationsData);
+                    }
+                } else {
+                    console.error('Failed to load locations:', locationsResponse.status, locationsResponse.statusText);
+                }
+                
+            } catch (error) {
+                console.error('Error loading agents and locations:', error);
+                // Don't fail the whole page if these APIs don't work
+            }
+        }
+
+        function handleAgentSelection(selectElement) {
+            if (selectElement.value === '__NEW_AGENT__') {
+                // Store the current CSV ID for later
+                window.tempCsvId = document.getElementById('assignment-csv-id').value;
+                
+                // Close current modal
+                const currentModal = bootstrap.Modal.getInstance(document.getElementById('csvAssignmentModal'));
+                if (currentModal) {
+                    currentModal.hide();
+                }
+                
+                // Open new agent creation modal
+                const addAgentModal = document.getElementById('addAgentModal');
+                const modal = new bootstrap.Modal(addAgentModal);
+                modal.show();
+            }
+        }
+        
+        async function quickSaveAgent() {
+            const form = document.getElementById('quick-agent-form');
+            const formData = new FormData(form);
+            
+            const agentData = {
+                firstName: formData.get('firstName'),
+                lastName: formData.get('lastName'),
+                email: formData.get('email'),
+                active: true
+            };
+            
+            try {
+                const response = await fetch('/api/ajenci', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(agentData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ Ajent ${agentData.firstName} ${agentData.lastName} został dodany!`);
+                    
+                    // Close add agent modal
+                    const addModal = bootstrap.Modal.getInstance(document.getElementById('addAgentModal'));
+                    addModal.hide();
+                    
+                    // Small delay to ensure SQLite commit
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    
+                    // Reload agents and reopen CSV assignment modal (FORCE RELOAD to bypass cache)
+                    await loadAgentsAndLocations(true);
+                    
+                    // Find the newly created agent and select it
+                    const agentSelect = document.getElementById('assignment-agent');
+                    const newAgentOption = Array.from(agentSelect.options).find(
+                        opt => opt.textContent.includes(agentData.firstName) && opt.textContent.includes(agentData.lastName)
+                    );
+                    if (newAgentOption) {
+                        agentSelect.value = newAgentOption.value;
+                    }
+                    
+                    // Reopen CSV assignment modal with the stored CSV ID
+                    if (window.tempCsvId) {
+                        openCsvAssignmentModal(window.tempCsvId);
+                        delete window.tempCsvId;
+                    }
+                } else {
+                    alert(`❌ Błąd: ${result.error}`);
+                }
+            } catch (error) {
+                console.error('Error saving agent:', error);
+                alert('❌ Błąd podczas dodawania ajenta');
+            }
+        }
+
+        async function saveCsvAssignment() {
+            const form = document.getElementById('csv-assignment-form');
+            const formData = new FormData(form);
+            
+            const data = {
+                csv_id: formData.get('csv_id'),
+                agent_id: formData.get('agent_id'),
+                company_name: formData.get('company_name'),
+                nip: formData.get('nip'),
+                lokal: formData.get('lokal') || '',
+                roomCount: parseInt(formData.get('roomCount')) || 0
+            };
+            
+            // Validate required fields (NIP is optional)
+            if (!data.csv_id || !data.agent_id || !data.company_name) {
+                alert('Wypełnij wszystkie wymagane pola');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/przychody/add-csv-mapping', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`✅ ${result.message}`);
+                    
+                    // Close modal
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('csvAssignmentModal'));
+                    modal.hide();
+                    
+                    // Remove the assigned CSV ID from missing IDs and refresh display
+                    if (window.currentMissingIds) {
+                        window.currentMissingIds = window.currentMissingIds.filter(id => id !== data.csv_id);
+                        
+                        if (window.currentMissingIds.length === 0) {
+                            // All CSV IDs have been assigned - re-parse and save
+                            alert('🎉 Wszystkie CSV ID zostały przypisane! Ponownie przetwarzam CSV z nowymi mapowaniami...');
+                            document.getElementById('missing-ids-section').style.display = 'none';
+                            
+                            // Re-upload the CSV to get fresh mappings
+                            if (window.lastUploadedFile) {
+                                // Re-process the same CSV file with updated mappings
+                                handleFileSelect({ target: { files: [window.lastUploadedFile] } });
+                            } else if (window.currentParseResult) {
+                                // Fallback: just clear missing_ids and reload
+                                window.currentParseResult.missing_ids = [];
+                                loadRevenueBreakdownFromParseResult(window.currentParseResult);
+                            }
+                        } else {
+                            // Update display with remaining missing IDs
+                            displayMissingIds(window.currentMissingIds);
+                        }
+                    }
+                    
+                } else {
+                    alert(`❌ ${result.error}`);
+                }
+                
+            } catch (error) {
+                alert(`❌ Błąd połączenia: ${error.message}`);
+            }
+        }
+
+        // Function to update room count when lokal is selected
+        function updateRoomCount() {
+            const lokalSelect = document.getElementById('assignment-lokal');
+            const lokalInfo = document.getElementById('lokal-info');
+            const salaCountSpan = document.getElementById('lokal-sala-count');
+            const roomsInput = document.getElementById('assignment-rooms');
+            
+            if (lokalSelect.value) {
+                // TODO: Fetch real data from lokale API with room counts
+                // For now, show placeholder
+                const mockRoomCount = 12; // This should come from API
+                
+                salaCountSpan.textContent = mockRoomCount;
+                lokalInfo.style.display = 'block';
+                roomsInput.max = mockRoomCount;
+                roomsInput.placeholder = `Max ${mockRoomCount} sal`;
+                
+                console.log('Selected lokal:', lokalSelect.value, 'Available rooms:', mockRoomCount);
+            } else {
+                lokalInfo.style.display = 'none';
+                roomsInput.max = '';
+                roomsInput.placeholder = '';
+            }
+        }
+
+        // Toggle agent details expansion
+        function toggleAgentDetails(agentId) {
+            const detailRows = document.querySelectorAll(`.detail-${agentId}`);
+            const icon = document.getElementById(`icon-${agentId}`);
+            
+            const isExpanded = detailRows[0] && detailRows[0].style.display !== 'none';
+            
+            detailRows.forEach(row => {
+                row.style.display = isExpanded ? 'none' : 'table-row';
+            });
+            
+            // Toggle icon
+            if (icon) {
+                icon.className = isExpanded ? 'fas fa-caret-right' : 'fas fa-caret-down';
+            }
+        }
+
+        // Show help modal
+        function showHelpModal() {
+            const helpModal = new bootstrap.Modal(document.getElementById('helpModal'));
+            helpModal.show();
+        }
+    </script>
+</body>
+</html>

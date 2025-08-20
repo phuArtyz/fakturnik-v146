@@ -7,7 +7,10 @@ import logging
 from datetime import datetime
 
 # Configuration and services
-from services.system_memory_wrapper import system_memory, get_system_memory
+from services.system_memory import get_system_memory
+from services.system_database_service import get_database_service
+from services.database_cost_service import database_cost_service
+from services.billing_service_v2 import get_billing_service_v2
 
 # Create blueprint WITHOUT url_prefix for clean URLs
 ajenci_bp = Blueprint('ajenci', __name__)
@@ -17,13 +20,176 @@ logger = logging.getLogger(__name__)
 @ajenci_bp.route('/ajenci')
 def ajenci_page():
     """Strona zarządzania ajentami"""
+    from flask import g, redirect, url_for
+    if not g.get('user'):
+        return redirect(url_for('auth.login'))
+        
+    # Use new SQLite database service for agents (Serena pattern)
+    db_service = get_database_service()
+    ajenci = db_service.get_ajenci()
+    
+    # Use system_memory for locations (same as /lokale page)
+    memory = get_system_memory()
+    lokale = memory.get_lokale()
+    
+    return render_template('manage/ajenci_new_ui.html', ajenci=ajenci, lokale=lokale)
+
+@ajenci_bp.route('/ajenci/<string:agent_name>')
+def agent_dashboard(agent_name):
+    """Dashboard indywidualnego ajenta - /ajenci/imie_nazwisko"""
     from flask import g
     if not g.get('user'):
         return jsonify({'error': 'Brak autoryzacji'}), 401
+    
+    try:
+        # Convert URL name to search pattern (imie_nazwisko -> Imie Nazwisko)
+        name_parts = agent_name.replace('_', ' ').title().split()
         
-    memory = get_system_memory()
-    ajenci = memory.get_ajenci()
-    return render_template('manage/ajenci.html', ajenci=ajenci)
+        # Find agent by name - use same source as /ajenci page (database)
+        db_service = get_database_service()
+        ajenci = db_service.get_ajenci()
+        
+        agent = None
+        for ajent in ajenci:
+            first_name = ajent.get('firstName', '').strip()
+            last_name = ajent.get('lastName', '').strip()
+            
+            if len(name_parts) >= 2:
+                if first_name.lower() == name_parts[0].lower() and last_name.lower() == name_parts[1].lower():
+                    agent = ajent
+                    break
+        
+        if not agent:
+            flash(f'Nie znaleziono ajenta: {agent_name.replace("_", " ")}', 'error')
+            return redirect(url_for('ajenci.ajenci_page'))
+        
+        # Get business units for this agent
+        business_units = agent.get('businessUnits', [])
+        
+        # Get revenue data for each business unit (last 3 periods)
+        try:
+            from services.revenue_service import get_revenue_service
+            revenue_service = get_revenue_service()
+        except Exception as revenue_error:
+            logger.warning(f"Revenue service not available: {revenue_error}")
+            revenue_service = None
+        
+        # Enrich business units with revenue data (CONTEXT7: multiple billing scenarios)
+        total_agent_revenue = 0
+        revenue_breakdown = []  # For displaying sub-units
+        
+        for unit in business_units:
+            csv_id = unit.get('csvId', '')
+            if csv_id and revenue_service:
+                try:
+                    # TODO: Get real revenue data from database when available
+                    # For now use mock data based on CSV IDs
+                    unit['recent_revenue'] = [0, 0, 0]  # Will be filled from real data
+                    
+                    # Mock data for testing (remove when real revenue service works)
+                    if csv_id == '11':  # Katarzyna Starosta podmiot 1
+                        unit['recent_revenue'] = [1200, 1100, 1000]
+                        unit['mock_current_revenue'] = 1200
+                    elif csv_id == '30':  # Katarzyna Starosta podmiot 2  
+                        unit['recent_revenue'] = [800, 750, 700]
+                        unit['mock_current_revenue'] = 800
+                    elif csv_id == '19':  # Pęczyński
+                        unit['recent_revenue'] = [4590, 0, 0]
+                        unit['mock_current_revenue'] = 4590
+                    elif csv_id == '28':  # Kosek-Giłka  
+                        unit['recent_revenue'] = [4550, 0, 0]
+                        unit['mock_current_revenue'] = 4550
+                    elif csv_id == '20':  # Wrotyńska
+                        unit['recent_revenue'] = [6350, 0, 0]
+                        unit['mock_current_revenue'] = 6350
+                    else:
+                        unit['recent_revenue'] = [0, 0, 0]
+                        unit['mock_current_revenue'] = 0
+                        
+                    unit['total_recent'] = sum(unit['recent_revenue'])
+                    total_agent_revenue += unit.get('mock_current_revenue', 0)
+                    
+                    # Add to breakdown for display
+                    if unit.get('mock_current_revenue', 0) > 0:
+                        revenue_breakdown.append({
+                            'unit_name': unit['name'],
+                            'csv_id': csv_id,
+                            'amount': unit['mock_current_revenue']
+                        })
+                    
+                except Exception as e:
+                    logger.warning(f"Error getting revenue for CSV {csv_id}: {e}")
+                    unit['recent_revenue'] = [0, 0, 0]
+                    unit['total_recent'] = 0
+                    unit['mock_current_revenue'] = 0
+            else:
+                unit['recent_revenue'] = [0, 0, 0]
+                unit['total_recent'] = 0
+                unit['mock_current_revenue'] = 0
+        
+        # Add aggregated revenue data to agent
+        agent['total_revenue_current'] = total_agent_revenue
+        agent['revenue_breakdown'] = revenue_breakdown
+        agent['billing_mode'] = agent.get('billingMode', 'separate')  # Default to separate billing
+        
+        # MOCK: Bilanse okresowe (na podstawie struktury z Excel Aleksandry Łozińskiej)
+        # TODO: To będzie zastąpione przez real kalkulacje z revenue_service + cost_service
+        mock_balances = []
+        
+        if agent['firstName'] == 'Katarzyna' and agent['lastName'] == 'Starosta':
+            # Mock data dla testów - 2 podmioty, każdy generuje przychody
+            mock_balances = [
+                {
+                    'period_code': '15.07.25-14.08.25',
+                    'period_display': '15.07.25-14.08.25',
+                    'period_balance': 1245.67,  # (1200+800)*0.52 - koszty
+                    'cumulative_balance': 3891.34,  # Saldo narastające 
+                    'revenue_gross': 1200 + 800,  # Z dwóch podmiotów
+                    'revenue_agent_share': (1200 + 800) * 0.52,  # 52% dla ajenta
+                    'costs': 794.33,  # Mockowe koszty
+                    'invoice_required': True
+                },
+                {
+                    'period_code': '15.06.25-14.07.25', 
+                    'period_display': '15.06.25-14.07.25',
+                    'period_balance': 957.44,  # Jak w Excel Aleksandry
+                    'cumulative_balance': 2645.67,
+                    'revenue_gross': 1900,
+                    'revenue_agent_share': 1900 * 0.52,
+                    'costs': 1030.56,
+                    'invoice_required': True
+                },
+                {
+                    'period_code': '15.05.25-14.06.25',
+                    'period_display': '15.05.25-14.06.25', 
+                    'period_balance': 1688.23,
+                    'cumulative_balance': 1688.23,
+                    'revenue_gross': 2200,
+                    'revenue_agent_share': 2200 * 0.52,
+                    'costs': 455.77,
+                    'invoice_required': False  # Już rozliczony
+                }
+            ]
+        else:
+            # Inne agenci - placeholder
+            mock_balances = []
+            
+        agent['period_balances'] = mock_balances
+        
+        # Get locations for reference
+        memory = get_system_memory()
+        lokale = memory.get_lokale()
+        
+        return render_template('ajenci/dashboard.html', 
+                             agent=agent,
+                             business_units=business_units,
+                             lokale=lokale,
+                             agent_url_name=agent_name)
+                             
+    except Exception as e:
+        logger.error(f"❌ Agent dashboard error: {e}")
+        flash(f'Błąd ładowania dashboard ajenta: {str(e)}', 'error')
+        return redirect(url_for('ajenci.ajenci_page'))
 
 # === API ENDPOINTS ===
 
@@ -31,12 +197,18 @@ def ajenci_page():
 def get_ajenci():
     """Pobiera listę ajentów"""
     try:
-        from flask import g
+        from flask import g, session
+        logger.info(f"🔐 GET agents: g.user={g.get('user')}, session_user_id={session.get('user_id')}")
         if not g.get('user'):
+            logger.warning(f"❌ GET agents: No user in g - authorization failed")
             return jsonify({'error': 'Brak autoryzacji'}), 401
         
-        memory = get_system_memory()
-        ajenci = memory.get_ajenci()
+        # Check if force reload is requested
+        force_reload = request.args.get('force_reload', 'false').lower() == 'true'
+        
+        # Use new SQLite database service (Serena pattern) 
+        db_service = get_database_service()
+        ajenci = db_service.get_ajenci(force_reload=force_reload)
         return jsonify({'success': True, 'ajenci': ajenci})
     except Exception as e:
         logger.error(f"❌ Get ajenci error: {e}")
@@ -44,9 +216,11 @@ def get_ajenci():
 
 @ajenci_bp.route('/api/ajenci', methods=['POST']) 
 def add_ajent():
-    """Dodaje nowego ajenta"""
+    """Dodaje nowego ajenta i automatycznie tworzy konto użytkownika"""
     try:
         from flask import g
+        from auth.auth_manager import AuthManager
+        
         if not g.get('user'):
             return jsonify({'error': 'Brak autoryzacji'}), 401
             
@@ -59,40 +233,145 @@ def add_ajent():
             if not data.get(field):
                 return jsonify({'error': f'Pole {field} jest wymagane'}), 400
         
-        success = memory.add_ajent(data)
+        # Validate email format
+        email = data['email'].strip()
+        if '@' not in email or '.' not in email:
+            return jsonify({'error': 'Niepoprawny format email'}), 400
+            
+        # Check if email already exists
+        auth_manager = AuthManager()
+        existing_users = auth_manager._load_users()
         
-        if success:
-            return jsonify({
-                'success': True, 
-                'message': f'Dodano ajenta: {data["firstName"]} {data["lastName"]}'
-            })
-        else:
+        for existing_user in existing_users.values():
+            if existing_user.get('email', '').lower() == email.lower():
+                return jsonify({'error': f'Użytkownik z email {email} już istnieje'}), 400
+        
+        # First, try to add the agent
+        agent_success = memory.add_ajent(data)
+        
+        if not agent_success:
             return jsonify({'error': 'Nie udało się dodać ajenta'}), 400
+            
+        # Get the newly created agent ID
+        ajenci = memory.get_ajenci()
+        new_agent = None
+        for agent in ajenci:
+            if (agent.get('firstName') == data['firstName'] and 
+                agent.get('lastName') == data['lastName'] and 
+                agent.get('email') == email):
+                new_agent = agent
+                break
+        
+        if not new_agent:
+            return jsonify({'error': 'Błąd: Nie można znaleźć utworzonego ajenta'}), 500
+            
+        agent_id = new_agent.get('id')
+        logger.info(f"🔍 Agent ID type: {type(agent_id)}, value: {agent_id}")
+        
+        # Generate username: firstname.lastname (lowercase)
+        username = f"{data['firstName'].lower()}.{data['lastName'].lower()}"
+        # Remove Polish characters and special chars
+        username_clean = username.replace('ą', 'a').replace('ć', 'c').replace('ę', 'e')
+        username_clean = username_clean.replace('ł', 'l').replace('ń', 'n').replace('ó', 'o')
+        username_clean = username_clean.replace('ś', 's').replace('ź', 'z').replace('ż', 'z')
+        username_clean = ''.join(c for c in username_clean if c.isalnum() or c == '.')
+        
+        # Check if username already exists, add number if needed
+        base_username = username_clean
+        counter = 1
+        while username_clean in existing_users:
+            username_clean = f"{base_username}{counter}"
+            counter += 1
+        
+        # Generate random password
+        password = auth_manager.generate_random_password(8)
+        
+        # Create user account (agent_id is already string)
+        user_created = auth_manager.create_user(
+            username=username_clean,
+            email=email,
+            password=password,
+            first_name=data['firstName'],
+            last_name=data['lastName'],
+            role='agent',
+            user_type='agent',
+            agent_id=agent_id
+        )
+        
+        if not user_created:
+            # Rollback: remove the agent if user creation failed
+            logger.error(f"Failed to create user for agent {agent_id}, rolling back...")
+            memory.remove_ajent(agent_id)
+            return jsonify({
+                'error': 'Nie udało się utworzyć konta użytkownika. Agent nie został dodany.'
+            }), 500
+        
+        # CRITICAL FIX: Force cache invalidation to ensure new agent appears immediately
+        # The SystemDatabaseService has a 1-minute cache that prevents fresh data
+        db_service = get_database_service()
+        db_service.refs['cached_agents'] = None  # Clear cache
+        db_service.refs['last_cache_time'] = None  # Reset cache time
+        
+        # Success - return response with generated password
+        return jsonify({
+            'success': True, 
+            'message': f'Dodano ajenta: {data["firstName"]} {data["lastName"]}',
+            'agent_id': agent_id,
+            'user_created': True,
+            'login_credentials': {
+                'username': username_clean,
+                'password': password,
+                'email': email
+            },
+            'instructions': {
+                'pl': f'Konto użytkownika zostało utworzone. Login: {username_clean}, Hasło: {password}. Prosimy o zmianę hasła przy pierwszym logowaniu.',
+                'en': f'User account created. Login: {username_clean}, Password: {password}. Please change password on first login.'
+            }
+        })
             
     except Exception as e:
         logger.error(f"❌ Add ajent error: {e}")
         return jsonify({'error': f'Błąd: {str(e)}'}), 500
 
+
 @ajenci_bp.route('/api/ajenci/<int:ajent_id>', methods=['PUT'])
 def update_ajent(ajent_id):
-    """Aktualizuje ajenta"""
+    """Aktualizuje dane ajenta"""
     try:
         from flask import g
         if not g.get('user'):
             return jsonify({'error': 'Brak autoryzacji'}), 401
-            
-        data = request.get_json()
-        memory = get_system_memory()
         
-        success = memory.update_ajent(ajent_id, data)
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'Brak danych'}), 400
+        
+        # Use new SQLite database service
+        db_service = get_database_service()
+        
+        # Update agent data
+        updated_agent = {
+            'firstName': data.get('firstName', ''),
+            'lastName': data.get('lastName', ''),
+            'email': data.get('email', ''),
+            'city': data.get('city', ''),
+            'active': data.get('active', True),
+            'billingMode': data.get('billingMode', 'separate'),
+            'businessUnits': data.get('businessUnits', [])
+        }
+        
+        success = db_service.update_agent(ajent_id, updated_agent)
         
         if success:
+            logger.info(f"✅ Updated agent {ajent_id}: {updated_agent['firstName']} {updated_agent['lastName']}")
             return jsonify({
-                'success': True, 
-                'message': f'Zaktualizowano ajenta ID: {ajent_id}'
+                'success': True,
+                'message': f'Zaktualizowano ajenta: {updated_agent["firstName"]} {updated_agent["lastName"]}',
+                'agent': updated_agent
             })
         else:
-            return jsonify({'error': 'Ajent nie istnieje'}), 404
+            return jsonify({'error': 'Nie znaleziono ajenta'}), 404
             
     except Exception as e:
         logger.error(f"❌ Update ajent error: {e}")
@@ -100,23 +379,82 @@ def update_ajent(ajent_id):
 
 @ajenci_bp.route('/api/ajenci/<int:ajent_id>', methods=['DELETE'])
 def delete_ajent(ajent_id):
-    """Usuwa ajenta"""
+    """Usuwa ajenta (compatible with both schema versions)"""
     try:
-        from flask import g
+        from flask import g, session
+        logger.info(f"🔐 DELETE agent {ajent_id}: g.user={g.get('user')}, session_user_id={session.get('user_id')}")
         if not g.get('user'):
+            logger.warning(f"❌ DELETE agent {ajent_id}: No user in g - authorization failed")
             return jsonify({'error': 'Brak autoryzacji'}), 401
         
-        memory = get_system_memory()
+        # Use same database service as GET endpoint for consistency
+        db_service = get_database_service()
         
-        success = memory.remove_ajent(ajent_id)
-        
-        if success:
+        try:
+            conn = db_service.get_connection()
+            cursor = conn.cursor()
+            
+            # First, check if agent exists (handle both schema versions)
+            try:
+                # Try with deleted_at column first (newer schema)
+                cursor.execute("""
+                    SELECT id, first_name, last_name FROM agents 
+                    WHERE id = ? AND (deleted_at IS NULL OR deleted_at = '')
+                """, (ajent_id,))
+                agent = cursor.fetchone()
+                has_deleted_at = True
+            except Exception as e:
+                if "no such column" in str(e) and "deleted_at" in str(e):
+                    # Fallback for production schema without deleted_at
+                    cursor.execute("""
+                        SELECT id, first_name, last_name FROM agents 
+                        WHERE id = ? AND active = 1
+                    """, (ajent_id,))
+                    agent = cursor.fetchone()
+                    has_deleted_at = False
+                else:
+                    raise e
+            
+            if not agent:
+                conn.close()
+                return jsonify({'error': 'Ajent nie istnieje lub został już usunięty'}), 404
+            
+            # Perform delete based on schema capabilities
+            if has_deleted_at:
+                # Soft delete: set deleted_at timestamp (preferred method)
+                cursor.execute("""
+                    UPDATE agents 
+                    SET deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                """, (ajent_id,))
+                logger.info(f"✅ Soft deleted agent ID {ajent_id} using deleted_at column")
+            else:
+                # Fallback: Use active flag (for production schema)
+                cursor.execute("""
+                    UPDATE agents 
+                    SET active = 0, updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                """, (ajent_id,))
+                logger.info(f"✅ Deactivated agent ID {ajent_id} using active flag")
+            
+            conn.commit()
+            conn.close()
+            
+            # Clear cache to force reload
+            db_service.refs['cached_agents'] = None
+            db_service.refs['last_cache_time'] = None
+            
+            logger.info(f"✅ Successfully deleted agent ID {ajent_id}: {agent['first_name']} {agent['last_name']}")
+            
             return jsonify({
                 'success': True, 
-                'message': f'Usunięto ajenta ID: {ajent_id}'
+                'message': f'Usunięto ajenta: {agent["first_name"]} {agent["last_name"]}'
             })
-        else:
-            return jsonify({'error': 'Ajent nie istnieje'}), 404
+            
+        except Exception as e:
+            if 'conn' in locals():
+                conn.close()
+            raise e
             
     except Exception as e:
         logger.error(f"❌ Delete ajent error: {e}")
@@ -216,51 +554,41 @@ def remove_lokal_from_ajent(ajent_id):
         logger.error(f"❌ Remove lokal error: {e}")
         return jsonify({'error': f'Błąd: {str(e)}'}), 500
 
-@ajenci_bp.route('/api/lokale', methods=['GET'])
-def get_lokale():
-    """Pobiera listę lokali z bazy danych"""
+# USUNIĘTY DUPLIKAT ENDPOINTA /api/lokale 
+# Był konflikt routingu - ten endpoint zwracał tylko 'nazwa' bez sale_aktywne
+# Poprawny endpoint jest w lokale_bp.get_lokale_api() który zwraca pełne dane
+
+def _validate_location_capacity(location_name, requested_rooms):
+    """Waliduje czy business unit nie ma więcej sal niż lokalizacja"""
     try:
-        from flask import g
-        if not g.get('user'):
-            return jsonify({'error': 'Brak autoryzacji'}), 401
-        
         import sqlite3
         conn = sqlite3.connect('data/fakturnik.db')
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         
-        cursor.execute('''
-            SELECT id, nazwa, miasto, ulica, kod_pocztowy, 
-                   sale_razem, sale_male, sale_duze, notatki, status, is_centrala
+        # Znajdź lokalizację po nazwie
+        cursor.execute("""
+            SELECT sale_male + sale_duze as total_rooms 
             FROM locations 
-            WHERE deleted_at IS NULL 
-            ORDER BY miasto, nazwa
-        ''')
+            WHERE nazwa = ? AND deleted_at IS NULL
+        """, (location_name,))
         
-        lokale = []
-        for row in cursor.fetchall():
-            lokale.append({
-                'id': row['id'],
-                'nazwa': row['nazwa'],
-                'miasto': row['miasto'],
-                'ulica': row['ulica'],
-                'kod_pocztowy': row['kod_pocztowy'],
-                'sale': row['sale_razem'],  # Keep 'sale' field name for compatibility
-                'sale_razem': row['sale_razem'],
-                'sale_male': row['sale_male'],
-                'sale_duze': row['sale_duze'],
-                'notatki': row['notatki'],
-                'status': row['status'],
-                'is_centrala': bool(row['is_centrala'])
-            })
-        
+        result = cursor.fetchone()
         conn.close()
-        return jsonify({'success': True, 'lokale': lokale})
+        
+        if not result:
+            return False, f"Lokalizacja '{location_name}' nie istnieje"
+        
+        available_rooms = result['total_rooms']
+        
+        if requested_rooms > available_rooms:
+            return False, f"Business unit nie może mieć {requested_rooms} sal - lokalizacja '{location_name}' ma tylko {available_rooms} sal"
+        
+        return True, None
         
     except Exception as e:
-        logger.error(f'❌ Get lokale error: {e}')
-        return jsonify({'error': f'Błąd: {str(e)}'}), 500
-        return jsonify({'error': f'Błąd: {str(e)}'}), 500
+        logger.error(f"❌ Error validating location capacity: {e}")
+        return False, f"Błąd walidacji lokalizacji: {str(e)}"
 
 @ajenci_bp.route('/api/ajenci/<int:ajent_id>/business-units', methods=['POST'])
 def add_business_unit_to_ajent(ajent_id):
@@ -272,55 +600,109 @@ def add_business_unit_to_ajent(ajent_id):
             
         data = request.get_json()
         
-        # Validate required fields
-        required_fields = ['name', 'nip', 'csvId']
+        # Validate required fields (NIP is optional as per user request)
+        required_fields = ['name', 'csvId']
         for field in required_fields:
             if not data.get(field):
                 return jsonify({'error': f'Pole {field} jest wymagane'}), 400
         
-        memory = get_system_memory()
+        # Walidacja lokalizacji i liczby sal
+        if data.get('lokal') and data.get('roomCount'):
+            room_count = float(data.get('roomCount', 0))
+            if room_count > 0:
+                is_valid, error_msg = _validate_location_capacity(data['lokal'], room_count)
+                if not is_valid:
+                    return jsonify({'error': error_msg}), 400
         
-        # Get agent
-        ajent = memory.get_ajent(ajent_id)
-        if not ajent:
-            return jsonify({'error': 'Ajent nie istnieje'}), 404
-        
-        # Initialize business units if not exists
-        if 'businessUnits' not in ajent:
-            ajent['businessUnits'] = []
-        
-        # Check if business unit with same csvId already exists for this agent
-        existing_csvids = [bu.get('csvId') for bu in ajent['businessUnits']]
-        if data['csvId'] in existing_csvids:
-            return jsonify({'error': 'Firma z tym CSV ID jest już przypisana do ajenta'}), 400
+        import uuid
         
         # Generate new ID for business unit
-        import uuid
         business_unit = {
             'id': str(uuid.uuid4()),
             'name': data['name'].strip(),
-            'nip': data['nip'].strip(),
+            'nip': data.get('nip', '').strip(),
             'csvId': data['csvId'].strip(),
             'lokal': data.get('lokal'),
-            'roomCount': data.get('roomCount')
+            'roomCount': data.get('roomCount'),
+            'ulica': data.get('ulica', '').strip(),
+            'kod_pocztowy': data.get('kod_pocztowy', '').strip(),
+            'miasto': data.get('miasto', '').strip()
         }
         
-        # Add business unit to agent
-        ajent['businessUnits'].append(business_unit)
-        
-        success = memory.update_ajent(ajent_id, ajent)
+        # Use SQLite database service to create business unit
+        db_service = get_database_service()
+        success, message = db_service.create_business_unit(ajent_id, business_unit)
         
         if success:
+            # Get updated agent data from SQLite
+            agents = db_service.get_ajenci()
+            updated_agent = next((a for a in agents if a['id'] == ajent_id), None)
+            
             return jsonify({
                 'success': True, 
-                'message': f'Dodano firmę: {business_unit["name"]}',
-                'ajent': memory.get_ajent(ajent_id)
+                'message': message,
+                'ajent': updated_agent
             })
         else:
-            return jsonify({'error': 'Nie udało się dodać firmy'}), 500
+            return jsonify({'error': message}), 500
             
     except Exception as e:
         logger.error(f"❌ Add business unit error: {e}")
+        return jsonify({'error': f'Błąd: {str(e)}'}), 500
+
+@ajenci_bp.route('/api/ajenci/<int:ajent_id>/business-units/<business_unit_id>', methods=['GET'])
+def get_business_unit_for_ajent(ajent_id, business_unit_id):
+    """Pobiera szczegóły jednostki biznesowej ajenta"""
+    try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        # Use SQLite database service to get business unit details
+        db_service = get_database_service()
+        
+        try:
+            conn = db_service.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute("""
+                SELECT id, name, nip, csv_id, location_name, room_count, 
+                       ulica, kod_pocztowy, miasto, created_at, updated_at
+                FROM business_units 
+                WHERE id = ? AND agent_id = ?
+            """, (business_unit_id, ajent_id))
+            
+            row = cursor.fetchone()
+            conn.close()
+            
+            if not row:
+                return jsonify({'error': 'Nie znaleziono jednostki biznesowej'}), 404
+            
+            business_unit = {
+                'id': row['id'],
+                'name': row['name'],
+                'nip': row['nip'] or '',
+                'csv_id': row['csv_id'],
+                'location_name': row['location_name'] or '',
+                'room_count': float(row['room_count'] or 0),
+                'ulica': row['ulica'] or '',
+                'kod_pocztowy': row['kod_pocztowy'] or '',
+                'miasto': row['miasto'] or '',
+                'created_at': row['created_at'],
+                'updated_at': row['updated_at']
+            }
+            
+            return jsonify({
+                'success': True,
+                'business_unit': business_unit
+            })
+            
+        except Exception as e:
+            logger.error(f"❌ Database error getting business unit {business_unit_id}: {e}")
+            return jsonify({'error': f'Błąd bazy danych: {str(e)}'}), 500
+            
+    except Exception as e:
+        logger.error(f"❌ Get business unit error: {e}")
         return jsonify({'error': f'Błąd: {str(e)}'}), 500
 
 @ajenci_bp.route('/api/ajenci/<int:ajent_id>/business-units/<business_unit_id>', methods=['PUT'])
@@ -333,60 +715,51 @@ def update_business_unit_for_ajent(ajent_id, business_unit_id):
             
         data = request.get_json()
         
-        # Validate required fields
-        required_fields = ['name', 'nip', 'csvId']
+        # Validate required fields (NIP is optional as per user request)
+        required_fields = ['name', 'csvId']
         for field in required_fields:
             if not data.get(field):
                 return jsonify({'error': f'Pole {field} jest wymagane'}), 400
         
-        memory = get_system_memory()
+        # Walidacja lokalizacji i liczby sal
+        if data.get('lokal') and data.get('roomCount'):
+            room_count = float(data.get('roomCount', 0))
+            if room_count > 0:
+                is_valid, error_msg = _validate_location_capacity(data['lokal'], room_count)
+                if not is_valid:
+                    return jsonify({'error': error_msg}), 400
         
-        # Get agent
-        ajent = memory.get_ajent(ajent_id)
-        if not ajent:
-            return jsonify({'error': 'Ajent nie istnieje'}), 404
+        # Use SQLite database service (consistent with get_ajenci)
+        db_service = get_database_service()
         
-        # Check if business units exist
-        if 'businessUnits' not in ajent:
-            return jsonify({'error': 'Ajent nie ma przypisanych firm'}), 400
-        
-        # Find business unit to update
-        business_units = ajent['businessUnits']
-        unit_to_update = None
-        unit_index = None
-        for i, unit in enumerate(business_units):
-            if unit.get('id') == business_unit_id:
-                unit_to_update = unit
-                unit_index = i
-                break
-        
-        if not unit_to_update:
-            return jsonify({'error': 'Firma nie jest przypisana do tego ajenta'}), 400
-        
-        # Check if csvId is unique (excluding current unit)
-        existing_csvids = [bu.get('csvId') for i, bu in enumerate(business_units) if i != unit_index]
-        if data['csvId'] in existing_csvids:
-            return jsonify({'error': 'Firma z tym CSV ID już istnieje dla tego ajenta'}), 400
-        
-        # Update business unit
-        unit_to_update.update({
+        # Update business unit directly in SQLite with all fields
+        success = db_service.update_business_unit(business_unit_id, {
             'name': data['name'].strip(),
             'nip': data['nip'].strip(),
-            'csvId': data['csvId'].strip(),
-            'lokal': data.get('lokal'),
-            'roomCount': data.get('roomCount')
+            'csv_id': data['csvId'].strip(),
+            'location_name': data.get('lokal', ''),
+            'room_count': data.get('roomCount', 0),
+            'ulica': data.get('ulica', ''),
+            'kod_pocztowy': data.get('kodPocztowy', ''),
+            'miasto': data.get('miasto', '')
         })
         
-        success = memory.update_ajent(ajent_id, ajent)
+        if not success:
+            return jsonify({'error': 'Nie znaleziono business unit lub błąd aktualizacji'}), 404
         
-        if success:
-            return jsonify({
-                'success': True, 
-                'message': f'Zaktualizowano firmę: {unit_to_update["name"]}',
-                'ajent': memory.get_ajent(ajent_id)
-            })
-        else:
-            return jsonify({'error': 'Nie udało się zaktualizować firmy'}), 500
+        # Return success - data updated in SQLite
+        return jsonify({
+            'success': True, 
+            'message': f'Zaktualizowano firmę: {data["name"]}',
+            'business_unit': {
+                'id': business_unit_id,
+                'name': data['name'],
+                'nip': data['nip'],
+                'csvId': data['csvId'],
+                'lokal': data.get('lokal', ''),
+                'roomCount': data.get('roomCount', 0)
+            }
+        })
             
     except Exception as e:
         logger.error(f"❌ Update business unit error: {e}")
@@ -515,3 +888,202 @@ def clear_test_data():
     except Exception as e:
         logger.error(f"❌ Clear test data error: {e}")
         return jsonify({'error': str(e)}), 500
+
+@ajenci_bp.route('/api/ajenci/<int:agent_id>/debug-costs/<period>', methods=['GET'])
+def debug_agent_costs(agent_id, period):
+    """Debug endpoint for testing database-based cost calculation"""
+    try:
+        from flask import g
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        logger.info(f"🐛 Debug costs for agent {agent_id}, period {period}")
+        
+        # Test new database cost service
+        costs_result = database_cost_service.get_agent_costs_for_period(agent_id, period)
+        
+        # Get agent info for debugging
+        memory = get_system_memory()
+        agent = memory.get_ajent(agent_id)
+        
+        # Parse period for database queries
+        from services.database_cost_service import DatabaseCostService
+        temp_service = DatabaseCostService()
+        start_date, end_date = temp_service._parse_period(period)
+        
+        # Get raw database data for comparison
+        import sqlite3
+        conn = sqlite3.connect('./data/fakturnik.db')
+        conn.row_factory = sqlite3.Row
+        
+        # Get all invoices in period for agent categories
+        agent_categories = ['Czynsz franczyza', 'Media', 'Bilansowe', 'Prowizje']
+        placeholders = ','.join(['?' for _ in agent_categories])
+        
+        query = f"""
+            SELECT kategoria, lokal, kwota_netto, kontrahent, data_wystawienia
+            FROM faktury 
+            WHERE deleted_at IS NULL 
+            AND data_wystawienia >= ? AND data_wystawienia <= ?
+            AND kategoria IN ({placeholders})
+            ORDER BY lokal, kategoria
+        """
+        
+        cursor = conn.execute(query, [start_date, end_date] + agent_categories)
+        raw_invoices = [dict(row) for row in cursor.fetchall()]
+        conn.close()
+        
+        debug_data = {
+            'agent_info': {
+                'id': agent_id,
+                'name': f"{agent['firstName']} {agent['lastName']}" if agent else 'Unknown',
+                'business_units': agent.get('businessUnits', []) if agent else []
+            },
+            'period_info': {
+                'original': period,
+                'parsed_start': start_date,
+                'parsed_end': end_date
+            },
+            'cost_calculation_result': costs_result,
+            'raw_database_invoices': {
+                'total_found': len(raw_invoices),
+                'by_category': {},
+                'by_location': {},
+                'sample_invoices': raw_invoices[:10]
+            },
+            'debug_timestamp': datetime.now().isoformat()
+        }
+        
+        # Group raw invoices by category and location
+        for inv in raw_invoices:
+            cat = inv['kategoria']
+            loc = inv['lokal'] or 'Unknown'
+            
+            if cat not in debug_data['raw_database_invoices']['by_category']:
+                debug_data['raw_database_invoices']['by_category'][cat] = {'count': 0, 'total': 0.0}
+            
+            if loc not in debug_data['raw_database_invoices']['by_location']:
+                debug_data['raw_database_invoices']['by_location'][loc] = {'count': 0, 'total': 0.0}
+            
+            amount = float(inv['kwota_netto'] or 0)
+            debug_data['raw_database_invoices']['by_category'][cat]['count'] += 1
+            debug_data['raw_database_invoices']['by_category'][cat]['total'] += amount
+            debug_data['raw_database_invoices']['by_location'][loc]['count'] += 1
+            debug_data['raw_database_invoices']['by_location'][loc]['total'] += amount
+        
+        return jsonify(debug_data)
+        
+    except Exception as e:
+        logger.error(f"❌ Debug costs error: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@ajenci_bp.route('/api/ajenci/<int:agent_id>/bilanse/generate', methods=['POST'])
+def generate_agent_balance(agent_id):
+    """
+    Generate/recalculate balances for specific agent
+    Called by manual recalculation button in agent dashboard
+    """
+    if not g.get('user'):
+        return jsonify({'error': 'Brak autoryzacji'}), 401
+    
+    try:
+        logger.info(f"🧮 Manual balance recalculation requested for agent {agent_id}")
+        
+        # Get request parameters
+        data = request.get_json() or {}
+        force_recalculate = data.get('force_recalculate', True)
+        clear_cache = data.get('clear_cache', True)
+        
+        # Get billing service
+        billing_service = get_billing_service_v2()
+        
+        # Clear cache if requested
+        if clear_cache:
+            logger.info(f"🗑️ Clearing cache for agent {agent_id}")
+            billing_service.clear_cache()
+        
+        # Get available periods for this agent
+        available_periods = billing_service.get_available_periods()
+        if not available_periods:
+            return jsonify({
+                'success': False,
+                'error': 'Brak dostępnych okresów do przeliczenia'
+            })
+        
+        # Get agent info
+        agents_data = billing_service.get_all_agents_with_business_units()
+        if agent_id not in agents_data:
+            return jsonify({
+                'success': False,
+                'error': f'Agent {agent_id} nie został znaleziony'
+            })
+        
+        agent = agents_data[agent_id]
+        if not agent['active']:
+            return jsonify({
+                'success': False,
+                'error': f'Agent {agent["full_name"]} nie jest aktywny'
+            })
+        
+        if not agent['business_units']:
+            return jsonify({
+                'success': False,
+                'error': f'Agent {agent["full_name"]} nie ma podmiotów biznesowych'
+            })
+        
+        logger.info(f"💰 Recalculating balances for agent {agent['full_name']} ({len(available_periods)} periods)")
+        
+        # Calculate balances for all available periods
+        success_count = 0
+        error_count = 0
+        results = []
+        
+        for period in available_periods:
+            try:
+                balance_result = billing_service.calculate_agent_balance(
+                    agent_id, 
+                    period, 
+                    force_recalculate=force_recalculate
+                )
+                
+                if 'error' in balance_result:
+                    logger.warning(f"⚠️ Error calculating balance for period {period}: {balance_result['error']}")
+                    error_count += 1
+                else:
+                    success_count += 1
+                    results.append({
+                        'period': period,
+                        'balance': balance_result['total_balance'],
+                        'revenue': balance_result['total_revenue'],
+                        'costs': balance_result['total_costs']
+                    })
+            except Exception as e:
+                logger.error(f"❌ Error calculating balance for period {period}: {e}")
+                error_count += 1
+        
+        # Log results
+        logger.info(f"✅ Balance recalculation complete: {success_count} success, {error_count} errors")
+        
+        return jsonify({
+            'success': True,
+            'message': f'Przeliczono bilanse dla ajenta {agent["full_name"]}',
+            'agent_id': agent_id,
+            'agent_name': agent['full_name'],
+            'periods_count': success_count,
+            'periods_with_errors': error_count,
+            'total_periods': len(available_periods),
+            'results_summary': {
+                'total_balance': sum(r['balance'] for r in results),
+                'total_revenue': sum(r['revenue'] for r in results),
+                'total_costs': sum(r['costs'] for r in results),
+                'periods': results
+            },
+            'recalculation_date': datetime.now().isoformat()
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Error generating balance for agent {agent_id}: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500

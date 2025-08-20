@@ -1,19 +1,295 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Statystyki</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
 
-{% block title %}Fakturnik - Statystyki{% endblock %}
-{% block header_title %}📊 Statystyki{% endblock %}
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
 
-{% block content %}
-<div class="main-content">
-    <div class="page-header">
-        <h1 class="page-title">Statystyki Systemu</h1>
-        <p class="page-subtitle">Przegląd przetworzonych faktur, kontrahentów i wydajności systemu AI</p>
-    </div>
+        .page-content {
+            padding: 20px;
+            margin-top: 0; /* Remove any extra top margin */
+        }
 
-    <div style="text-align: center; padding: 50px;">
-        <h2>🚧 Strona w budowie</h2>
-        <p>Funkcjonalność statystyk będzie dostępna wkrótce.</p>
-        <a href="/" style="color: #AFD117; text-decoration: none;">← Powrót do Dashboard</a>
-    </div>
-</div>
-{% endblock %}
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Table styling */
+        .table th {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+        
+        .table td {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+
+        /* Brandowy kolor dla nagłówków tabeli */
+        .table-dark {
+            background-color: #AFD117 !important;
+        }
+        
+        .table-dark th {
+            background-color: #AFD117 !important;
+            border-color: #9BC015 !important;
+            color: white !important;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .under-construction {
+            text-align: center;
+            padding: 80px 40px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .construction-icon {
+            font-size: 4rem;
+            color: #AFD117;
+            margin-bottom: 20px;
+        }
+
+        .construction-title {
+            font-size: 2rem;
+            font-weight: 600;
+            color: #143134;
+            margin-bottom: 15px;
+        }
+
+        .construction-subtitle {
+            font-size: 1.1rem;
+            color: #6c757d;
+            margin-bottom: 30px;
+        }
+
+        .construction-link {
+            color: #AFD117;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 10px 20px;
+            border: 2px solid #AFD117;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .construction-link:hover {
+            background: #AFD117;
+            color: white;
+            text-decoration: none;
+        }
+
+        /* Module cards styling */
+        .module-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+            height: 100%;
+        }
+
+        .module-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+
+        .module-card.coming-soon {
+            opacity: 0.6;
+        }
+
+        .module-card.coming-soon:hover {
+            transform: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .module-icon {
+            font-size: 2.5rem;
+            color: #AFD117;
+            margin-bottom: 15px;
+        }
+
+        .module-card h5 {
+            color: #143134;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .module-card p {
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .module-card .google-btn {
+            font-size: 13px;
+            padding: 8px 16px;
+        }
+
+        .module-card .google-btn:disabled {
+            background: #ddd;
+            color: #999;
+            cursor: not-allowed;
+        }
+
+        .module-card .google-btn:disabled:hover {
+            background: #ddd;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-chart-bar"></i> Statystyki
+        </div>
+        <div class="header-actions">
+            <button class="google-btn" onclick="alert('Funkcja w przygotowaniu')">
+                <i class="fas fa-download"></i> Eksport danych
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content -->
+    <main class="page-content">
+        <div class="stats-container">
+            <div class="row">
+                <div class="col-md-8 offset-md-2">
+                    <div class="under-construction">
+                        <div class="construction-icon">
+                            <i class="fas fa-chart-bar"></i>
+                        </div>
+                        <h2 class="construction-title">Centrum Statystyk</h2>
+                        <p class="construction-subtitle">Kompleksowy przegląd przychodów, kosztów i wydajności systemu.</p>
+                        
+                        <!-- Available Modules -->
+                        <div class="stats-modules mb-4">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="module-card">
+                                        <i class="fas fa-chart-line module-icon"></i>
+                                        <h5>Przychody</h5>
+                                        <p>Analiza przychodów z importowanych CSV, rozliczenia agentów</p>
+                                        <a href="/stats/przychody" class="google-btn">
+                                            <i class="fas fa-chart-line"></i> Otwórz moduł
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="module-card coming-soon">
+                                        <i class="fas fa-chart-pie module-icon"></i>
+                                        <h5>Koszty</h5>
+                                        <p>Analiza kosztów, alokacja na lokale i agentów</p>
+                                        <button class="google-btn" disabled>
+                                            <i class="fas fa-hourglass-half"></i> Wkrótce
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="module-card coming-soon">
+                                        <i class="fas fa-balance-scale module-icon"></i>
+                                        <h5>Bilanse</h5>
+                                        <p>Podsumowania bilansowe, rentowność agentów</p>
+                                        <button class="google-btn" disabled>
+                                            <i class="fas fa-hourglass-half"></i> Wkrótce
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="module-card coming-soon">
+                                        <i class="fas fa-robot module-icon"></i>
+                                        <h5>Wydajność AI</h5>
+                                        <p>Statystyki przetwarzania, dokładność rozpoznawania</p>
+                                        <button class="google-btn" disabled>
+                                            <i class="fas fa-hourglass-half"></i> Wkrótce
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <a href="/" class="construction-link">
+                            <i class="fas fa-arrow-left"></i> Powrót do Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+</body>
+</html>

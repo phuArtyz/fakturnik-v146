@@ -1,0 +1,354 @@
+/**
+ * Agent Manager CSS - Modern Bootstrap 5 styling
+ * Fakturnik v2.0 - Clean, professional interface
+ */
+
+/* Container */
+.agents-container {
+    padding: 20px 0;
+}
+
+/* Loading States */
+.loading-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+
+/* Avatar Circles */
+.avatar-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6563E3, #9995FA);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 600;
+    font-size: 0.8rem;
+    flex-shrink: 0;
+}
+
+/* Table Enhancements */
+.table th {
+    background: #143134 !important;
+    color: white !important;
+    border: none;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 0.8rem;
+    padding: 1rem 0.75rem;
+}
+
+.table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background: rgba(175, 209, 23, 0.05);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.table tbody td {
+    padding: 1rem 0.75rem;
+    vertical-align: middle;
+}
+
+/* Badge Styling */
+.badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.35em 0.65em;
+}
+
+.badge.bg-info {
+    background-color: #6563E3 !important;
+}
+
+.badge.bg-warning {
+    background-color: #F4C1E9 !important;
+    color: #143134 !important;
+}
+
+.badge.bg-success {
+    background-color: #AFD117 !important;
+}
+
+.badge.bg-secondary {
+    background-color: #143134 !important;
+}
+
+/* Button Groups */
+.btn-group-sm .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 0.25rem;
+}
+
+.btn-outline-primary {
+    color: #AFD117;
+    border-color: #AFD117;
+}
+
+.btn-outline-primary:hover {
+    background-color: #AFD117;
+    border-color: #AFD117;
+    color: white;
+}
+
+.btn-outline-info {
+    color: #6563E3;
+    border-color: #6563E3;
+}
+
+.btn-outline-info:hover {
+    background-color: #6563E3;
+    border-color: #6563E3;
+    color: white;
+}
+
+.btn-outline-danger {
+    color: #dc3545;
+    border-color: #dc3545;
+}
+
+.btn-outline-danger:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+}
+
+/* Modal Enhancements */
+.modal-dialog {
+    margin: 1.5rem auto;
+}
+
+.modal-header {
+    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+    border-bottom: 1px solid #dee2e6;
+}
+
+.modal-title {
+    font-weight: 600;
+    color: #143134;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-footer {
+    background: #f8f9fa;
+    border-top: 1px solid #dee2e6;
+}
+
+/* Form Floating */
+.form-floating > label {
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+
+.form-floating > .form-control:focus ~ label {
+    color: #AFD117;
+}
+
+.form-floating > .form-control:focus {
+    border-color: #AFD117;
+    box-shadow: 0 0 0 0.25rem rgba(175, 209, 23, 0.25);
+}
+
+.form-floating > .form-select:focus {
+    border-color: #AFD117;
+    box-shadow: 0 0 0 0.25rem rgba(175, 209, 23, 0.25);
+}
+
+/* Business Unit Styling */
+.business-unit-row {
+    background: #f8f9fa;
+    border: 2px solid #e9ecef !important;
+    transition: all 0.2s ease;
+}
+
+.business-unit-row:hover {
+    border-color: #AFD117 !important;
+    background: rgba(175, 209, 23, 0.05);
+}
+
+/* Stats Cards */
+.card {
+    border: none;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    transition: all 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+/* Search Input */
+.input-group .form-control:focus {
+    border-color: #AFD117;
+    box-shadow: 0 0 0 0.25rem rgba(175, 209, 23, 0.25);
+}
+
+.btn-outline-secondary {
+    color: #6c757d;
+    border-color: #6c757d;
+}
+
+.btn-outline-secondary:hover {
+    background-color: #6c757d;
+    border-color: #6c757d;
+    color: white;
+}
+
+/* Animation Classes */
+.fade-in {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-in {
+    animation: slideIn 0.4s ease-out;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* Empty State */
+.text-muted {
+    color: #6c757d !important;
+}
+
+.fa-2x {
+    opacity: 0.3;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .agents-container {
+        padding: 10px 0;
+    }
+    
+    .card {
+        margin-bottom: 1rem;
+    }
+    
+    .table-responsive {
+        border: none;
+    }
+    
+    .table td, .table th {
+        padding: 0.5rem 0.25rem;
+        font-size: 0.8rem;
+    }
+    
+    .btn-group-sm .btn {
+        padding: 0.125rem 0.25rem;
+        font-size: 0.65rem;
+    }
+    
+    .avatar-circle {
+        width: 28px;
+        height: 28px;
+        font-size: 0.7rem;
+    }
+    
+    .modal-dialog {
+        margin: 0.5rem;
+    }
+    
+    .form-floating > label {
+        font-size: 0.75rem;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .agents-container {
+        background: white;
+        padding: 0;
+    }
+    
+    .card {
+        box-shadow: none;
+        border: 1px solid #000;
+    }
+    
+    .btn, .modal, .toast-container {
+        display: none !important;
+    }
+    
+    .table th {
+        background: white !important;
+        color: black !important;
+        border: 1px solid #000 !important;
+    }
+    
+    .table td {
+        border: 1px solid #000 !important;
+    }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+    .card, .modal-content, .table {
+        border: 2px solid #000;
+    }
+    
+    .btn {
+        border-width: 2px;
+        font-weight: 700;
+    }
+    
+    .badge {
+        font-weight: 700;
+        border: 1px solid #000;
+    }
+}
+
+/* Focus Styles for Accessibility */
+.btn:focus,
+.form-control:focus,
+.form-select:focus {
+    box-shadow: 0 0 0 0.25rem rgba(175, 209, 23, 0.5);
+    border-color: #AFD117;
+}
+
+/* Custom Scrollbars */
+.modal-body {
+    scrollbar-width: thin;
+    scrollbar-color: #AFD117 #f8f9fa;
+}
+
+.modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+    background: #f8f9fa;
+    border-radius: 3px;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+    background: #AFD117;
+    border-radius: 3px;
+}
+
+.modal-body::-webkit-scrollbar-thumb:hover {
+    background: #143134;
+}

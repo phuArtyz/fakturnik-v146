@@ -1,0 +1,104 @@
+/* EMERGENCY SIDEBAR OVERRIDE - MAXIMUM SPECIFICITY */
+
+/* Force body padding - override Bootstrap completely */
+html body,
+html body.sidebar-collapsed,
+html body.container,
+html body.container-fluid {
+    padding-left: 200px !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* Force sidebar positioning and styling with max specificity */
+html body div.sidebar,
+html body .sidebar,
+#sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 200px !important;
+    height: 100vh !important;
+    background: #143134 !important;
+    background-color: #143134 !important;
+    z-index: 9999 !important;
+    overflow-y: auto !important;
+    display: block !important;
+    visibility: visible !important;
+}
+
+/* Force sidebar header styling */
+html body .sidebar .sidebar-header,
+html body div.sidebar div.sidebar-header {
+    padding: 15px !important;
+    border-bottom: 1px solid #1f4044 !important;
+    display: flex !important;
+    align-items: center !important;
+    background: #143134 !important;
+    background-color: #143134 !important;
+}
+
+/* Force logo size */
+html body .sidebar .sidebar-header img,
+html body div.sidebar div.sidebar-header img {
+    width: 30px !important;
+    height: 30px !important;
+    max-width: 30px !important;
+    max-height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+}
+
+/* Force title styling */
+html body .sidebar .sidebar-title,
+html body div.sidebar span.sidebar-title {
+    color: #ffffff !important;
+    font-size: 18px !important;
+    font-weight: 600 !important;
+}
+
+/* Force navigation links styling */
+html body .sidebar a.nav-link,
+html body div.sidebar a.nav-link,
+html body .sidebar .nav-link {
+    display: flex !important;
+    align-items: center !important;
+    padding: 8px 15px !important;
+    color: #b2bec3 !important;
+    text-decoration: none !important;
+    border-left: 3px solid transparent !important;
+    font-size: 14px !important;
+    background: transparent !important;
+}
+
+/* Force active link styling */
+html body .sidebar a.nav-link.active,
+html body div.sidebar a.nav-link.active {
+    background: #AFD117 !important;
+    background-color: #AFD117 !important;
+    color: #ffffff !important;
+    border-left-color: #A9C81E !important;
+}
+
+/* Force hover styling */
+html body .sidebar a.nav-link:hover,
+html body div.sidebar a.nav-link:hover {
+    background: #1f4044 !important;
+    background-color: #1f4044 !important;
+    color: #ffffff !important;
+    border-left-color: #00b894 !important;
+}
+
+/* Reset any Bootstrap interference */
+.sidebar * {
+    box-sizing: border-box !important;
+}
+
+.sidebar a {
+    color: inherit !important;
+    text-decoration: none !important;
+}
+
+.sidebar .nav-text {
+    color: inherit !important;
+}

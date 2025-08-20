@@ -1,0 +1,338 @@
+{% extends "manage/base.html" %}
+
+{% block title %}Kategorie - Fakturnik 2.0{% endblock %}
+{% block page_title %}Zarządzanie Kategoriami{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-tags me-2"></i>Zarządzanie Kategoriami</h1>
+    <p>Dodawaj, edytuj i usuwaj kategorie wydatków używane w systemie</p>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="table-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3>Lista Kategorii</h3>
+                <button class="btn btn-add" data-bs-toggle="modal" data-bs-target="#addKategoriaModal">
+                    <i class="fas fa-plus me-2"></i>Dodaj Kategorię
+                </button>
+            </div>
+            
+            <table class="manage-table">
+                <thead>
+                    <tr>
+                        <th width="70%">Nazwa Kategorii</th>
+                        <th width="30%">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody id="kategorieTableBody">
+                    {% if kategorie %}
+                        {% for kategoria in kategorie %}
+                        <tr data-kategoria="{{ kategoria }}">
+                            <td>
+                                <i class="fas fa-tag me-2 text-muted"></i>
+                                <strong>{{ kategoria }}</strong>
+                            </td>
+                            <td>
+                                <button class="btn-icon edit" onclick="editKategoria('{{ kategoria }}')" title="Edytuj">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-icon delete" onclick="deleteKategoria('{{ kategoria }}')" title="Usuń">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                    <tr>
+                        <td colspan="2" class="text-center text-muted py-4">
+                            <i class="fas fa-tags fa-3x mb-3 d-block"></i>
+                            Brak kategorii w systemie. Dodaj pierwszą kategorię.
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="table-container">
+            <h3>Statystyki</h3>
+            <div class="row text-center">
+                <div class="col-12 mb-3">
+                    <div class="bg-light p-3 rounded">
+                        <h4 class="text-primary mb-1">{{ kategorie|length }}</h4>
+                        <small class="text-muted">Łączna liczba kategorii</small>
+                    </div>
+                </div>
+            </div>
+            
+            <h4 class="mt-4">Domyślne Kategorie</h4>
+            <div class="list-group list-group-flush">
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    Wyposażenie
+                    <span class="badge bg-secondary rounded-pill">
+                        {% if 'Wyposażenie' in kategorie %}✓{% else %}-{% endif %}
+                    </span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    Czynsz franczyza
+                    <span class="badge bg-secondary rounded-pill">
+                        {% if 'Czynsz franczyza' in kategorie %}✓{% else %}-{% endif %}
+                    </span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    Media
+                    <span class="badge bg-secondary rounded-pill">
+                        {% if 'Media' in kategorie %}✓{% else %}-{% endif %}
+                    </span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    Wynagrodzenia
+                    <span class="badge bg-secondary rounded-pill">
+                        {% if 'Wynagrodzenia' in kategorie %}✓{% else %}-{% endif %}
+                    </span>
+                </div>
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    Instrumenty
+                    <span class="badge bg-secondary rounded-pill">
+                        {% if 'Instrumenty' in kategorie %}✓{% else %}-{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Kategoria Modal -->
+<div class="modal fade" id="addKategoriaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Dodaj Nową Kategorię</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addKategoriaForm">
+                    <div class="mb-3">
+                        <label for="kategoriaNazwa" class="form-label">Nazwa Kategorii *</label>
+                        <input type="text" class="form-control" id="kategoriaNazwa" name="nazwa" required 
+                               placeholder="np. Transport, Remont">
+                        <div class="form-text">Wprowadź nazwę kategorii wydatków</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="kategoriaBillingType" class="form-label">Typ rozliczenia</label>
+                        <select class="form-control" id="kategoriaBillingType" name="billingType">
+                            <option value="Brak">Brak</option>
+                            <option value="Ajent">Ajent</option>
+                            <option value="Remont">Remont</option>
+                        </select>
+                        <div class="form-text">Wybierz sposób rozliczania tej kategorii</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="kategoriaMultiplier" class="form-label">Mnożnik</label>
+                        <input type="number" class="form-control" id="kategoriaMultiplier" name="multiplier" 
+                               value="1.0" step="0.1" min="0.1" max="10.0">
+                        <div class="form-text">Mnożnik kosztów (domyślnie 1.0)</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                <button type="button" class="btn btn-add" onclick="addKategoria()">
+                    <i class="fas fa-save me-1"></i>Dodaj Kategorię
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Kategoria Modal -->
+<div class="modal fade" id="editKategoriaModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edytuj Kategorię</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editKategoriaForm">
+                    <input type="hidden" id="editKategoriaOldName" name="old_nazwa">
+                    <div class="mb-3">
+                        <label for="editKategoriaNazwa" class="form-label">Nazwa Kategorii *</label>
+                        <input type="text" class="form-control" id="editKategoriaNazwa" name="nazwa" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                <button type="button" class="btn btn-add" onclick="updateKategoria()">
+                    <i class="fas fa-save me-1"></i>Zapisz Zmiany
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function addKategoria() {
+    const form = document.getElementById('addKategoriaForm');
+    const formData = new FormData(form);
+    
+    const data = {
+        nazwa: formData.get('nazwa').trim(),
+        billingType: formData.get('billingType') || 'Brak',
+        multiplier: parseFloat(formData.get('multiplier')) || 1.0
+    };
+    
+    if (!data.nazwa) {
+        alert('Nazwa kategorii jest wymagana');
+        return;
+    }
+    
+    fetch('/manage/api/kategorie', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage(data.message, 'success');
+            // Ukryj modal - agresywne podejście
+            const modalElement = document.getElementById('addKategoriaModal');
+            
+            // Spróbuj Bootstrap API
+            try {
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                } else {
+                    const newModal = new bootstrap.Modal(modalElement);
+                    newModal.hide();
+                }
+            } catch (e) {
+                console.log('Bootstrap modal error:', e);
+            }
+            
+            // Fallback - ukryj bezpośrednio
+            modalElement.classList.remove('show');
+            modalElement.style.display = 'none';
+            modalElement.setAttribute('aria-hidden', 'true');
+            
+            // Usuń backdrop
+            const backdrop = document.querySelector('.modal-backdrop');
+            if (backdrop) {
+                backdrop.remove();
+            }
+            
+            // Przywróć scroll na body
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = '';
+            document.body.style.paddingRight = '';
+            
+            form.reset();
+            setTimeout(() => location.reload(), 500);
+        } else {
+            showMessage(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas dodawania kategorii', 'error');
+    });
+}
+
+function editKategoria(nazwa) {
+    document.getElementById('editKategoriaOldName').value = nazwa;
+    document.getElementById('editKategoriaNazwa').value = nazwa;
+    
+    const modal = new bootstrap.Modal(document.getElementById('editKategoriaModal'));
+    modal.show();
+}
+
+function updateKategoria() {
+    const form = document.getElementById('editKategoriaForm');
+    const formData = new FormData(form);
+    
+    const oldName = formData.get('old_nazwa');
+    const data = {
+        nazwa: formData.get('nazwa').trim()
+    };
+    
+    if (!data.nazwa) {
+        alert('Nazwa kategorii jest wymagana');
+        return;
+    }
+    
+    // For now, we'll delete the old one and add the new one
+    // TODO: Implement proper update API endpoint
+    deleteKategoriaSilent(oldName).then(() => {
+        fetch('/manage/api/kategorie', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage('Kategoria zaktualizowana pomyślnie', 'success');
+                // Ukryj modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById('editKategoriaModal'));
+                if (modal) {
+                    modal.hide();
+                }
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showMessage(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Błąd podczas aktualizacji kategorii', 'error');
+        });
+    });
+}
+
+function deleteKategoria(nazwa) {
+    console.log('Usuwanie kategorii:', nazwa);
+    confirmDelete(nazwa, () => {
+        console.log('Potwierdzono usunięcie, wysyłam request...');
+        fetch(`/manage/api/kategorie/${encodeURIComponent(nazwa)}`, {
+            method: 'DELETE'
+        })
+        .then(response => {
+            console.log('Response status:', response.status);
+            return response.json();
+        })
+        .then(data => {
+            console.log('Response data:', data);
+            if (data.success) {
+                showMessage(data.message, 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showMessage(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Błąd podczas usuwania kategorii', 'error');
+        });
+    });
+}
+
+function deleteKategoriaSilent(nazwa) {
+    return fetch(`/manage/api/kategorie/${encodeURIComponent(nazwa)}`, {
+        method: 'DELETE'
+    }).then(response => response.json());
+}
+</script>
+{% endblock %}

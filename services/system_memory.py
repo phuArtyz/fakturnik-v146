@@ -6,14 +6,19 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+class Lokal:
+    """Simple class for location objects with proper __dict__ support"""
+    def __init__(self):
+        pass
+
 class SystemMemory:
     """Centralna pamięć systemu - JEDEN punkt prawdy"""
     
     def __init__(self, memory_file: str = './system_memory.json'):
         self.memory_file = memory_file
-        print(f"🎯 SystemMemory: Inicjalizacja z plikiem {memory_file}")
+        # print(f"🎯 SystemMemory: Inicjalizacja z plikiem {memory_file}")
         self.memory = self._load_or_create_memory()
-        print(f"✅ SystemMemory: Załadowano {len(self.memory.get('business_data', {}).get('kategorie', []))} kategorii")
+        # print(f"✅ SystemMemory: Załadowano {len(self.memory.get('business_data', {}).get('kategorie', []))} kategorii")
     
     def _load_or_create_memory(self) -> Dict:
         """Ładuje pamięć lub tworzy nową z defaults"""
@@ -29,7 +34,7 @@ class SystemMemory:
     
     def _create_default_memory(self) -> Dict:
         """Tworzy domyślną strukturę pamięci"""
-        print("🆕 SystemMemory: Tworzenie nowej pamięci systemu...")
+        # print("🆕 SystemMemory: Tworzenie nowej pamięci systemu...")
         default_memory = {
             "version": "1.10",
             "last_updated": datetime.now().isoformat(),
@@ -193,21 +198,78 @@ class SystemMemory:
         """Zwraca listę lokali z informacjami o salach"""
         lokale = self.memory["business_data"]["lokale"]
         
-        # Ensure we return structured format
+        # Ensure we return objects with .nazwa attribute for template compatibility
         structured_lokale = []
         for lokal in lokale:
             if isinstance(lokal, str):
-                # Old format - convert to new
-                structured_lokale.append({
-                    'nazwa': lokal,
-                    'sale': 1,  # Default
-                    'notatki': ''
-                })
+                # Old format - convert to object with .nazwa attribute
+                lokal_obj = Lokal()
+                lokal_obj.nazwa = lokal
+                structured_lokale.append(lokal_obj)
+            elif isinstance(lokal, dict) and 'nazwa' in lokal:
+                # Dict format - convert to object with all attributes
+                lokal_obj = Lokal()
+                for key, value in lokal.items():
+                    setattr(lokal_obj, key, value)
+                structured_lokale.append(lokal_obj)
             else:
-                # Already structured
+                # Already an object - keep as is
                 structured_lokale.append(lokal)
         
         return structured_lokale
+    
+    def get_lokale_hybrid_test(self) -> List[dict]:
+        """
+        ✅ PRODUCTION: łączy lokale z JSON (CENTRALA) + SQLite (nowe lokale).
+        Zachowuje CENTRALA dla kosztów spółkowych, dodaje nowe z bazy locations.
+        Rozwiązuje problem synchronizacji między dropdown edytora a listą /lokale.
+        """
+        logger.info("✅ HYBRID: get_lokale_hybrid - łączenie JSON + SQLite")
+        
+        # Pobierz CENTRALA i inne stare lokale z JSON
+        json_lokale = []
+        lokale_from_json = self.memory["business_data"]["lokale"]
+        
+        for lokal in lokale_from_json:
+            lokal_obj = Lokal()
+            if isinstance(lokal, str):
+                lokal_obj.nazwa = lokal
+            elif isinstance(lokal, dict) and 'nazwa' in lokal:
+                for key, value in lokal.items():
+                    setattr(lokal_obj, key, value)
+            else:
+                continue
+            json_lokale.append(lokal_obj)
+        
+        # Dodaj lokale z SQLite (ale pomijaj duplikaty)
+        try:
+            from services.database_service import get_database_service
+            db_service = get_database_service()
+            
+            with db_service.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute("""
+                    SELECT nazwa FROM locations 
+                    WHERE status = 'aktywny' AND deleted_at IS NULL
+                    ORDER BY miasto, ulica
+                """)
+                
+                json_names = {lokal.nazwa for lokal in json_lokale}
+                
+                for row in cursor.fetchall():
+                    nazwa = row['nazwa']
+                    if nazwa not in json_names:  # Pomijaj duplikaty
+                        lokal_obj = Lokal()
+                        lokal_obj.nazwa = nazwa
+                        json_lokale.append(lokal_obj)
+                        logger.info(f"➕ HYBRID TEST: Dodano z SQLite: {nazwa}")
+                
+                logger.info(f"✅ HYBRID TEST: {len(json_lokale)} lokali (JSON+SQLite)")
+                return json_lokale
+                
+        except Exception as e:
+            logger.error(f"❌ HYBRID TEST failed, fallback do JSON: {e}")
+            return self.get_lokale()  # Fallback na bezpieczny JSON
     
     def add_lokal(self, lokal_data) -> bool:
         """Dodaje nowy lokal - obsługuje zarówno dict jak i string"""
@@ -236,6 +298,32 @@ class SystemMemory:
             logger.error(f"❌ Błąd aktualizacji lokali: {e}")
             return False
     
+    def update_lokal(self, nazwa: str, updated_data: dict) -> bool:
+        """Aktualizuje pojedynczy lokal na podstawie nazwy"""
+        try:
+            lokale = self.memory["business_data"]["lokale"]
+            
+            # Find and update the location
+            for i, lokal in enumerate(lokale):
+                current_name = ''
+                if hasattr(lokal, 'nazwa'):
+                    current_name = lokal.nazwa
+                elif isinstance(lokal, dict):
+                    current_name = lokal.get('nazwa', '')
+                else:
+                    current_name = str(lokal)
+                
+                if current_name == nazwa:
+                    # Replace with updated data
+                    lokale[i] = updated_data
+                    return self.save_memory()
+            
+            logger.warning(f"⚠️ Lokal '{nazwa}' nie znaleziony dla aktualizacji")
+            return False
+            
+        except Exception as e:
+            logger.error(f"❌ Błąd aktualizacji lokalu {nazwa}: {e}")
+            return False
     
     def remove_lokal(self, nazwa: str) -> bool:
         """Usuwa lokal"""
@@ -247,27 +335,166 @@ class SystemMemory:
     # === AJENCI METHODS ===
     
     def get_ajenci(self) -> List[Dict]:
-        """Zwraca listę ajentów"""
-        return self.memory.get("ajenci", [])
+        """Zwraca listę ajentów z bazy SQLite wraz z business units"""
+        try:
+            from services.database_service import get_database_service
+            db_service = get_database_service()
+            
+            with db_service.get_connection() as conn:
+                cursor = conn.cursor()
+                
+                # Get all agents
+                cursor.execute("""
+                    SELECT id, first_name, last_name, email, city, created_at, updated_at
+                    FROM agents
+                    ORDER BY first_name, last_name
+                """)
+                
+                agents = []
+                for row in cursor.fetchall():
+                    agent_id = row['id']
+                    
+                    # Get business units for this agent
+                    cursor.execute("""
+                        SELECT id, name, nip, csv_id, location_name, room_count
+                        FROM business_units
+                        WHERE agent_id = ?
+                        ORDER BY name
+                    """, (agent_id,))
+                    
+                    business_units = []
+                    total_rooms = 0
+                    
+                    for bu_row in cursor.fetchall():
+                        business_unit = {
+                            'id': bu_row['id'],
+                            'name': bu_row['name'] if bu_row['name'] else '',
+                            'nip': bu_row['nip'] if bu_row['nip'] else '',
+                            'csvId': bu_row['csv_id'] if bu_row['csv_id'] else '',
+                            'lokal': bu_row['location_name'] if bu_row['location_name'] else '',
+                            'roomCount': bu_row['room_count'] if bu_row['room_count'] else 0
+                        }
+                        business_units.append(business_unit)
+                        total_rooms += business_unit['roomCount']
+                    
+                    agents.append({
+                        'id': row['id'],
+                        'firstName': row['first_name'] if row['first_name'] else '',
+                        'lastName': row['last_name'] if row['last_name'] else '',
+                        'email': row['email'] if row['email'] else '',
+                        'city': row['city'] if row['city'] else '',
+                        'businessUnits': business_units,  # Use camelCase for compatibility
+                        'total_rooms': total_rooms,
+                        'created_at': row['created_at'] if row['created_at'] else '',
+                        'updated_at': row['updated_at'] if row['updated_at'] else ''
+                    })
+                
+                return agents
+                
+        except Exception as e:
+            logger.error(f"❌ Błąd ładowania ajentów z bazy SQLite: {e}")
+            # Fallback to memory if database fails
+            return self.memory.get("ajenci", [])
     
     def get_ajent(self, ajent_id: int) -> Optional[Dict]:
-        """Pobiera ajenta po ID"""
-        for ajent in self.memory.get("ajenci", []):
-            if ajent.get("id") == ajent_id:
-                return ajent
-        return None
+        """Pobiera ajenta po ID z bazy SQLite"""
+        try:
+            # Use get_ajenci() which loads from SQLite
+            agents = self.get_ajenci()
+            for agent in agents:
+                if agent.get("id") == ajent_id:
+                    return agent
+            return None
+        except Exception as e:
+            logger.error(f"❌ Błąd pobierania ajenta {ajent_id}: {e}")
+            return None
     
     def add_ajent(self, ajent_data: Dict) -> bool:
-        """Dodaje nowego ajenta"""
-        if "ajenci" not in self.memory:
-            self.memory["ajenci"] = []
+        """Dodaje nowego ajenta do bazy SQLite"""
+        try:
+            from services.database_service import get_database_service
+            db_service = get_database_service()
+            
+            # Get next available ID
+            next_id = self._find_max_agent_id() + 1
+            
+            with db_service.get_connection() as conn:
+                cursor = conn.cursor()
+                
+                cursor.execute("""
+                    INSERT INTO agents (id, first_name, last_name, email, city, active, billing_mode)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    next_id,
+                    ajent_data.get('firstName', ''),
+                    ajent_data.get('lastName', ''),
+                    ajent_data.get('email', ''),
+                    ajent_data.get('city', ''),
+                    ajent_data.get('active', True),
+                    ajent_data.get('billingMode', 'separate')
+                ))
+                
+                conn.commit()
+                
+            # Store the generated ID in the original data for return
+            ajent_data["id"] = str(next_id)
+            
+            logger.info(f"✅ Agent added to SQLite: {ajent_data.get('firstName')} {ajent_data.get('lastName')} (ID: {next_id})")
+            return True
+            
+        except Exception as e:
+            logger.error(f"❌ Error adding agent to SQLite: {e}")
+            return False
+    
+    def _find_max_agent_id(self) -> int:
+        """Safely finds maximum agent ID handling mixed formats from both JSON and database"""
+        max_id = 100  # Default starting point
         
-        # Generate ID
-        max_id = max([a.get("id", 0) for a in self.memory["ajenci"]], default=100)
-        ajent_data["id"] = max_id + 1
+        # Check IDs from JSON file
+        for agent in self.memory.get("ajenci", []):
+            agent_id = agent.get("id", "0")
+            max_id = max(max_id, self._extract_numeric_id(agent_id))
         
-        self.memory["ajenci"].append(ajent_data)
-        return self.save_memory()
+        # Also check IDs from database to avoid conflicts
+        try:
+            from services.database_service import get_database_service
+            db_service = get_database_service()
+            
+            with db_service.get_connection() as conn:
+                cursor = conn.cursor()
+                cursor.execute("SELECT MAX(id) as max_id FROM agents")
+                result = cursor.fetchone()
+                if result and result['max_id']:
+                    max_id = max(max_id, result['max_id'])
+                    
+        except Exception as e:
+            logger.warning(f"Could not check database for max agent ID: {e}")
+        
+        return max_id
+    
+    def _extract_numeric_id(self, agent_id) -> int:
+        """Extract numeric value from various agent ID formats"""
+        try:
+            # Try direct conversion for numeric IDs
+            if isinstance(agent_id, int):
+                return agent_id
+            elif isinstance(agent_id, str):
+                # Handle pure numeric strings
+                if agent_id.isdigit():
+                    return int(agent_id)
+                else:
+                    # Try to extract numeric parts from string IDs like "agent-001"
+                    import re
+                    numeric_parts = re.findall(r'\d+', agent_id)
+                    if numeric_parts:
+                        # Use the last (usually largest) numeric part found
+                        return int(numeric_parts[-1])
+                    # For IDs like "agent-peczynski" with no numbers, return 0
+                    return 0
+        except (ValueError, TypeError):
+            # Skip any IDs that can't be processed
+            logger.warning(f"Skipping unparseable agent ID: {agent_id}")
+            return 0
     
     def update_ajent(self, ajent_id: int, ajent_data: Dict) -> bool:
         """Aktualizuje ajenta"""
@@ -511,5 +738,5 @@ def reload_system_memory():
     """Przeładowuje SystemMemory z dysku"""
     return get_system_memory(force_reload=True)
 
-# Global instance for easy access
-system_memory = get_system_memory()
+# Deprecated: Use get_system_memory() instead
+# system_memory = get_system_memory()

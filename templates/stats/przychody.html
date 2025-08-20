@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Statystyki Przychodów</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+            margin-top: 0;
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Table styling */
+        .table th {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+        
+        .table td {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+
+        /* PERFECT PATTERN - Szare nagłówki z zieloną linią */
+        .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+            font-family: 'TransformaSans', sans-serif !important;
+            font-size: 14px !important;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        /* Expandable rows styling */
+        .expandable-row {
+            cursor: pointer;
+            background-color: #f8f9fa;
+        }
+
+        .expandable-row:hover {
+            background-color: #e9ecef;
+        }
+
+        .detail-row {
+            display: none;
+            background-color: #ffffff;
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .detail-row td {
+            padding-left: 40px;
+            border-top: none;
+        }
+
+        .expand-icon {
+            transition: transform 0.2s ease;
+            color: #AFD117;
+        }
+
+        .expand-icon.expanded {
+            transform: rotate(90deg);
+        }
+
+        /* Period selector */
+        .period-selector {
+            margin-bottom: 20px;
+        }
+
+        .period-selector select {
+            font-size: 13px;
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        /* View type toggle */
+        .view-toggle {
+            margin-bottom: 20px;
+        }
+
+        .view-toggle .btn-group .btn {
+            font-size: 13px;
+            padding: 6px 12px;
+        }
+
+        .view-toggle .btn-outline-secondary.active {
+            background-color: #AFD117;
+            border-color: #AFD117;
+            color: white;
+        }
+
+        /* Summary cards */
+        .summary-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .summary-card h6 {
+            color: #143134;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .summary-card .value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #AFD117;
+        }
+
+        /* Loading state */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .loading i {
+            font-size: 2rem;
+            color: #AFD117;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            color: #ddd;
+            margin-bottom: 15px;
+        }
+
+        /* Polish number formatting */
+        .amount {
+            text-align: right;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-chart-line"></i> Statystyki › Przychody
+        </div>
+        <div class="header-actions">
+            <button class="google-btn" onclick="exportData()">
+                <i class="fas fa-download"></i> Eksport
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content -->
+    <main class="page-content">
+        <!-- Controls -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="period-selector">
+                    <label for="periodSelect" class="form-label">Okres:</label>
+                    <select id="periodSelect" class="form-select" onchange="loadRevenueData()">
+                        <option value="">Wybierz okres...</option>
+                        {% for period in periods %}
+                        <option value="{{ period }}" {% if period == current_period %}selected{% endif %}>{{ period }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="view-toggle">
+                    <label class="form-label">Tryb wyświetlania:</label>
+                    <div class="btn-group" role="group">
+                        <input type="radio" class="btn-check" name="viewType" id="billingPeriods" value="billing_periods" checked>
+                        <label class="btn btn-outline-secondary" for="billingPeriods">Okresy rozliczeniowe (15-14)</label>
+                        
+                        <input type="radio" class="btn-check" name="viewType" id="calendarMonths" value="calendar_months">
+                        <label class="btn btn-outline-secondary" for="calendarMonths">Pełne miesiące</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div id="summaryCards" class="row mb-4" style="display: none;">
+            <div class="col-md-3">
+                <div class="summary-card">
+                    <h6>Całkowity przychód</h6>
+                    <div class="value" id="totalAmount">0,00 zł</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card">
+                    <h6>Liczba ajentów</h6>
+                    <div class="value" id="agentsCount">0</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card">
+                    <h6>Udział ajentów (52%)</h6>
+                    <div class="value" id="agentShare">0,00 zł</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="summary-card">
+                    <h6>Marża firmy (38%)</h6>
+                    <div class="value" id="companyMargin">0,00 zł</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revenue Table -->
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th width="30px"></th>
+                        <th>Ajent</th>
+                        <th>Firma / ID</th>
+                        <th width="100px" class="text-end">Liczba faktur</th>
+                        <th width="120px" class="text-end">Kwota</th>
+                        <th width="120px" class="text-end">Udział ajenta (52%)</th>
+                    </tr>
+                </thead>
+                <tbody id="revenueTableBody">
+                    <!-- Data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="loading">
+            <i class="fas fa-spinner"></i>
+            <p>Ładowanie danych przychodów...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <i class="fas fa-chart-line"></i>
+            <h5>Brak danych przychodów</h5>
+            <p>Nie znaleziono zapisanych przychodów dla wybranego okresu.</p>
+            <a href="/przychody" class="google-btn">
+                <i class="fas fa-upload"></i> Importuj przychody
+            </a>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+
+    <script>
+        // Polish number formatting
+        function formatAmount(amount) {
+            return new Intl.NumberFormat('pl-PL', {
+                style: 'decimal',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+                useGrouping: true
+            }).format(amount).replace(/\u00A0/g, ' ') + ' zł';
+        }
+
+        // Toggle expandable rows
+        function toggleAgentDetails(agentIndex) {
+            const detailRows = document.querySelectorAll(`.detail-${agentIndex}`);
+            const icon = document.getElementById(`icon-${agentIndex}`);
+            const isExpanded = detailRows[0] && detailRows[0].style.display !== 'none';
+            
+            detailRows.forEach(row => {
+                row.style.display = isExpanded ? 'none' : 'table-row';
+            });
+            
+            if (icon) {
+                icon.className = isExpanded ? 'fas fa-caret-right expand-icon' : 'fas fa-caret-down expand-icon expanded';
+            }
+        }
+
+        // Load revenue data
+        function loadRevenueData() {
+            const period = document.getElementById('periodSelect').value;
+            const viewType = document.querySelector('input[name="viewType"]:checked').value;
+            
+            if (!period) {
+                document.getElementById('emptyState').style.display = 'block';
+                document.getElementById('loadingState').style.display = 'none';
+                document.getElementById('summaryCards').style.display = 'none';
+                document.getElementById('revenueTableBody').innerHTML = '';
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('summaryCards').style.display = 'none';
+
+            fetch(`/stats/api/revenue-data?period=${encodeURIComponent(period)}&view_type=${viewType}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('loadingState').style.display = 'none';
+                    
+                    if (data.error) {
+                        console.error('Revenue data error:', data.error);
+                        document.getElementById('emptyState').style.display = 'block';
+                        return;
+                    }
+
+                    if (!data.agents || data.agents.length === 0) {
+                        document.getElementById('emptyState').style.display = 'block';
+                        return;
+                    }
+
+                    // Update summary cards
+                    const totalAmount = data.total_amount || 0;
+                    document.getElementById('totalAmount').textContent = formatAmount(totalAmount);
+                    document.getElementById('agentsCount').textContent = data.agents.length;
+                    document.getElementById('agentShare').textContent = formatAmount(totalAmount * 0.52);
+                    document.getElementById('companyMargin').textContent = formatAmount(totalAmount * 0.38);
+                    document.getElementById('summaryCards').style.display = 'flex';
+
+                    // Build table
+                    const tbody = document.getElementById('revenueTableBody');
+                    tbody.innerHTML = '';
+
+                    data.agents.forEach((agent, agentIndex) => {
+                        // Main agent row
+                        const agentRow = document.createElement('tr');
+                        const hasMultipleCompanies = agent.companies.length > 1;
+                        
+                        // Only add expandable class and click handler if multiple companies
+                        if (hasMultipleCompanies) {
+                            agentRow.className = 'expandable-row';
+                            agentRow.onclick = () => toggleAgentDetails(agentIndex);
+                        }
+                        
+                        const displayName = hasMultipleCompanies ? `${agent.companies.length} firma/y` : (agent.companies[0]?.company_name || 'Nieznana firma');
+                        const displayId = hasMultipleCompanies ? '' : (agent.companies[0]?.csv_id || '');
+
+                        agentRow.innerHTML = `
+                            <td>
+                                ${hasMultipleCompanies ? `<i id="icon-${agentIndex}" class="fas fa-caret-right expand-icon"></i>` : ''}
+                            </td>
+                            <td><strong>${agent.agent_name}</strong></td>
+                            <td>${displayName}${displayId ? ` (ID: ${displayId})` : ''}</td>
+                            <td class="text-end">${agent.total_invoices}</td>
+                            <td class="text-end amount"><strong>${formatAmount(agent.total_amount)}</strong></td>
+                            <td class="text-end amount"><strong>${formatAmount(agent.total_amount * 0.52)}</strong></td>
+                        `;
+                        tbody.appendChild(agentRow);
+
+                        // Detail rows for each company
+                        if (hasMultipleCompanies) {
+                            agent.companies.forEach(company => {
+                                const detailRow = document.createElement('tr');
+                                detailRow.className = `detail-row detail-${agentIndex}`;
+                                detailRow.innerHTML = `
+                                    <td></td>
+                                    <td></td>
+                                    <td>&nbsp;&nbsp;├─ ${company.company_name}</td>
+                                    <td class="text-end">${company.invoice_count}</td>
+                                    <td class="text-end amount">${formatAmount(company.amount)}</td>
+                                    <td class="text-end amount">${formatAmount(company.amount * 0.52)}</td>
+                                `;
+                                tbody.appendChild(detailRow);
+                            });
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading revenue data:', error);
+                    document.getElementById('loadingState').style.display = 'none';
+                    document.getElementById('emptyState').style.display = 'block';
+                });
+        }
+
+        // View type change handler
+        document.querySelectorAll('input[name="viewType"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                loadPeriods();
+            });
+        });
+
+        // Load periods based on view type
+        function loadPeriods() {
+            const viewType = document.querySelector('input[name="viewType"]:checked').value;
+            const periodSelect = document.getElementById('periodSelect');
+            
+            fetch(`/stats/api/periods?view_type=${viewType}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Clear existing options
+                        periodSelect.innerHTML = '<option value="">Wybierz okres...</option>';
+                        
+                        // Add new options
+                        data.periods.forEach(period => {
+                            const option = document.createElement('option');
+                            option.value = period.value;
+                            option.textContent = period.label;
+                            periodSelect.appendChild(option);
+                        });
+                        
+                        // Auto-select first period if available
+                        if (data.periods.length > 0) {
+                            periodSelect.value = data.periods[0].value;
+                            loadRevenueData();
+                        } else {
+                            // Clear table if no periods
+                            document.getElementById('emptyState').style.display = 'block';
+                            document.getElementById('summaryCards').style.display = 'none';
+                            document.getElementById('revenueTableBody').innerHTML = '';
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading periods:', error);
+                });
+        }
+
+        // Export function
+        function exportData() {
+            const period = document.getElementById('periodSelect').value;
+            if (!period) {
+                alert('Wybierz okres do eksportu');
+                return;
+            }
+            
+            // TODO: Implement CSV export
+            alert('Funkcja eksportu w przygotowaniu');
+        }
+
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPeriods(); // Load periods first, which will auto-load revenue data
+        });
+    </script>
+</body>
+</html>

@@ -45,13 +45,17 @@ async function calculateAllSummaries() {
     try {
         console.log('🧮 Calculating all summaries for dropdown...');
         
-        // Get current filter state
-        const filterOptions = window.TableUtils.getCurrentFilterOptions();
+        // 🔧 SERENA FIX: Show loading state while calculating
+        showSummaryLoading();
         
-        // Build URL parameters for API call
+        // 🔧 SERENA FIX: Use correct filter state from TableFilters module
+        const filterOptions = window.TableFilters ? window.TableFilters.getCurrentFilters() : {};
+        
+        // Build URL parameters for API call - request ALL filtered data
         const params = new URLSearchParams();
-        params.append('per_page', '10000'); // Get all filtered results
+        params.append('per_page', '-1'); // 🔧 FIX: Request ALL records (no pagination)
         params.append('page', '1');
+        params.append('summary_mode', 'true'); // Flag for backend optimization
         
         // Add filters to params
         Object.keys(filterOptions).forEach(key => {
@@ -72,7 +76,9 @@ async function calculateAllSummaries() {
         
         console.log('🔍 Fetching all filtered data for summaries:', Object.fromEntries(params));
         
-        const response = await fetch('/api/v2/invoices?' + params.toString());
+        const response = await fetch('/api/v2/invoices?' + params.toString(), {
+            credentials: 'same-origin'
+        });
         const data = await response.json();
         
         console.log('📊 API Response for summaries:', data);
@@ -133,6 +139,19 @@ function updateSummaryDisplay(totalNetto, totalBrutto, totalVat, count, paginati
 }
 
 /**
+ * Show loading state in summary display
+ */
+function showSummaryLoading() {
+    const loadingText = '🔄 Obliczam...';
+    ['summaryNetto', 'summaryBrutto', 'summaryVat', 'summaryCount'].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.innerHTML = loadingText;
+        }
+    });
+}
+
+/**
  * Show error in summary display
  */
 function showSummaryError() {
@@ -140,7 +159,7 @@ function showSummaryError() {
     ['summaryNetto', 'summaryBrutto', 'summaryVat', 'summaryCount'].forEach(id => {
         const element = document.getElementById(id);
         if (element) {
-            element.innerHTML = element.innerHTML.replace('obliczam...', errorText);
+            element.innerHTML = element.innerHTML.replace('obliczam...', errorText).replace('🔄 Obliczam...', errorText);
         }
     });
 }
@@ -152,7 +171,8 @@ async function calculateFieldSummary(fieldName) {
     try {
         console.log(`🧮 Calculating summary for field: ${fieldName}`);
         
-        const filterOptions = window.TableUtils.getCurrentFilterOptions();
+        // 🔧 SERENA FIX: Use correct filter state from TableFilters module  
+        const filterOptions = window.TableFilters ? window.TableFilters.getCurrentFilters() : {};
         const params = new URLSearchParams();
         params.append('per_page', '10000');
         params.append('page', '1');
@@ -170,7 +190,9 @@ async function calculateFieldSummary(fieldName) {
             }
         });
         
-        const response = await fetch('/api/v2/invoices?' + params.toString());
+        const response = await fetch('/api/v2/invoices?' + params.toString(), {
+            credentials: 'same-origin'
+        });
         const data = await response.json();
         
         if (data.success && data.data) {
@@ -278,5 +300,6 @@ window.TableSummary = {
     calculateFieldSummary,
     displayFieldSummary,
     updateSummaryDisplay,
+    showSummaryLoading,
     showSummaryError
 };

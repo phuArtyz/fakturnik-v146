@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Baza AI</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+            margin-top: 20px; /* Bezpieczny margin */
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.secondary {
+            background: #6563E3;
+        }
+
+        .google-btn.secondary:hover {
+            background: #5859A3;
+        }
+
+        /* ✅ PERFECT PATTERN: Summary cards - bardzo blada zieleń */
+        .summary-card-primary {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-success {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.12) 0%, rgba(175, 209, 23, 0.06) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-info {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.08) 0%, rgba(175, 209, 23, 0.04) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-warning {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.15) 0%, rgba(175, 209, 23, 0.08) 100%);
+            border-left: 4px solid #AFD117;
+        }
+
+        .summary-card-content {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 15px;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .summary-card-number {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .summary-card-primary .summary-card-number { color: #AFD117; }
+        .summary-card-success .summary-card-number { color: #28a745; }
+        .summary-card-info .summary-card-number { color: #17a2b8; }
+        .summary-card-warning .summary-card-number { color: #ffc107; }
+
+        /* ✅ PERFECT PATTERN: Szare nagłówki z zieloną linią */
+        .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+            font-family: 'TransformaSans', sans-serif !important;
+        }
+        
+        /* ✅ BAZA AI FIX: Remove striped rows, consistent fonts */
+        .table tbody td {
+            font-family: 'TransformaSans', sans-serif !important;
+            color: black !important;
+            font-size: 13px !important;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .table tbody td code {
+            font-family: 'TransformaSans', sans-serif !important;
+            color: black !important;
+            font-size: 13px !important;
+            background-color: #f8f9fa;
+        }
+        
+        /* Remove alternating row colors */
+        .table > tbody > tr:nth-of-type(odd) > td {
+            background-color: white !important;
+        }
+
+        /* Construction placeholder */
+        .under-construction {
+            text-align: center;
+            padding: 60px 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .construction-icon {
+            font-size: 64px;
+            color: #AFD117;
+            margin-bottom: 20px;
+        }
+
+        .construction-title {
+            color: #143134;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .construction-subtitle {
+            color: #6c757d;
+            font-size: 16px;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-robot"></i> Baza AI
+        </div>
+        <div class="header-actions">
+            <button class="google-btn" onclick="retrainParser()" title="Retrenuj parser">
+                <i class="fas fa-brain"></i> Retrenuj
+            </button>
+            <button class="google-btn secondary" onclick="refreshData()" title="Odśwież dane">
+                <i class="fas fa-sync-alt"></i> Odśwież
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content -->
+    <main class="page-content">
+        <!-- ✅ PERFECT PATTERN: Summary Cards -->
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <div class="card summary-card-primary summary-card-content">
+                    <span>Kontrahenci: <span class="summary-card-number" id="totalContractors">{{ stats.total_contractors if stats else 0 }}</span></span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card summary-card-success summary-card-content">
+                    <span>Korekty: <span class="summary-card-number" id="overridesCount">{{ stats.overrides_count if stats else 0 }}</span></span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card summary-card-info summary-card-content">
+                    <span>Do przeglądu: <span class="summary-card-number" id="needsReviewCount">{{ stats.needs_review_count if stats else 0 }}</span></span>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card summary-card-warning summary-card-content">
+                    <span>Kategorie: <span class="summary-card-number" id="categoriesCount">{{ stats.categories|length if stats and stats.categories else 0 }}</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" id="searchInput" placeholder="Szukaj kontrahenta, NIP, kategoria...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="categoryFilter">
+                    <option value="">Wszystkie kategorie</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" id="statusFilter">
+                    <option value="">Wszystkie statusy</option>
+                    <option value="needs_review">Do przeglądu</option>
+                    <option value="has_override">Z korektą</option>
+                    <option value="frequent">Częste</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Contractors Table -->
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0" id="contractorsTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 15%; font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">NIP</th>
+                                <th style="width: 30%; font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">Kontrahent</th>
+                                <th style="width: 20%; font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">Kategoria</th>
+                                <th style="width: 10%; font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">Częstotliwość</th>
+                                <th style="width: 15%; font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">Ostatnio używany</th>
+                                <th style="width: 10%; font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">Akcje</th>
+                            </tr>
+                        </thead>
+                        <tbody id="contractorsTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center py-4">
+                                    <i class="fas fa-spinner fa-spin"></i> Ładowanie kontrahentów...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+            <div id="tableInfo" class="text-muted">
+                Wyświetlono 0 z 0 kontrahentów
+            </div>
+            <nav aria-label="Paginacja kontrahentów">
+                <ul class="pagination mb-0" id="pagination">
+                    <!-- Pagination będzie tutaj -->
+                </ul>
+            </nav>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script>
+        let allContractors = [];
+        let currentPage = 1;
+        const itemsPerPage = 50;
+
+        // Initialize page
+        $(document).ready(function() {
+            loadContractors();
+            
+            // Search functionality
+            $('#searchInput').on('input', function() {
+                currentPage = 1;
+                filterAndDisplayContractors();
+            });
+            
+            // Filter functionality
+            $('#categoryFilter, #statusFilter').on('change', function() {
+                currentPage = 1;
+                filterAndDisplayContractors();
+            });
+        });
+
+        function loadContractors() {
+            console.log('🔄 Loading contractors...');
+            
+            $.ajax({
+                url: '/api/baza-ai/kontrahenci',
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        allContractors = response.kontrahenci;
+                        console.log(`✅ Loaded ${allContractors.length} contractors`);
+                        
+                        populateCategoryFilter();
+                        updateStats();
+                        filterAndDisplayContractors();
+                    } else {
+                        console.error('❌ API error:', response.error);
+                        showError('Błąd ładowania danych: ' + response.error);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('❌ AJAX error:', error);
+                    showError('Błąd połączenia z serwerem');
+                }
+            });
+        }
+
+        function populateCategoryFilter() {
+            const categories = [...new Set(allContractors.map(c => c.kategoria).filter(c => c))];
+            const categoryFilter = $('#categoryFilter');
+            
+            // Clear existing options (except "All")
+            categoryFilter.find('option:not(:first)').remove();
+            
+            // Add categories
+            categories.sort().forEach(category => {
+                categoryFilter.append(`<option value="${category}">${category}</option>`);
+            });
+        }
+
+        function updateStats() {
+            const totalCount = allContractors.length;
+            const overridesCount = allContractors.filter(c => c.kategoria_override).length;
+            const needsReviewCount = allContractors.filter(c => c.needs_review).length;
+            const categoriesCount = [...new Set(allContractors.map(c => c.kategoria))].length;
+            
+            $('#totalContractors').text(totalCount);
+            $('#overridesCount').text(overridesCount);
+            $('#needsReviewCount').text(needsReviewCount);
+            $('#categoriesCount').text(categoriesCount);
+        }
+
+        function filterAndDisplayContractors() {
+            const searchQuery = $('#searchInput').val().toLowerCase();
+            const categoryFilter = $('#categoryFilter').val();
+            const statusFilter = $('#statusFilter').val();
+            
+            let filteredContractors = allContractors.filter(contractor => {
+                // Search filter
+                if (searchQuery) {
+                    const searchFields = [
+                        contractor.nip || '',
+                        contractor.nazwa || '',
+                        contractor.kategoria || ''
+                    ].join(' ').toLowerCase();
+                    
+                    if (!searchFields.includes(searchQuery)) {
+                        return false;
+                    }
+                }
+                
+                // Category filter
+                if (categoryFilter && contractor.kategoria !== categoryFilter) {
+                    return false;
+                }
+                
+                // Status filter
+                if (statusFilter) {
+                    if (statusFilter === 'needs_review' && !contractor.needs_review) return false;
+                    if (statusFilter === 'has_override' && !contractor.kategoria_override) return false;
+                    if (statusFilter === 'frequent' && contractor.frequency < 5) return false;
+                }
+                
+                return true;
+            });
+            
+            displayContractors(filteredContractors);
+        }
+
+        function displayContractors(contractors) {
+            const tbody = $('#contractorsTableBody');
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const pageContractors = contractors.slice(startIndex, endIndex);
+            
+            if (contractors.length === 0) {
+                tbody.html(`
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">
+                            <i class="fas fa-search"></i><br>
+                            Brak kontrahentów spełniających kryteria
+                        </td>
+                    </tr>
+                `);
+            } else {
+                const rows = pageContractors.map(contractor => {
+                    const lastSeen = contractor.last_seen ? 
+                        new Date(contractor.last_seen).toLocaleDateString('pl-PL') : 
+                        'Nieznana';
+                    
+                    const categoryBadge = contractor.kategoria_override ? 
+                        `<span class="badge bg-warning">${contractor.kategoria_override}</span>` :
+                        contractor.kategoria || '<span class="text-muted">Brak</span>';
+                    
+                    const frequencyBadge = contractor.frequency > 10 ? 
+                        `<span class="badge bg-success">${contractor.frequency}</span>` :
+                        contractor.frequency > 5 ? 
+                        `<span class="badge bg-primary">${contractor.frequency}</span>` :
+                        `<span class="text-muted">${contractor.frequency || 0}</span>`;
+                    
+                    const actionButtons = `
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-sm btn-outline-secondary" onclick="editContractor('${contractor.nip}')" title="Edytuj" style="font-family: 'TransformaSans', sans-serif !important; font-size: 12px;">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                        </div>
+                    `;
+                    
+                    // Apply consistent styling to table rows  
+                    const nipCell = `<td style="font-family: 'TransformaSans', sans-serif !important; color: black !important; font-size: 13px;"><code style="font-family: 'TransformaSans', sans-serif !important; color: black !important; font-size: 13px;">${contractor.nip}</code></td>`;
+                    const nameCell = `<td style="font-family: 'TransformaSans', sans-serif !important; color: black !important; font-size: 13px;">${contractor.nazwa || '<span class="text-muted">Brak nazwy</span>'}</td>`;
+                    const categoryCell = `<td style="font-family: 'TransformaSans', sans-serif !important; color: black !important; font-size: 13px;">${categoryBadge}</td>`;
+                    const frequencyCell = `<td style="font-family: 'TransformaSans', sans-serif !important; color: black !important; font-size: 13px;">${frequencyBadge}</td>`;
+                    const lastSeenCell = `<td style="font-family: 'TransformaSans', sans-serif !important; color: black !important; font-size: 13px;">${lastSeen}</td>`;
+                    const actionsCell = `<td style="font-family: 'TransformaSans', sans-serif !important; font-size: 13px;">${actionButtons}</td>`;
+                    
+                    return `
+                        <tr style="border-bottom: 1px solid #dee2e6;">
+                            ${nipCell}
+                            ${nameCell}
+                            ${categoryCell}
+                            ${frequencyCell}
+                            ${lastSeenCell}
+                            ${actionsCell}
+                        </tr>
+                    `;
+                }).join('');
+                
+                tbody.html(rows);
+            }
+            
+            // Update pagination
+            updatePagination(contractors.length);
+            
+            // Update table info
+            const showing = Math.min(contractors.length, itemsPerPage);
+            const start = contractors.length > 0 ? startIndex + 1 : 0;
+            const end = Math.min(startIndex + showing, contractors.length);
+            
+            $('#tableInfo').html(`Wyświetlono ${start}-${end} z ${contractors.length} kontrahentów`);
+        }
+
+        function updatePagination(totalItems) {
+            const totalPages = Math.ceil(totalItems / itemsPerPage);
+            const pagination = $('#pagination');
+            
+            if (totalPages <= 1) {
+                pagination.empty();
+                return;
+            }
+            
+            let paginationHtml = '';
+            
+            // Previous button
+            if (currentPage > 1) {
+                paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage - 1})">‹</a></li>`;
+            }
+            
+            // Page numbers
+            const start = Math.max(1, currentPage - 2);
+            const end = Math.min(totalPages, currentPage + 2);
+            
+            if (start > 1) {
+                paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(1)">1</a></li>`;
+                if (start > 2) {
+                    paginationHtml += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                }
+            }
+            
+            for (let i = start; i <= end; i++) {
+                const activeClass = i === currentPage ? 'active' : '';
+                paginationHtml += `<li class="page-item ${activeClass}"><a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
+            }
+            
+            if (end < totalPages) {
+                if (end < totalPages - 1) {
+                    paginationHtml += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+                }
+                paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${totalPages})">${totalPages}</a></li>`;
+            }
+            
+            // Next button
+            if (currentPage < totalPages) {
+                paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${currentPage + 1})">›</a></li>`;
+            }
+            
+            pagination.html(paginationHtml);
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            filterAndDisplayContractors();
+        }
+
+        function editContractor(nip) {
+            alert(`Edycja kontrahenta ${nip} będzie dostępna wkrótce.`);
+        }
+
+        function showError(message) {
+            $('#contractorsTableBody').html(`
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-danger">
+                        <i class="fas fa-exclamation-triangle"></i><br>
+                        ${message}
+                    </td>
+                </tr>
+            `);
+        }
+
+        function refreshData() {
+            loadContractors();
+        }
+
+        function retrainParser() {
+            if (!confirm('Czy na pewno chcesz uruchomić retrening parsera AI?')) {
+                return;
+            }
+            
+            $.ajax({
+                url: '/api/baza-ai/parser/retrain',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ type: 'full' }),
+                success: function(response) {
+                    if (response.success) {
+                        alert(`✅ ${response.message}\nCzas: ${response.estimated_time}`);
+                    } else {
+                        alert('❌ Błąd: ' + response.error);
+                    }
+                },
+                error: function() {
+                    alert('❌ Błąd połączenia z serwerem');
+                }
+            });
+        }
+
+        console.log('📋 Baza AI: Contract management system loaded');
+    </script>
+</body>
+</html>

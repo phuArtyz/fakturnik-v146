@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block header_title %}<div style="margin-top: 20px;">{{ current_period }}</div>{% endblock %}
+
+{% block header_actions %}
+<!-- Period Navigation -->
+<div class="period-navigation">
+    <div class="btn-group" role="group">
+        {% if navigation.previous.available %}
+        <button type="button" class="btn btn-outline-secondary btn-sm" 
+                onclick="changePeriod('{{ navigation.previous.period_code }}')"
+                title="Previous Period">
+            ← Previous
+        </button>
+        {% endif %}
+        
+        <button type="button" class="btn btn-secondary btn-sm active" disabled>
+            {{ current_period }}
+        </button>
+        
+        {% if navigation.next.available %}
+        <button type="button" class="btn btn-outline-secondary btn-sm"
+                onclick="changePeriod('{{ navigation.next.period_code }}')"
+                title="Next Period">
+            Next →
+        </button>
+        {% endif %}
+    </div>
+    
+    <!-- Period Dropdown -->
+    <div class="dropdown ms-3">
+        <select id="periodSelector" class="form-select form-select-sm" 
+                onchange="changePeriod(this.value)" style="min-width: 180px;">
+            {% for period in available_periods %}
+            <option value="{{ period }}" {% if period == current_period %}selected{% endif %}>
+                {{ period }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+    
+    <!-- Actions -->
+    <div class="ms-3">
+        <button type="button" class="btn btn-primary btn-sm" 
+                onclick="recalculateAllAgents()" 
+                id="recalculateAllBtn">
+            <i class="fas fa-sync-alt"></i> Recalculate All
+        </button>
+        
+        <div class="dropdown d-inline-block ms-2">
+            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" 
+                    type="button" 
+                    data-bs-toggle="dropdown">
+                <i class="fas fa-download"></i> Export
+            </button>
+            <ul class="dropdown-menu">
+                <li><a class="dropdown-item" href="#" onclick="exportData('json')">JSON</a></li>
+                <li><a class="dropdown-item" href="#" onclick="exportData('csv')">CSV</a></li>
+                <li><a class="dropdown-item" href="#" onclick="exportData('excel')">Excel</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="billing-dashboard">
+    
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay d-none">
+        <div class="loading-spinner">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <div class="mt-2">Calculating balances...</div>
+        </div>
+    </div>
+    
+    <!-- KPI Cards Section -->
+    <div class="kpi-section mb-4">
+        <div class="row g-3">
+            <!-- Total Revenue Card -->
+            <div class="col-xl-3 col-lg-6">
+                <div class="kpi-card kpi-revenue">
+                    <div class="kpi-content">
+                        <div class="kpi-icon">
+                            <i class="fas fa-euro-sign"></i>
+                        </div>
+                        <div class="kpi-details">
+                            <div class="kpi-label">Łączny Przychód</div>
+                            <div class="kpi-value" id="kpiRevenueValue">€0.00</div>
+                            <div class="kpi-trend" id="kpiRevenueTrend">
+                                <i class="fas fa-arrow-up"></i> 0.0%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-chart">
+                        <canvas id="revenueChart" width="80" height="30"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Total Costs Card -->
+            <div class="col-xl-3 col-lg-6">
+                <div class="kpi-card kpi-costs">
+                    <div class="kpi-content">
+                        <div class="kpi-icon">
+                            <i class="fas fa-calculator"></i>
+                        </div>
+                        <div class="kpi-details">
+                            <div class="kpi-label">Łączne Koszty</div>
+                            <div class="kpi-value" id="kpiCostsValue">€0.00</div>
+                            <div class="kpi-trend" id="kpiCostsTrend">
+                                <i class="fas fa-arrow-up"></i> 0.0%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-chart">
+                        <canvas id="costsChart" width="80" height="30"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Net Balance Card -->
+            <div class="col-xl-3 col-lg-6">
+                <div class="kpi-card kpi-balance">
+                    <div class="kpi-content">
+                        <div class="kpi-icon">
+                            <i class="fas fa-balance-scale"></i>
+                        </div>
+                        <div class="kpi-details">
+                            <div class="kpi-label">Saldo Netto</div>
+                            <div class="kpi-value" id="kpiBalanceValue">€0.00</div>
+                            <div class="kpi-trend" id="kpiBalanceTrend">
+                                <i class="fas fa-arrow-up"></i> 0.0%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-chart">
+                        <canvas id="balanceChart" width="80" height="30"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Invoices Due Card -->
+            <div class="col-xl-3 col-lg-6">
+                <div class="kpi-card kpi-invoices">
+                    <div class="kpi-content">
+                        <div class="kpi-icon">
+                            <i class="fas fa-file-invoice-dollar"></i>
+                        </div>
+                        <div class="kpi-details">
+                            <div class="kpi-label">Faktury Do Wystawienia</div>
+                            <div class="kpi-value" id="kpiInvoicesValue">0 agents</div>
+                            <div class="kpi-trend" id="kpiInvoicesTrend">
+                                <i class="fas fa-arrow-up"></i> 0.0%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kpi-chart">
+                        <canvas id="invoicesChart" width="80" height="30"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- KPI Metadata - Hidden to save space -->
+        <div class="kpi-metadata mt-2 d-none">
+            <div class="row">
+                <div class="col-md-8">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle"></i>
+                        <span id="kpiMetadata">Ładowanie danych KPI...</span>
+                    </small>
+                </div>
+                <div class="col-md-4 text-end">
+                    <small class="text-muted">
+                        Ostatnia aktualizacja: <span id="lastUpdated">{{ last_updated }}</span>
+                        <button class="btn btn-sm btn-link p-0 ms-2" 
+                                onclick="refreshKPIs()" 
+                                title="Odśwież KPI">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Agent Balances Table Section -->
+    <div class="table-section">
+        <div class="card">
+            <div class="card-header">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-table"></i> Bilanse Ajentów
+                        </h5>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="table-controls">
+                            <!-- Search -->
+                            <div class="input-group input-group-sm">
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="searchInput" 
+                                       placeholder="Szukaj ajentów..."
+                                       onkeyup="handleSearch(event)">
+                                <button class="btn btn-outline-secondary" 
+                                        type="button" 
+                                        onclick="clearSearch()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Page Size -->
+                            <select id="pageSizeSelector" 
+                                    class="form-select form-select-sm ms-2" 
+                                    onchange="changePageSize(this.value)"
+                                    style="width: auto;">
+                                <option value="10">10</option>
+                                <option value="25" selected>25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body p-0">
+                <!-- Agent Balances Table -->
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm mb-0" id="agentBalancesTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th class="sortable" data-sort="agent_name">
+                                    Ajent <i class="fas fa-sort ms-1"></i>
+                                </th>
+                                <th class="sortable text-center" data-sort="city">
+                                    Miasto <i class="fas fa-sort ms-1"></i>
+                                </th>
+                                <th class="sortable text-end" data-sort="total_rooms">
+                                    Sale <i class="fas fa-sort ms-1"></i>
+                                </th>
+                                <th class="sortable text-end" data-sort="agent_share">
+                                    Przychód (52%) <i class="fas fa-sort ms-1"></i>
+                                </th>
+                                <th class="sortable text-end" data-sort="total_costs">
+                                    Koszty <i class="fas fa-sort ms-1"></i>
+                                </th>
+                                <th class="sortable text-end" data-sort="monthly_balance">
+                                    Miesięczny <i class="fas fa-sort ms-1"></i>
+                                </th>
+                                <th class="sortable text-end" data-sort="current_cumulative">
+                                    Kumulatywny <i class="fas fa-sort ms-1"></i>
+                                </th>
+                                <th class="text-center">Faktura</th>
+                                <th class="text-center">Akcje</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agentBalancesBody">
+                            <!-- Data will be loaded here -->
+                            <tr>
+                                <td colspan="9" class="text-center py-4">
+                                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    Ładowanie bilansów ajentów...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="table-pagination">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <small class="text-muted" id="paginationInfo">
+                                Loading...
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <nav aria-label="Table pagination">
+                                <ul class="pagination pagination-sm justify-content-end mb-0" id="paginationControls">
+                                    <!-- Pagination controls will be generated here -->
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Agent Details Modal -->
+    <div class="modal fade" id="agentDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Agent Details - <span id="modalAgentName"></span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="agentDetailsContent">
+                        <!-- Agent details will be loaded here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="recalculateAgentFromModal()">
+                        <i class="fas fa-sync-alt"></i> Recalculate
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notifications -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="successToast" class="toast text-bg-success" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="successToastBody">
+                Success message
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+    
+    <div id="errorToast" class="toast text-bg-danger" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="errorToastBody">
+                Error message
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript Data -->
+<script>
+    // Template data for JavaScript
+    window.billingDashboardData = {
+        currentPeriod: '{{ current_period }}',
+        totalAgents: {{ total_agents }},
+        dashboardVersion: '{{ dashboard_version }}',
+        currentUser: '{{ current_user }}',
+        availablePeriods: {{ available_periods | tojson }},
+        navigation: {{ navigation | tojson }},
+        periodInfo: {{ period_info | tojson }}
+    };
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- Billing Dashboard JavaScript -->
+<script src="/static/js/billing-dashboard.js?v={{ dashboard_version }}"></script>
+
+<!-- Custom CSS -->
+<link rel="stylesheet" href="/static/css/billing-dashboard.css?v={{ dashboard_version }}">
+{% endblock %}

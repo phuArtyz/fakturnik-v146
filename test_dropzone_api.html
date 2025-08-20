@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Dropzone API</title>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <h1>Test Dropzone API Response</h1>
+    <div id="results"></div>
+    
+    <script>
+    async function testAPI() {
+        try {
+            console.log('🔄 Fetching dropzone processing files...');
+            
+            const response = await fetch('/api/dropzone-processing-files?page=1&limit=10');
+            const result = await response.json();
+            
+            console.log('📊 API Response:', result);
+            
+            const resultsDiv = document.getElementById('results');
+            
+            if (result.success && result.files) {
+                let html = `<h2>Success! Found ${result.files.length} files</h2>`;
+                html += `<p>Pagination: ${JSON.stringify(result.pagination)}</p>`;
+                
+                html += '<table border="1"><tr><th>File ID</th><th>Filename</th><th>Kontrahent</th><th>Status</th></tr>';
+                
+                result.files.forEach(file => {
+                    html += `<tr>
+                        <td>${file.file_id || 'N/A'}</td>
+                        <td>${file.filename || 'N/A'}</td>
+                        <td>${file.kontrahent || 'N/A'}</td>
+                        <td>${file.can_edit ? 'Can Edit' : 'Cannot Edit'}</td>
+                    </tr>`;
+                });
+                
+                html += '</table>';
+                resultsDiv.innerHTML = html;
+            } else {
+                resultsDiv.innerHTML = `<p style="color: red;">Error: ${result.error || 'API returned no success'}</p>`;
+            }
+            
+        } catch (error) {
+            console.error('❌ Test error:', error);
+            document.getElementById('results').innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+        }
+    }
+    
+    // Run test on page load
+    document.addEventListener('DOMContentLoaded', testAPI);
+    </script>
+</body>
+</html>

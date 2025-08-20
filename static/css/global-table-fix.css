@@ -1,0 +1,164 @@
+/* 
+ * Global Table Fix - Consistent styling for all tables
+ * Header: 60px height (in sidebar.css)
+ * Margin-top: 80px for all content containers
+ * Created: 2025-08-15
+ */
+
+/* Standard container margin for all pages with tables */
+.content-container,
+.users-container,
+.agents-container,
+.locations-container,
+.revenue-container,
+.billing-container,
+.ai-container,
+.main-content {
+    padding: 0 20px;
+    margin: 0;
+    margin-top: 80px !important; /* Extra space after 60px header */
+}
+
+/* For containers that already have margin-top, override it */
+[style*="margin-top"] {
+    margin-top: 80px !important;
+}
+
+/* Table wrapper standard */
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+/* Action buttons standard - beautiful style from users table */
+.btn-action {
+    background: transparent;
+    border: 1px solid #dee2e6;
+    color: #6c757d;
+    padding: 6px 10px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 14px;
+    transition: all 0.2s ease;
+    margin: 0 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 32px;
+}
+
+.btn-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+/* View button - brand green */
+.btn-view {
+    background: #AFD117;
+    color: white;
+    border-color: #AFD117;
+}
+
+.btn-view:hover {
+    background: #9BC015;
+    color: white;
+    border-color: #9BC015;
+}
+
+/* Edit button - beautiful purple from users */
+.btn-edit {
+    background: #6563E3;
+    color: white;
+    border-color: #6563E3;
+}
+
+.btn-edit:hover {
+    background: #5859A3;
+    color: white;
+    border-color: #5859A3;
+}
+
+/* Delete button */
+.btn-delete {
+    background: #dc3545;
+    color: white;
+    border-color: #dc3545;
+}
+
+.btn-delete:hover {
+    background: #c82333;
+    color: white;
+    border-color: #c82333;
+}
+
+/* Legacy support for icon-only style */
+.action-icon {
+    background: transparent;
+    border: none;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s ease;
+    margin-right: 8px;
+}
+
+.edit-icon {
+    color: #6563E3;
+}
+
+.edit-icon:hover {
+    color: #5859A3;
+    transform: scale(1.1);
+}
+
+.delete-icon {
+    color: #dc3545;
+}
+
+.delete-icon:hover {
+    color: #c82333;
+    transform: scale(1.1);
+}
+
+/* Standard icon set from Font Awesome */
+/* 
+ * Remember these icons:
+ * fas fa-edit - Edit
+ * fas fa-trash - Delete
+ * fas fa-plus - Add
+ * fas fa-sync-alt - Refresh
+ * fas fa-search - Search
+ * fas fa-building - Buildings/Locations
+ * fas fa-users - Users/Agents
+ * fas fa-file-invoice-dollar - Invoices
+ * fas fa-chart-line - Revenue
+ * fas fa-calculator - Billing
+ * fas fa-robot - AI
+ */
+
+/* ✅ GLOBAL TABLE HEADERS - CONSISTENT STYLING */
+.table thead th,
+.elegant-table thead th {
+    background-color: #f8f9fa !important;
+    color: #495057 !important;
+    font-weight: 600 !important;
+    border-bottom: 3px solid #AFD117 !important;
+    padding: 12px 15px !important;
+    font-size: 12px !important;
+    letter-spacing: 0.5px;
+}
+
+/* Table body consistency */
+.table tbody td,
+.elegant-table tbody td {
+    padding: 12px 15px;
+    font-size: 13px;
+    border-color: #e9ecef;
+    vertical-align: middle;
+}
+
+.table tbody tr:hover,
+.elegant-table tbody tr:hover {
+    background: #f8f9fa;
+}

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Iframe Performance</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+        }
+        .performance-log {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .test-button {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .test-button:hover {
+            background: #98c214;
+        }
+        .timing {
+            font-weight: bold;
+            color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 Test Wydajności Iframe Preview</h1>
+    
+    <div class="test-container">
+        <h3>Test Performance</h3>
+        <button class="test-button" onclick="testLocalPreview()">Test Lokalny</button>
+        <button class="test-button" onclick="testProductionPreview()">Test Produkcja</button>
+        <button class="test-button" onclick="testDirectFile()">Test Bezpośredni Plik</button>
+        <button class="test-button" onclick="clearLog()">Wyczyść Log</button>
+        
+        <div id="performanceLog" class="performance-log"></div>
+    </div>
+    
+    <div class="test-container">
+        <h3>Iframe Test</h3>
+        <iframe id="testIframe" src="about:blank"></iframe>
+    </div>
+
+    <script>
+        let performanceLog = document.getElementById('performanceLog');
+        let testIframe = document.getElementById('testIframe');
+        
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            performanceLog.innerHTML += `[${timestamp}] ${message}\n`;
+            performanceLog.scrollTop = performanceLog.scrollHeight;
+            console.log(message);
+        }
+        
+        function clearLog() {
+            performanceLog.innerHTML = '';
+        }
+        
+        function testIframePerformance(url, testName) {
+            log(`🚀 ${testName} - START`);
+            const startTime = performance.now();
+            
+            // Reset iframe
+            testIframe.src = 'about:blank';
+            
+            setTimeout(() => {
+                // Set up timing
+                testIframe.onload = function() {
+                    const loadTime = performance.now() - startTime;
+                    log(`✅ ${testName} - LOADED in ${loadTime.toFixed(2)}ms`);
+                };
+                
+                testIframe.onerror = function() {
+                    const errorTime = performance.now() - startTime;
+                    log(`❌ ${testName} - ERROR after ${errorTime.toFixed(2)}ms`);
+                };
+                
+                // Start loading
+                log(`📡 ${testName} - Loading: ${url}`);
+                testIframe.src = url;
+                
+                // Timeout check
+                setTimeout(() => {
+                    if (testIframe.src === url && !testIframe.contentDocument?.readyState === 'complete') {
+                        const timeoutTime = performance.now() - startTime;
+                        log(`⏰ ${testName} - Still loading after ${timeoutTime.toFixed(2)}ms...`);
+                    }
+                }, 2000);
+                
+                setTimeout(() => {
+                    if (testIframe.src === url && !testIframe.contentDocument?.readyState === 'complete') {
+                        const timeoutTime = performance.now() - startTime;
+                        log(`🐌 ${testName} - TIMEOUT after ${timeoutTime.toFixed(2)}ms`);
+                    }
+                }, 10000);
+                
+            }, 100);
+        }
+        
+        function testLocalPreview() {
+            testIframePerformance('http://localhost:5032/preview/dropzone_1DxuuU-1FLWP5-rtUxZUqrhLMnhgR63ji.jpg', 'LOKALNY');
+        }
+        
+        function testProductionPreview() {
+            testIframePerformance('https://fakturnik.artyz.pl/preview/dropzone_1DxuuU-1FLWP5-rtUxZUqrhLMnhgR63ji.jpg', 'PRODUKCJA');
+        }
+        
+        function testDirectFile() {
+            // Test direct file access if available
+            testIframePerformance('/static/images/logo.png', 'DIRECT FILE');
+        }
+        
+        // Auto-start local test
+        window.addEventListener('load', () => {
+            log('🎯 Iframe Performance Test Ready');
+            log('📝 Kliknij przyciski aby przetestować różne źródła');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Szczegóły Bilansu</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* Page Header */
+        .page-header {
+            background: #143134;
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+            margin-top: 0;
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Table styling */
+        .table th {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+        
+        .table td {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+
+        /* PERFECT PATTERN - Szare nagłówki z zieloną linią */
+        .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+            font-family: 'TransformaSans', sans-serif !important;
+            font-size: 14px !important;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.btn-secondary {
+            background: #6c757d;
+        }
+
+        .google-btn.btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        /* Summary cards */
+        .summary-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .summary-card h6 {
+            color: #143134;
+            font-size: 14px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-card .value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .summary-card .subtext {
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .card-revenue .value { color: #17a2b8; }
+        .card-costs .value { color: #dc3545; }
+        .card-balance .value { color: #AFD117; }
+        .card-balance.negative .value { color: #dc3545; }
+
+        /* Section headers */
+        .section-header {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            border-left: 4px solid #AFD117;
+            margin: 30px 0 15px 0;
+            font-weight: 600;
+            color: #143134;
+        }
+
+        /* Status indicators */
+        .balance-positive {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .balance-negative {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .balance-zero {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        /* Loading state */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .loading i {
+            font-size: 2rem;
+            color: #AFD117;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            color: #ddd;
+            margin-bottom: 15px;
+        }
+
+        /* Polish number formatting */
+        .amount {
+            text-align: right;
+            font-weight: 500;
+        }
+
+        /* Expandable business unit rows */
+        .business-unit-row {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .business-unit-row:hover {
+            background-color: #f8f9fa;
+        }
+
+        .business-unit-detail {
+            display: none;
+            background-color: #ffffff;
+        }
+
+        .business-unit-detail td {
+            padding-left: 50px;
+            border-top: none;
+            font-size: 12px;
+            color: #6c757d;
+        }
+
+        .expand-icon {
+            transition: transform 0.2s ease;
+            color: #AFD117;
+            font-size: 14px;
+        }
+
+        .expand-icon.expanded {
+            transform: rotate(90deg);
+        }
+
+        /* Detail breakdown styling */
+        .detail-breakdown {
+            margin: 10px 0;
+        }
+
+        .detail-breakdown h6 {
+            font-size: 12px;
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 8px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 11px;
+        }
+
+        .detail-item:not(:last-child) {
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .detail-category {
+            font-weight: 500;
+        }
+
+        .detail-przedmiot {
+            font-size: 10px;
+            color: #8a8a8a;
+            font-style: italic;
+        }
+
+        /* Breadcrumb */
+        .breadcrumb {
+            background: none;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+
+        .breadcrumb-item a {
+            color: #AFD117;
+            text-decoration: none;
+        }
+
+        .breadcrumb-item a:hover {
+            text-decoration: underline;
+        }
+
+        /* Period info */
+        .period-info {
+            background: #e7f3ff;
+            padding: 10px 15px;
+            border-radius: 6px;
+            border-left: 4px solid #007bff;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+
+        /* Billing mode indicator */
+        .billing-mode {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .billing-mode.separate {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .billing-mode.combined {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        /* Revenue breakdown */
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .breakdown-item:last-child {
+            border-bottom: none;
+            font-weight: 600;
+        }
+
+        .breakdown-label {
+            color: #6c757d;
+        }
+
+        .breakdown-value {
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-user-circle"></i> Szczegóły Bilansu
+        </div>
+        <div class="header-actions">
+            <button class="google-btn btn-secondary" onclick="history.back()">
+                <i class="fas fa-arrow-left"></i> Powrót
+            </button>
+            <button class="google-btn" onclick="exportAgentBalance()">
+                <i class="fas fa-download"></i> Eksport
+            </button>
+        </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/bilanse">Bilanse</a></li>
+                <li class="breadcrumb-item active" aria-current="page" id="agentBreadcrumb">Ajent</li>
+            </ol>
+        </nav>
+
+        <!-- Period Info -->
+        <div class="period-info">
+            <strong>Okres rozliczeniowy:</strong> <span id="periodDisplay">{{ current_period or 'Wybierz okres' }}</span>
+            <span class="float-end">
+                <label for="periodSelect" class="me-2">Zmień okres:</label>
+                <select id="periodSelect" class="form-select form-select-sm d-inline-block w-auto" onchange="changePeriod()">
+                    {% for period in periods %}
+                    <option value="{{ period }}" {% if period == current_period %}selected{% endif %}>{{ period }}</option>
+                    {% endfor %}
+                </select>
+            </span>
+        </div>
+
+        <!-- Agent Summary Cards -->
+        <div id="summarySection" style="display: none;">
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="summary-card card-revenue">
+                        <h6>Przychody (52%)</h6>
+                        <div class="value" id="totalRevenue">0,00 zł</div>
+                        <div class="subtext" id="revenueDetails">0 faktur</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-card card-costs">
+                        <h6>Koszty</h6>
+                        <div class="value" id="totalCosts">0,00 zł</div>
+                        <div class="subtext" id="costDetails">0 kategorii</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-card card-balance" id="balanceCard">
+                        <h6>Bilans okresu</h6>
+                        <div class="value" id="totalBalance">0,00 zł</div>
+                        <div class="subtext" id="balanceStatus">Rozliczony</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="summary-card">
+                        <h6>Podmioty</h6>
+                        <div class="value" id="businessUnitsCount">0</div>
+                        <div class="subtext">
+                            <span class="billing-mode" id="billingMode">Separate</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Business Units Details -->
+        <div id="businessUnitsSection" style="display: none;">
+            <div class="section-header">
+                <i class="fas fa-building"></i> Podmioty gospodarze
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th width="30px"></th>
+                            <th>Nazwa podmiotu</th>
+                            <th>Lokalizacja</th>
+                            <th width="120px" class="text-end">Przychód</th>
+                            <th width="120px" class="text-end">Koszty</th>
+                            <th width="120px" class="text-end">Bilans</th>
+                            <th width="80px" class="text-center">Sale</th>
+                        </tr>
+                    </thead>
+                    <tbody id="businessUnitsTableBody">
+                        <!-- Data will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Revenue Breakdown -->
+        <div id="revenueSection" style="display: none;">
+            <div class="section-header">
+                <i class="fas fa-chart-pie"></i> Podział przychodów (wszystkie podmioty)
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">Szczegóły przychodów</h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="revenueBreakdown">
+                                <!-- Revenue breakdown will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="mb-0">Podział kosztów</h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="costBreakdown">
+                                <!-- Cost breakdown will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="loading">
+            <i class="fas fa-spinner"></i>
+            <p>Ładowanie szczegółów bilansu...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="empty-state" style="display: none;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h5>Błąd ładowania</h5>
+            <p id="errorMessage">Wystąpił błąd podczas ładowania szczegółów bilansu.</p>
+            <button class="google-btn" onclick="loadAgentBalance()">
+                <i class="fas fa-retry"></i> Spróbuj ponownie
+            </button>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+
+    <script>
+        // Extract agent ID from URL
+        const agentId = {{ agent_id }};
+        let currentPeriod = '{{ current_period or "" }}';
+
+        // Polish number formatting
+        function formatAmount(amount) {
+            return new Intl.NumberFormat('pl-PL', {
+                style: 'decimal',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+                useGrouping: true
+            }).format(amount).replace(/\u00A0/g, ' ') + ' zł';
+        }
+
+        // Format balance with color coding
+        function formatBalance(amount, showSign = false) {
+            const formatted = formatAmount(Math.abs(amount));
+            const prefix = showSign && amount !== 0 ? (amount > 0 ? '+' : '-') : '';
+            return prefix + formatted;
+        }
+
+        // Get balance CSS class
+        function getBalanceClass(amount) {
+            if (amount > 0) return 'balance-positive';
+            if (amount < 0) return 'balance-negative';
+            return 'balance-zero';
+        }
+
+        // Change period
+        function changePeriod() {
+            const newPeriod = document.getElementById('periodSelect').value;
+            if (newPeriod !== currentPeriod) {
+                const url = new URL(window.location);
+                url.searchParams.set('period', newPeriod);
+                window.location.href = url.toString();
+            }
+        }
+
+        // Load agent balance details
+        function loadAgentBalance() {
+            if (!currentPeriod) {
+                showErrorState('Nie wybrano okresu rozliczeniowego');
+                return;
+            }
+
+            showLoadingState();
+
+            fetch(`/bilanse/api/bilanse/agent/${agentId}?period=${encodeURIComponent(currentPeriod)}`)
+                .then(response => response.json())
+                .then(data => {
+                    hideAllStates();
+                    
+                    if (data.error) {
+                        showErrorState(data.error);
+                        return;
+                    }
+
+                    // Update page with agent balance data
+                    updateAgentDetails(data.agent_balance);
+                })
+                .catch(error => {
+                    console.error('Error loading agent balance:', error);
+                    hideAllStates();
+                    showErrorState('Błąd połączenia z serwerem');
+                });
+        }
+
+        // Update page with agent balance details
+        function updateAgentDetails(balance) {
+            // Update breadcrumb
+            document.getElementById('agentBreadcrumb').textContent = balance.agent_name || `Ajent ${agentId}`;
+            
+            // Update period display
+            document.getElementById('periodDisplay').textContent = balance.period;
+
+            // Update summary cards
+            document.getElementById('totalRevenue').textContent = formatAmount(balance.total_revenue);
+            document.getElementById('totalCosts').textContent = formatAmount(balance.total_costs);
+            document.getElementById('totalBalance').textContent = formatBalance(balance.total_balance, true);
+            
+            // Update balance card styling
+            const balanceCard = document.getElementById('balanceCard');
+            balanceCard.className = 'summary-card card-balance ' + (balance.total_balance < 0 ? 'negative' : '');
+            
+            // Update details
+            document.getElementById('revenueDetails').textContent = `${balance.business_units.length} podmiotów`;
+            document.getElementById('costDetails').textContent = 'Proporcjonalnie';
+            document.getElementById('balanceStatus').textContent = balance.requires_invoice ? 'Do rozliczenia' : 'Rozliczony';
+            document.getElementById('businessUnitsCount').textContent = balance.business_units.length;
+            
+            // Update billing mode
+            const billingModeElement = document.getElementById('billingMode');
+            billingModeElement.textContent = balance.billing_mode === 'combined' ? 'Łączone' : 'Oddzielne';
+            billingModeElement.className = `billing-mode ${balance.billing_mode}`;
+
+            // Build business units table
+            buildBusinessUnitsTable(balance.business_units);
+            
+            // Build revenue breakdown (moved to expandable details)
+            // buildRevenueBreakdown(balance);
+            
+            // Show all sections
+            document.getElementById('summarySection').style.display = 'block';
+            document.getElementById('businessUnitsSection').style.display = 'block';
+            document.getElementById('revenueSection').style.display = 'block';
+        }
+
+        // Build business units table with expandable details
+        function buildBusinessUnitsTable(businessUnits) {
+            const tbody = document.getElementById('businessUnitsTableBody');
+            tbody.innerHTML = '';
+
+            if (!businessUnits || businessUnits.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="7" class="text-center text-muted">Brak przypisanych podmiotów</td>';
+                tbody.appendChild(row);
+                return;
+            }
+
+            businessUnits.forEach((bu, index) => {
+                // Main business unit row
+                const mainRow = document.createElement('tr');
+                mainRow.className = 'business-unit-row';
+                mainRow.onclick = () => toggleBusinessUnitDetails(index);
+                
+                mainRow.innerHTML = `
+                    <td>
+                        <i id="icon-bu-${index}" class="fas fa-caret-right expand-icon"></i>
+                    </td>
+                    <td><strong>${bu.business_unit_name}</strong></td>
+                    <td>${bu.location_name || 'Nieznana'}</td>
+                    <td class="amount">${formatAmount(bu.revenue.agent_share)}</td>
+                    <td class="amount">${formatAmount(bu.costs.total_cost)}</td>
+                    <td class="amount ${getBalanceClass(bu.balance)}">
+                        <strong>${formatBalance(bu.balance, true)}</strong>
+                    </td>
+                    <td class="text-center">${bu.room_count}</td>
+                `;
+                tbody.appendChild(mainRow);
+
+                // Detail row (initially hidden)
+                const detailRow = document.createElement('tr');
+                detailRow.className = `business-unit-detail detail-bu-${index}`;
+                detailRow.innerHTML = `
+                    <td></td>
+                    <td colspan="6">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="detail-breakdown">
+                                    <h6><i class="fas fa-chart-line text-success"></i> Szczegóły przychodów</h6>
+                                    <div class="detail-item">
+                                        <span class="detail-category">Przychód brutto:</span>
+                                        <span>${formatAmount(bu.revenue.total_amount)}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-category">Udział ajenta (52%):</span>
+                                        <span><strong>${formatAmount(bu.revenue.agent_share)}</strong></span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-category">Marketing (10%):</span>
+                                        <span>${formatAmount(bu.revenue.marketing_share)}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-category">Marża firmy (38%):</span>
+                                        <span>${formatAmount(bu.revenue.company_margin)}</span>
+                                    </div>
+                                    <div class="detail-item">
+                                        <span class="detail-category">Liczba faktur:</span>
+                                        <span>${bu.revenue.invoice_count || 0}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="detail-breakdown">
+                                    <h6><i class="fas fa-file-invoice text-danger"></i> Struktura kosztów</h6>
+                                    ${buildCostBreakdown(bu.costs.breakdown_by_category)}
+                                    <div class="detail-item" style="border-top: 2px solid #dee2e6; margin-top: 8px; padding-top: 8px;">
+                                        <span class="detail-category"><strong>RAZEM:</strong></span>
+                                        <span><strong>${formatAmount(bu.costs.total_cost)}</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-12">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle"></i> 
+                                    CSV ID: <code>${bu.csv_id || 'Brak'}</code> | 
+                                    Proporcja kosztów: ${(bu.costs.proportion * 100).toFixed(1)}% 
+                                    (${bu.room_count} z ${bu.costs.room_count || 'N/A'} sal)
+                                </small>
+                            </div>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(detailRow);
+            });
+        }
+
+        // Build cost breakdown for detail view
+        function buildCostBreakdown(breakdownByCategory) {
+            if (!breakdownByCategory || Object.keys(breakdownByCategory).length === 0) {
+                return '<div class="detail-item"><span class="text-muted">Brak kosztów</span></div>';
+            }
+
+            let html = '';
+            for (const [costKey, data] of Object.entries(breakdownByCategory)) {
+                const category = data.category || costKey;
+                const przedmiot = data.przedmiot || '';
+                
+                html += `
+                    <div class="detail-item">
+                        <div>
+                            <div class="detail-category">${category}</div>
+                            ${przedmiot ? `<div class="detail-przedmiot">${przedmiot}</div>` : ''}
+                        </div>
+                        <span>${formatAmount(data.final_amount)}</span>
+                    </div>
+                `;
+            }
+            return html;
+        }
+
+        // Toggle business unit details
+        function toggleBusinessUnitDetails(index) {
+            const detailRows = document.querySelectorAll(`.detail-bu-${index}`);
+            const icon = document.getElementById(`icon-bu-${index}`);
+            const isExpanded = detailRows[0] && detailRows[0].style.display !== 'none';
+            
+            detailRows.forEach(row => {
+                row.style.display = isExpanded ? 'none' : 'table-row';
+            });
+            
+            if (icon) {
+                icon.className = isExpanded ? 'fas fa-caret-right expand-icon' : 'fas fa-caret-down expand-icon expanded';
+            }
+        }
+
+        // Build revenue and cost breakdown
+        function buildRevenueBreakdown(balance) {
+            // Revenue breakdown
+            const revenueBreakdown = document.getElementById('revenueBreakdown');
+            const totalRevenue = balance.business_units.reduce((sum, bu) => sum + bu.revenue.total_amount, 0);
+            
+            revenueBreakdown.innerHTML = `
+                <div class="breakdown-item">
+                    <span class="breakdown-label">Przychód brutto:</span>
+                    <span class="breakdown-value">${formatAmount(totalRevenue)}</span>
+                </div>
+                <div class="breakdown-item">
+                    <span class="breakdown-label">Udział ajenta (52%):</span>
+                    <span class="breakdown-value">${formatAmount(balance.total_revenue)}</span>
+                </div>
+                <div class="breakdown-item">
+                    <span class="breakdown-label">Marketing (10%):</span>
+                    <span class="breakdown-value">${formatAmount(totalRevenue * 0.10)}</span>
+                </div>
+                <div class="breakdown-item">
+                    <span class="breakdown-label">Marża firmy (38%):</span>
+                    <span class="breakdown-value">${formatAmount(totalRevenue * 0.38)}</span>
+                </div>
+            `;
+
+            // Cost breakdown
+            const costBreakdown = document.getElementById('costBreakdown');
+            if (balance.business_units.length > 0 && balance.business_units[0].costs.breakdown_by_category) {
+                let costHtml = '';
+                const categories = balance.business_units[0].costs.breakdown_by_category;
+                
+                for (const [costKey, data] of Object.entries(categories)) {
+                    const category = data.category || costKey;
+                    const przedmiot = data.przedmiot || '';
+                    
+                    // Display category with przedmiot in smaller font if available
+                    const displayLabel = przedmiot ? 
+                        `${category}<br><small style="font-size: 11px; color: #6c757d;">${przedmiot}</small>` : 
+                        category;
+                    
+                    costHtml += `
+                        <div class="breakdown-item">
+                            <span class="breakdown-label">${displayLabel}</span>
+                            <span class="breakdown-value">${formatAmount(data.final_amount)}</span>
+                        </div>
+                    `;
+                }
+                
+                costBreakdown.innerHTML = costHtml + `
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">RAZEM:</span>
+                        <span class="breakdown-value">${formatAmount(balance.total_costs)}</span>
+                    </div>
+                `;
+            } else {
+                costBreakdown.innerHTML = `
+                    <div class="breakdown-item">
+                        <span class="breakdown-label">Łączne koszty:</span>
+                        <span class="breakdown-value">${formatAmount(balance.total_costs)}</span>
+                    </div>
+                `;
+            }
+        }
+
+        // State management
+        function showLoadingState() {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('errorState').style.display = 'none';
+            hideAllSections();
+        }
+
+        function showErrorState(message) {
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('errorState').style.display = 'block';
+            document.getElementById('errorMessage').textContent = message;
+            hideAllSections();
+        }
+
+        function hideAllStates() {
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('errorState').style.display = 'none';
+        }
+
+        function hideAllSections() {
+            document.getElementById('summarySection').style.display = 'none';
+            document.getElementById('businessUnitsSection').style.display = 'none';
+            document.getElementById('revenueSection').style.display = 'none';
+        }
+
+        // Export function
+        function exportAgentBalance() {
+            if (!currentPeriod) {
+                alert('Nie wybrano okresu do eksportu');
+                return;
+            }
+            
+            // TODO: Implement agent balance export
+            alert('Funkcja eksportu w przygotowaniu');
+        }
+
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', function() {
+            if (currentPeriod) {
+                loadAgentBalance();
+            } else {
+                showErrorState('Nie wybrano okresu rozliczeniowego');
+            }
+        });
+    </script>
+</body>
+</html>

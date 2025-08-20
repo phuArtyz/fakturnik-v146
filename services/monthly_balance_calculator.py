@@ -7,9 +7,8 @@ import os
 import logging
 from datetime import datetime
 from typing import Dict, List, Optional, Any
-from services.cost_service import cost_service
 from services.revenue_service import get_revenue_service
-from services.system_memory_wrapper import get_system_memory
+from services.system_memory import get_system_memory
 
 logger = logging.getLogger(__name__)
 
@@ -183,8 +182,11 @@ class MonthlyBalanceCalculator:
     def _get_business_unit_costs(self, agent_id: int, business_unit: Dict, period: str) -> Dict[str, Any]:
         """Pobiera koszty dla business unit z cost_service"""
         try:
-            # Użyj cost_service do obliczenia kosztów ajenta
-            agent_costs = cost_service.get_agent_costs_for_period(agent_id, period)
+            # Lazy import - używamy database zamiast Google Sheets
+            from services.database_cost_service import database_cost_service
+            
+            # Użyj database_cost_service do obliczenia kosztów ajenta
+            agent_costs = database_cost_service.get_agent_costs_for_period(agent_id, period)
             
             if 'error' in agent_costs:
                 logger.warning(f"⚠️ Błąd kosztów dla ajenta {agent_id}: {agent_costs['error']}")

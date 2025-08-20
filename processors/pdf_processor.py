@@ -15,10 +15,59 @@ logger = logging.getLogger(__name__)
 # Initialize image processor
 image_processor = ImageProcessor()
 
+def detect_file_type_by_content(file_path):
+    """
+    Detekuje rzeczywisty typ pliku na podstawie zawartości (nagłówków), nie rozszerzenia
+    """
+    try:
+        with open(file_path, 'rb') as f:
+            header = f.read(16)  # Czytamy pierwsze 16 bajtów
+        
+        # PDF: zaczyna się od %PDF-
+        if header.startswith(b'%PDF-'):
+            return '.pdf'
+        
+        # JPEG: zaczyna się od FF D8 FF
+        if header.startswith(b'\xff\xd8\xff'):
+            return '.jpg'
+        
+        # PNG: zaczyna się od 89 50 4E 47 0D 0A 1A 0A
+        if header.startswith(b'\x89PNG\r\n\x1a\n'):
+            return '.png'
+        
+        # GIF: zaczyna się od GIF87a lub GIF89a
+        if header.startswith(b'GIF87a') or header.startswith(b'GIF89a'):
+            return '.gif'
+        
+        # HEIC: może mieć różne nagłówki, sprawdzamy ftyp i HEIC
+        if b'ftyp' in header and (b'heic' in header.lower() or b'heix' in header.lower()):
+            return '.heic'
+        
+        # Fallback: jeśli nie rozpoznano, zwróć oryginalne rozszerzenie
+        return os.path.splitext(file_path)[1].lower()
+        
+    except Exception as e:
+        logger.error(f"❌ Błąd detekcji typu pliku {file_path}: {e}")
+        return os.path.splitext(file_path)[1].lower()
+
 def is_image_file(filename):
-    """Check if file is a supported image format"""
-    ext = os.path.splitext(filename)[1].lower()
-    return ext in {'.jpg', '.jpeg', '.png', '.heic'}
+    """Check if file is a supported image format - now using content-based detection"""
+    # Jeśli filename to ścieżka do pliku, użyj detekcji na podstawie zawartości
+    if os.path.exists(filename):
+        actual_ext = detect_file_type_by_content(filename)
+        original_ext = os.path.splitext(filename)[1].lower()
+        
+        # Loguj różnicę jeśli wykryto niepoprawne rozszerzenie
+        if original_ext != actual_ext:
+            logger.warning(f"🚨 WYKRYTO NIEPOPRAWNE ROZSZERZENIE! Plik: {filename}")
+            logger.warning(f"   Rozszerzenie w nazwie: {original_ext}")
+            logger.warning(f"   Rzeczywisty typ pliku: {actual_ext}")
+        
+        return actual_ext in {'.jpg', '.jpeg', '.png', '.heic'}
+    else:
+        # Fallback dla nazw plików bez ścieżki
+        ext = os.path.splitext(filename)[1].lower()
+        return ext in {'.jpg', '.jpeg', '.png', '.heic'}
 
 def is_pdf_scanned(pdf_file):
     """Sprawdza czy PDF to skan czy tekstowy"""
@@ -37,45 +86,77 @@ def is_pdf_scanned(pdf_file):
         logger.error(f"❌ Błąd sprawdzania PDF: {str(e)}")
         return True
 
-def extract_text_from_document(file_obj, filename="document"):
+def extract_text_from_document(file_obj, filename="document", fast_mode=False):
     """GŁÓWNY PIPELINE: Obsługuje PDF i obrazy (JPG, PNG, HEIC)"""
     try:
-        # Check if it's an image
-        if is_image_file(filename):
-            return extract_text_from_image(file_obj, filename)
-        
-        # Otherwise process as PDF
-        return extract_text_from_pdf(file_obj)
+        # Handle both file paths (string) and file objects
+        if isinstance(file_obj, str):
+            # It's a file path - open and process
+            # 🔧 SERENA FIX: If no filename provided, extract from path
+            if filename == "document":
+                filename = os.path.basename(file_obj)
+            
+            logger.info(f"🔍 SERENA: Processing file path {file_obj} as filename {filename}")
+            logger.info(f"🔍 SERENA: is_image_file({filename}) = {is_image_file(filename)}")
+            
+            with open(file_obj, 'rb') as f:
+                if is_image_file(filename):
+                    logger.info(f"📸 SERENA: Processing as IMAGE: {filename}")
+                    return extract_text_from_image(f, filename, fast_mode=fast_mode)
+                else:
+                    logger.info(f"📄 SERENA: Processing as PDF: {filename}")
+                    return extract_text_from_pdf(f)
+        else:
+            # It's already a file object
+            logger.info(f"🔍 SERENA: Processing file object as filename {filename}")
+            if is_image_file(filename):
+                logger.info(f"📸 SERENA: Processing file object as IMAGE: {filename}")
+                return extract_text_from_image(file_obj, filename, fast_mode=fast_mode)
+            return extract_text_from_pdf(file_obj)
         
     except Exception as e:
         logger.error(f"❌ Błąd przetwarzania dokumentu: {str(e)}")
         return None, None
 
-def extract_text_from_image(image_file, filename):
+def extract_text_from_image(image_file, filename, fast_mode=False):
     """Extract text from image using preprocessing + Google Doc AI"""
     try:
-        logger.info(f"🖼️ Przetwarzanie obrazu: {filename}")
+        logger.info(f"🖼️ SERENA: Starting image processing for {filename}")
+        logger.info(f"🔍 SERENA: File type detected as image, filename extension: {os.path.splitext(filename)[1]}")
         
         # Save to temp file for processing
         with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(filename)[1]) as temp_file:
-            temp_file.write(image_file.read())
+            image_content = image_file.read()
+            logger.info(f"📄 SERENA: Read {len(image_content)} bytes from image file")
+            temp_file.write(image_content)
             temp_path = temp_file.name
+            logger.info(f"💾 SERENA: Saved image to temp path: {temp_path}")
         
+        processed_path = temp_path  # Initialize to avoid undefined variable error
         try:
-            # Preprocess image for better OCR
-            processed_path = process_image_for_ocr(temp_path)
+            # ⚡ FAST MODE: Skip heavy image preprocessing for speed
+            if fast_mode:
+                logger.info(f"⚡ FAST MODE: Skipping image preprocessing for faster processing")
+                processed_path = temp_path  # Use original file without preprocessing
+            else:
+                # Preprocess image for better OCR
+                logger.info(f"🔄 SERENA: Starting image preprocessing...")
+                processed_path = process_image_for_ocr(temp_path)
+                logger.info(f"✅ SERENA: Image preprocessing completed, output: {processed_path}")
             
             # Estimate quality
+            logger.info(f"🔍 SERENA: Estimating image quality...")
             quality = image_processor.estimate_quality(processed_path)
+            logger.info(f"📊 SERENA: Image quality assessment: {quality}")
             if quality['overall'] == 'poor':
                 logger.warning("⚠️ Niska jakość obrazu - wyniki OCR mogą być nieprecyzyjne")
             
             # Use Google Doc AI for OCR
             if GOOGLE_DOC_AI_AVAILABLE:
-                logger.info(f"🔍 Wysyłam obraz do Google Doc AI: {processed_path}")
+                logger.info(f"🔍 SERENA: Google Doc AI available, sending image: {processed_path}")
                 # Sprawdź rozmiar pliku
                 file_size = os.path.getsize(processed_path) / (1024 * 1024)  # MB
-                logger.info(f"📄 Rozmiar pliku: {file_size:.2f} MB")
+                logger.info(f"📄 SERENA: File size: {file_size:.2f} MB")
                 
                 with open(processed_path, 'rb') as processed_file:
                     # Określ mime_type na podstawie rozszerzenia
@@ -88,25 +169,28 @@ def extract_text_from_image(image_file, filename):
                     }
                     mime_type = mime_type_map.get(ext, 'image/jpeg')  # default to JPEG
                     
-                    logger.info(f"📸 Używam mime_type: {mime_type} dla {ext}")
+                    logger.info(f"📸 SERENA: Using mime_type: {mime_type} for extension {ext}")
+                    logger.info(f"🚀 SERENA: Calling Google Doc AI extract_with_google_doc_ai...")
                     text, structured_data = extract_with_google_doc_ai(processed_file, mime_type)
+                    logger.info(f"📥 SERENA: Google Doc AI returned - text: {type(text)} ({len(text) if text else 0} chars), structured_data: {type(structured_data)}")
                     
                     # Sprawdź czy to błąd zamiast danych
                     if isinstance(structured_data, dict) and 'error' in structured_data:
-                        logger.error(f"❌ {structured_data['error']}")
+                        logger.error(f"❌ SERENA: Google AI error detected: {structured_data['error']}")
                         # Zwróć błąd do użytkownika
                         return structured_data['error'], None
                     
                     if text:
-                        logger.info(f"✅ OCR zwrócił: {len(text)} znaków")
-                        logger.info(f"🔍 DEBUG - Pierwsze 500 znaków: {text[:500]}...")
+                        logger.info(f"✅ SERENA: OCR successful - returned {len(text)} characters")
+                        logger.info(f"🔍 SERENA: First 200 chars: {text[:200]}...")
                         if len(text.strip()) > 0:  # Zwróć jakikolwiek tekst dla obrazów
+                            logger.info(f"🎉 SERENA: JPG OCR SUCCESS! Returning text and structured data")
                             return text, structured_data
                         else:
-                            logger.warning(f"⚠️ OCR zwrócił za mało tekstu: {len(text.strip())} znaków")
-                            logger.warning(f"🔍 Pełny tekst OCR: '{text}'")
+                            logger.warning(f"⚠️ SERENA: OCR returned insufficient text: {len(text.strip())} characters")
+                            logger.warning(f"🔍 SERENA: Full OCR text: '{text}'")
                     else:
-                        logger.error("❌ Google Doc AI nie zwróciło żadnego tekstu")
+                        logger.error("❌ SERENA: Google Doc AI returned no text at all")
             else:
                 logger.error("❌ Google Doc AI niedostępne")
             
@@ -116,7 +200,7 @@ def extract_text_from_image(image_file, filename):
             # Cleanup temp files
             if os.path.exists(temp_path):
                 os.unlink(temp_path)
-            if processed_path != temp_path and os.path.exists(processed_path):
+            if 'processed_path' in locals() and processed_path != temp_path and os.path.exists(processed_path):
                 os.unlink(processed_path)
                 
     except Exception as e:

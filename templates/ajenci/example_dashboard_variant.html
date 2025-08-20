@@ -1,0 +1,117 @@
+{% extends "ajenci/base_dashboard.html" %}
+
+{% block page_title %}Example Agent Dashboard{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div class="header-title">
+        <i class="fas fa-star"></i>
+        Example Agent Dashboard
+    </div>
+    <div class="header-subtitle">
+        This is an example of how to create dashboard variations using the base template
+    </div>
+</div>
+{% endblock %}
+
+{% block breadcrumbs %}
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="/ajenci" style="color: #AFD117; text-decoration: none;">
+                <i class="fas fa-users me-1"></i>Ajenci
+            </a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">
+            Example Dashboard
+        </li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block main_content %}
+<!-- Example Custom Content -->
+<div class="business-units-section">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 1.5rem; font-weight: 600;">
+            <i class="fas fa-cog me-2"></i>Custom Dashboard Content
+        </h3>
+        <button class="btn btn-brand btn-sm">
+            <i class="fas fa-plus me-1"></i>Custom Action
+        </button>
+    </div>
+
+    <!-- Example Table with Different Content -->
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th style="font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">Example Column 1</th>
+                    <th style="font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">Example Column 2</th>
+                    <th style="font-family: 'TransformaSans', sans-serif !important; font-size: 14px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr style="border-bottom: 1px solid #dee2e6;">
+                    <td style="font-family: 'TransformaSans', sans-serif !important; color: black !important; font-size: 13px;">
+                        Sample Data 1
+                    </td>
+                    <td style="font-family: 'TransformaSans', sans-serif !important; color: black !important; font-size: 13px;">
+                        Sample Data 2
+                    </td>
+                    <td style="font-family: 'TransformaSans', sans-serif !important; font-size: 13px;">
+                        <button class="btn btn-sm btn-outline-secondary" style="font-family: 'TransformaSans', sans-serif !important; font-size: 12px;">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block sidebar_stats %}
+<!-- Custom Stats -->
+<div class="quick-stats">
+    <h4 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 1.2rem; margin-bottom: 1.5rem; font-weight: 600;">
+        <i class="fas fa-chart-pie me-2"></i>Custom Statistics
+    </h4>
+    
+    <div class="stat-item">
+        <span class="stat-label">Custom Metric 1:</span>
+        <span class="stat-value">42</span>
+    </div>
+    
+    <div class="stat-item">
+        <span class="stat-label">Custom Metric 2:</span>
+        <span class="stat-value" style="color: #dc3545;">
+            <i class="fas fa-triangle-exclamation me-1" style="font-size: 8px;"></i>
+            Warning
+        </span>
+    </div>
+    
+    <hr style="border-color: #dee2e6; margin: 1.5rem 0;">
+    
+    <div class="mt-4">
+        <h5 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 1rem; margin-bottom: 1rem; font-weight: 600;">
+            Custom Section
+        </h5>
+        <div style="background: #f8f9fa; padding: 0.75rem; border-radius: 6px; border-left: 3px solid #AFD117;">
+            <div style="font-weight: 600; font-size: 13px; color: #143134;">Custom Content</div>
+            <div style="font-size: 12px; color: #AFD117; font-weight: 600;">Using base template</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    console.log('Example dashboard variant loaded using base template system!');
+    
+    // Custom JavaScript for this dashboard variant
+    function customAction() {
+        alert('This is a custom action for this dashboard variant');
+    }
+</script>
+{% endblock %}

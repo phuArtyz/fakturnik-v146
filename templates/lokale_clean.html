@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block title %}Fakturnik - Lokale{% endblock %}
+{% block header_title %}🏢 Lokale{% endblock %}
+
+{% block header_actions %}
+<div class="d-flex align-items-center">
+    <button class="btn" style="background: #AFD117; color: white; border-color: #AFD117; margin-right: 10px;" onclick="showAddModal()">
+        <i class="fas fa-plus"></i> Dodaj lokal
+    </button>
+    <button class="btn" style="background: #6563E3; color: white; border-color: #6563E3;" onclick="loadLocations()">
+        <i class="fas fa-sync-alt"></i> Odśwież
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h4 class="text-primary" id="totalLocations">-</h4>
+                    <small class="text-muted">Łączne Lokale</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h4 class="text-success" id="totalRooms">-</h4>
+                    <small class="text-muted">Łączne Sale</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h4 class="text-info" id="totalEntities">-</h4>
+                    <small class="text-muted">Przypisane Podmioty</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h4 class="text-warning" id="avgUtilization">-</h4>
+                    <small class="text-muted">Śr. Wykorzystanie</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Locations Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-map-marker-alt"></i> Lista Lokali
+                <span id="locationCount" class="badge bg-primary ms-2">0</span>
+            </h5>
+        </div>
+        
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover" id="locationsTable">
+                    <thead style="background: #AFD117; color: white;">
+                        <tr>
+                            <th>Lokal</th>
+                            <th>Miasto</th>
+                            <th>Ulica</th>
+                            <th>Sale</th>
+                            <th>Status</th>
+                            <th>Notatki</th>
+                            <th class="text-center">Akcje</th>
+                        </tr>
+                    </thead>
+                    <tbody id="locationsTableBody">
+                        <tr>
+                            <td colspan="7" class="text-center py-4">
+                                <i class="fas fa-spinner fa-spin"></i> Ładowanie lokali...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Location Modal -->
+<div class="modal fade" id="addLocationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus text-primary"></i> Dodaj Nowy Lokal
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="addLocationForm">
+                    <div class="mb-3">
+                        <label for="locationCity" class="form-label">Miasto *</label>
+                        <input type="text" class="form-control" id="locationCity" required 
+                               placeholder="np. Warszawa">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="locationStreet" class="form-label">Ulica z numerem *</label>
+                        <input type="text" class="form-control" id="locationStreet" required 
+                               placeholder="np. Bacha 2">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="locationRooms" class="form-label">Liczba sal *</label>
+                        <input type="number" class="form-control" id="locationRooms" required 
+                               step="0.5" min="0" placeholder="1.0">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="locationNotes" class="form-label">Notatki</label>
+                        <textarea class="form-control" id="locationNotes" rows="2" 
+                                  placeholder="Dodatkowe informacje o lokalu..."></textarea>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Anuluj
+                </button>
+                <button type="button" class="btn btn-primary" onclick="submitLocation()">
+                    <i class="fas fa-save"></i> Zapisz Lokal
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Location Modal -->
+<div class="modal fade" id="editLocationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-edit text-warning"></i> Edytuj Lokal
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="editLocationForm">
+                    <input type="hidden" id="editLocationId">
+                    
+                    <div class="mb-3">
+                        <label for="editLocationCity" class="form-label">Miasto *</label>
+                        <input type="text" class="form-control" id="editLocationCity" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="editLocationStreet" class="form-label">Ulica z numerem *</label>
+                        <input type="text" class="form-control" id="editLocationStreet" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="editLocationRooms" class="form-label">Liczba sal *</label>
+                        <input type="number" class="form-control" id="editLocationRooms" required step="0.5" min="0">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="editLocationNotes" class="form-label">Notatki</label>
+                        <textarea class="form-control" id="editLocationNotes" rows="2"></textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="editLocationActive">
+                            <label class="form-check-label" for="editLocationActive">
+                                Lokal aktywny
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Anuluj
+                </button>
+                <button type="button" class="btn btn-warning" onclick="updateLocation()">
+                    <i class="fas fa-save"></i> Zapisz Zmiany
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="successToast" class="toast text-bg-success" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="successMessage">Success message</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+    
+    <div id="errorToast" class="toast text-bg-danger" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="errorMessage">Error message</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Locations Management JavaScript
+let locations = [];
+
+// Load locations on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadLocations();
+});
+
+function loadLocations() {
+    fetch('/api/locations/clean')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                locations = data.locations;
+                renderLocationsTable();
+                updateStats();
+            } else {
+                showError('Błąd ładowania lokali: ' + data.error);
+            }
+        })
+        .catch(error => {
+            console.error('Error loading locations:', error);
+            showError('Błąd połączenia z serwerem');
+        });
+}
+
+function renderLocationsTable() {
+    const tbody = document.getElementById('locationsTableBody');
+    const countBadge = document.getElementById('locationCount');
+    
+    countBadge.textContent = locations.length;
+    
+    if (locations.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center py-4">
+                    <i class="fas fa-inbox"></i> Brak lokali w systemie
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = locations.map(location => {
+        const statusBadge = location.active ? 
+            '<span class="badge bg-success">Aktywny</span>' : 
+            '<span class="badge bg-secondary">Nieaktywny</span>';
+            
+        return `
+            <tr>
+                <td><strong>${location.name}</strong></td>
+                <td>${location.city}</td>
+                <td>${location.street}</td>
+                <td><span class="badge bg-info">${location.total_rooms}</span></td>
+                <td>${statusBadge}</td>
+                <td>${location.notes || '-'}</td>
+                <td class="text-center">
+                    <button class="btn btn-sm btn-outline-warning" onclick="editLocation(${location.id})" title="Edytuj">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger ms-1" onclick="deleteLocation(${location.id})" title="Usuń">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function updateStats() {
+    const totalLocations = locations.length;
+    const totalRooms = locations.reduce((sum, loc) => sum + parseFloat(loc.total_rooms), 0);
+    const activeLocations = locations.filter(loc => loc.active).length;
+    
+    document.getElementById('totalLocations').textContent = totalLocations;
+    document.getElementById('totalRooms').textContent = totalRooms.toFixed(1);
+    document.getElementById('totalEntities').textContent = '-'; // TODO: implement
+    document.getElementById('avgUtilization').textContent = '-'; // TODO: implement
+}
+
+function showAddModal() {
+    const modal = new bootstrap.Modal(document.getElementById('addLocationModal'));
+    document.getElementById('addLocationForm').reset();
+    modal.show();
+}
+
+function submitLocation() {
+    const city = document.getElementById('locationCity').value.trim();
+    const street = document.getElementById('locationStreet').value.trim();
+    const rooms = document.getElementById('locationRooms').value;
+    const notes = document.getElementById('locationNotes').value.trim();
+    
+    if (!city || !street || !rooms) {
+        showError('Miasto, ulica i liczba sal są wymagane');
+        return;
+    }
+    
+    const locationData = {
+        name: `${city}, ${street}`,
+        city: city,
+        street: street,
+        total_rooms: parseFloat(rooms),
+        notes: notes
+    };
+    
+    fetch('/api/locations/clean', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(locationData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showSuccess(data.message);
+            bootstrap.Modal.getInstance(document.getElementById('addLocationModal')).hide();
+            loadLocations();
+        } else {
+            showError(data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error adding location:', error);
+        showError('Błąd podczas dodawania lokalu');
+    });
+}
+
+function editLocation(id) {
+    const location = locations.find(loc => loc.id === id);
+    if (!location) return;
+    
+    document.getElementById('editLocationId').value = location.id;
+    document.getElementById('editLocationCity').value = location.city;
+    document.getElementById('editLocationStreet').value = location.street;
+    document.getElementById('editLocationRooms').value = location.total_rooms;
+    document.getElementById('editLocationNotes').value = location.notes || '';
+    document.getElementById('editLocationActive').checked = location.active;
+    
+    const modal = new bootstrap.Modal(document.getElementById('editLocationModal'));
+    modal.show();
+}
+
+function updateLocation() {
+    const id = document.getElementById('editLocationId').value;
+    const city = document.getElementById('editLocationCity').value.trim();
+    const street = document.getElementById('editLocationStreet').value.trim();
+    const rooms = document.getElementById('editLocationRooms').value;
+    const notes = document.getElementById('editLocationNotes').value.trim();
+    const active = document.getElementById('editLocationActive').checked;
+    
+    if (!city || !street || !rooms) {
+        showError('Miasto, ulica i liczba sal są wymagane');
+        return;
+    }
+    
+    const locationData = {
+        name: `${city}, ${street}`,
+        city: city,
+        street: street,
+        total_rooms: parseFloat(rooms),
+        notes: notes,
+        active: active
+    };
+    
+    fetch(`/api/locations/clean/${id}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(locationData)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showSuccess(data.message);
+            bootstrap.Modal.getInstance(document.getElementById('editLocationModal')).hide();
+            loadLocations();
+        } else {
+            showError(data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error updating location:', error);
+        showError('Błąd podczas aktualizacji lokalu');
+    });
+}
+
+function deleteLocation(id) {
+    const location = locations.find(loc => loc.id === id);
+    if (!location) return;
+    
+    if (!confirm(`Czy na pewno chcesz usunąć lokal "${location.name}"?`)) {
+        return;
+    }
+    
+    fetch(`/api/locations/clean/${id}`, {
+        method: 'DELETE'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showSuccess(data.message);
+            loadLocations();
+        } else {
+            showError(data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error deleting location:', error);
+        showError('Błąd podczas usuwania lokalu');
+    });
+}
+
+function showSuccess(message) {
+    document.getElementById('successMessage').textContent = message;
+    const toast = new bootstrap.Toast(document.getElementById('successToast'));
+    toast.show();
+}
+
+function showError(message) {
+    document.getElementById('errorMessage').textContent = message;
+    const toast = new bootstrap.Toast(document.getElementById('errorToast'));
+    toast.show();
+}
+</script>
+{% endblock %}

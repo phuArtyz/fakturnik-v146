@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajenci - Fakturnik</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <style>
+        /* Clean modern table styling */
+        body {
+            margin: 0;
+            padding-left: 200px;
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f8f9fa;
+        }
+        
+        .header {
+            background: #143134;
+            color: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            margin: 20px;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            color: #AFD117;
+        }
+        
+        .content {
+            padding: 20px;
+        }
+        
+        .table-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .table-header {
+            background: #AFD117;
+            color: #143134;
+            padding: 15px 20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .search-box {
+            background: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 12px;
+            width: 250px;
+            font-size: 14px;
+        }
+        
+        .agents-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            padding: 20px;
+        }
+        
+        .agent-card {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 15px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .agent-card:hover {
+            border-color: #AFD117;
+            box-shadow: 0 2px 8px rgba(175, 209, 23, 0.15);
+        }
+        
+        .agent-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #143134;
+            margin-bottom: 8px;
+        }
+        
+        .agent-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .agent-detail {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .agent-detail strong {
+            color: #143134;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .stats-bar {
+            background: white;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .status-active {
+            background: #d4edda;
+            color: #155724;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .status-inactive {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    {% include 'includes/sidebar.html' %}
+    
+    <div class="header">
+        <h1>🏢 Zarządzanie Ajentami</h1>
+        <p style="margin: 5px 0 0 0; opacity: 0.9;">Przegląd wszystkich ajentów w systemie</p>
+    </div>
+    
+    <div class="content">
+        <div class="table-container">
+            <div class="table-header">
+                <span id="title">Ładowanie ajentów...</span>
+                <input type="text" class="search-box" id="searchBox" placeholder="🔍 Szukaj ajenta..." disabled>
+            </div>
+            
+            <div class="stats-bar" id="statsBar" style="display: none;">
+                <span id="statsText">Znaleziono 0 ajentów</span>
+                <span id="activeCount">Aktywni: 0 | Nieaktywni: 0</span>
+            </div>
+            
+            <div id="loadingState" class="loading">
+                <div>⏳ Ładowanie danych ajentów...</div>
+            </div>
+            
+            <div id="agentsContainer" class="agents-grid" style="display: none;">
+                <!-- Agents will be loaded here -->
+            </div>
+            
+            <div id="noDataState" class="no-data" style="display: none;">
+                <div>📭 Nie znaleziono ajentów</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 🚀 Simple Clean Agent Manager
+        class SimpleAgentManager {
+            constructor() {
+                this.agents = [];
+                this.filteredAgents = [];
+                this.init();
+            }
+            
+            init() {
+                console.log('🏢 Starting Simple Agent Manager...');
+                this.setupEventListeners();
+                this.loadAgents();
+            }
+            
+            setupEventListeners() {
+                const searchBox = document.getElementById('searchBox');
+                searchBox.addEventListener('input', (e) => {
+                    this.filterAgents(e.target.value);
+                });
+            }
+            
+            async loadAgents() {
+                try {
+                    console.log('📊 Loading agents from system memory...');
+                    
+                    // Direct fetch from system memory endpoint
+                    const response = await fetch('/api/system-memory');
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+                    
+                    const data = await response.json();
+                    
+                    if (data.ajenci && Array.isArray(data.ajenci)) {
+                        this.agents = data.ajenci;
+                        this.filteredAgents = [...this.agents];
+                        
+                        console.log(`✅ Loaded ${this.agents.length} agents`);
+                        this.renderAgents();
+                        this.updateStats();
+                        
+                        // Enable search
+                        document.getElementById('searchBox').disabled = false;
+                        
+                    } else {
+                        throw new Error('Invalid data structure - missing ajenci array');
+                    }
+                    
+                } catch (error) {
+                    console.error('❌ Error loading agents:', error);
+                    this.showError(`Błąd ładowania: ${error.message}`);
+                }
+            }
+            
+            filterAgents(searchTerm) {
+                const term = searchTerm.toLowerCase().trim();
+                
+                if (!term) {
+                    this.filteredAgents = [...this.agents];
+                } else {
+                    this.filteredAgents = this.agents.filter(agent => {
+                        const name = `${agent.firstName || ''} ${agent.lastName || ''}`.toLowerCase();
+                        const city = (agent.city || '').toLowerCase();
+                        const email = (agent.email || '').toLowerCase();
+                        
+                        return name.includes(term) || city.includes(term) || email.includes(term);
+                    });
+                }
+                
+                this.renderAgents();
+                this.updateStats();
+            }
+            
+            renderAgents() {
+                const container = document.getElementById('agentsContainer');
+                const loadingState = document.getElementById('loadingState');
+                const noDataState = document.getElementById('noDataState');
+                
+                // Hide loading
+                loadingState.style.display = 'none';
+                
+                if (this.filteredAgents.length === 0) {
+                    container.style.display = 'none';
+                    noDataState.style.display = 'block';
+                    return;
+                }
+                
+                // Show agents
+                noDataState.style.display = 'none';
+                container.style.display = 'grid';
+                
+                container.innerHTML = this.filteredAgents.map(agent => 
+                    this.createAgentCard(agent)
+                ).join('');
+            }
+            
+            createAgentCard(agent) {
+                const fullName = `${agent.firstName || ''} ${agent.lastName || ''}`.trim() || 'Brak nazwiska';
+                const isActive = agent.active !== false;
+                const statusClass = isActive ? 'status-active' : 'status-inactive';
+                const statusText = isActive ? 'Aktywny' : 'Nieaktywny';
+                
+                return `
+                    <div class="agent-card" onclick="window.showAgentDetails(${agent.id})">
+                        <div class="agent-name">
+                            ${fullName}
+                            <span class="${statusClass}">${statusText}</span>
+                        </div>
+                        <div class="agent-details">
+                            <div class="agent-detail">
+                                <span>ID:</span>
+                                <strong>${agent.id || 'N/A'}</strong>
+                            </div>
+                            <div class="agent-detail">
+                                <span>Miasto:</span>
+                                <strong>${agent.city || 'N/A'}</strong>
+                            </div>
+                            <div class="agent-detail">
+                                <span>Email:</span>
+                                <strong>${agent.email || 'N/A'}</strong>
+                            </div>
+                            <div class="agent-detail">
+                                <span>Telefon:</span>
+                                <strong>${agent.phone || 'N/A'}</strong>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            updateStats() {
+                const title = document.getElementById('title');
+                const statsBar = document.getElementById('statsBar');
+                const statsText = document.getElementById('statsText');
+                const activeCount = document.getElementById('activeCount');
+                
+                title.textContent = `Ajenci (${this.filteredAgents.length})`;
+                
+                const activeAgents = this.filteredAgents.filter(a => a.active !== false).length;
+                const inactiveAgents = this.filteredAgents.length - activeAgents;
+                
+                statsText.textContent = `Znaleziono ${this.filteredAgents.length} ajentów`;
+                activeCount.textContent = `Aktywni: ${activeAgents} | Nieaktywni: ${inactiveAgents}`;
+                
+                statsBar.style.display = 'flex';
+            }
+            
+            showError(message) {
+                const container = document.getElementById('agentsContainer');
+                const loadingState = document.getElementById('loadingState');
+                const noDataState = document.getElementById('noDataState');
+                
+                loadingState.style.display = 'none';
+                container.style.display = 'none';
+                noDataState.style.display = 'block';
+                noDataState.innerHTML = `<div style="color: #dc3545;">❌ ${message}</div>`;
+            }
+        }
+        
+        // Global function for agent details (future enhancement)
+        window.showAgentDetails = function(agentId) {
+            console.log(`🔍 Show details for agent ${agentId}`);
+            // TODO: Open agent details modal or navigate to details page
+            alert(`Szczegóły ajenta ${agentId} - TODO: zaimplementować modal`);
+        };
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.agentManager = new SimpleAgentManager();
+        });
+    </script>
+</body>
+</html>

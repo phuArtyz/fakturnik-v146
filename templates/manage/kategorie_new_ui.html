@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Kategorie</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        /* Table styling */
+        .table th {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+        
+        .table td {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+
+        /* ✅ PERFECT PATTERN: Szare nagłówki z zieloną linią */
+        .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+        }
+
+        /* ✅ PERFECT PATTERN: Summary cards - bardzo blada zieleń */
+        .summary-card-primary {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-success {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.12) 0%, rgba(175, 209, 23, 0.06) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-info {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.08) 0%, rgba(175, 209, 23, 0.04) 100%);
+            border-left: 4px solid #AFD117;
+        }
+
+        .summary-card-content {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 15px;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .summary-card-number {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .summary-card-primary .summary-card-number { color: #AFD117; }
+        .summary-card-success .summary-card-number { color: #28a745; }
+        .summary-card-info .summary-card-number { color: #17a2b8; }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        /* Card styling */
+        .card-title {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-tags"></i> Kategorie
+        </div>
+        <div class="header-actions">
+            <button class="google-btn" data-bs-toggle="modal" data-bs-target="#addKategoriaModal">
+                <i class="fas fa-plus"></i> Dodaj kategorię
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content -->
+    <main class="page-content">
+        <!-- ✅ PERFECT PATTERN: Summary Cards -->
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <div class="card summary-card-primary summary-card-content">
+                    <span>Kategorie: <span class="summary-card-number">{{ kategorie|length if kategorie else 0 }}</span></span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card summary-card-success summary-card-content">
+                    <span>Podstawowe: <span class="summary-card-number">{{ kategorie|selectattr('billingType', 'equalto', 'Podstawowe')|list|length if kategorie else 0 }}</span></span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card summary-card-info summary-card-content">
+                    <span>Franchise: <span class="summary-card-number">{{ kategorie|selectattr('billingType', 'equalto', 'Franchise')|list|length if kategorie else 0 }}</span></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Nazwa Kategorii</th>
+                                <th>Typ Rozliczenia</th>
+                                <th>Mnożnik</th>
+                                <th class="text-center">Akcje</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if kategorie %}
+                                {% for kategoria in kategorie %}
+                                <tr>
+                                    <td>{{ kategoria.name }}</td>
+                                    <td>
+                                        <span class="text-{% if kategoria.billingType == 'Ajent' %}success{% elif kategoria.billingType == 'Remont' %}info{% else %}muted{% endif %}">
+                                            {{ kategoria.billingType }}
+                                        </span>
+                                    </td>
+                                    <td>{{ kategoria.multiplier }}</td>
+                                    <td class="text-center">
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" onclick="editKategoria('{{ kategoria.name }}', '{{ kategoria.billingType }}', {{ kategoria.multiplier }})" title="Edytuj">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger" onclick="deleteKategoria('{{ kategoria.name }}')" title="Usuń">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">
+                                        <i class="fas fa-tags fa-2x mb-2"></i><br>
+                                        Brak kategorii w systemie
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Kategoria Modal -->
+        <div class="modal fade" id="addKategoriaModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-plus text-primary"></i> Dodaj Kategorię
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    
+                    <div class="modal-body">
+                        <form id="addKategoriaForm">
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="kategoriaName" name="name" placeholder="Nazwa kategorii" required>
+                                    <label for="kategoriaName">Nazwa Kategorii *</label>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <select class="form-select" id="kategoriaBillingType" name="billingType" required>
+                                        <option value="Brak">Brak</option>
+                                        <option value="Ajent">Ajent</option>
+                                        <option value="Remont">Remont</option>
+                                    </select>
+                                    <label for="kategoriaBillingType">Typ Rozliczenia *</label>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control" id="kategoriaMultiplier" name="multiplier" placeholder="1.0" step="0.01" min="0" value="1.0" required>
+                                    <label for="kategoriaMultiplier">Mnożnik *</label>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times"></i> Anuluj
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="submitKategoria()">
+                            <i class="fas fa-save"></i> Zapisz Kategorię
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Kategoria Modal -->
+        <div class="modal fade" id="editKategoriaModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-edit text-warning"></i> Edytuj Kategorię
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    
+                    <div class="modal-body">
+                        <form id="editKategoriaForm">
+                            <input type="hidden" id="editOriginalName">
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="editKategoriaName" name="name" placeholder="Nazwa kategorii" required>
+                                    <label for="editKategoriaName">Nazwa Kategorii *</label>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <select class="form-select" id="editKategoriaBillingType" name="billingType" required>
+                                        <option value="Brak">Brak</option>
+                                        <option value="Ajent">Ajent</option>
+                                        <option value="Remont">Remont</option>
+                                    </select>
+                                    <label for="editKategoriaBillingType">Typ Rozliczenia *</label>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control" id="editKategoriaMultiplier" name="multiplier" placeholder="1.0" step="0.01" min="0" required>
+                                    <label for="editKategoriaMultiplier">Mnożnik *</label>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times"></i> Anuluj
+                        </button>
+                        <button type="button" class="btn btn-warning" onclick="updateKategoria()">
+                            <i class="fas fa-save"></i> Zapisz Zmiany
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container position-fixed top-0 end-0 p-3">
+            <div id="successToast" class="toast text-bg-success" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body" id="successMessage">Success message</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+            
+            <div id="errorToast" class="toast text-bg-danger" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body" id="errorMessage">Error message</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script>
+        function submitKategoria() {
+            const form = document.getElementById('addKategoriaForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            
+            fetch('/api/manage/kategorie', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    showToast('successToast', result.message || 'Kategoria dodana pomyślnie');
+                    document.getElementById('addKategoriaModal').querySelector('.btn-close').click();
+                    form.reset();
+                    location.reload();
+                } else {
+                    showToast('errorToast', result.error || 'Błąd podczas dodawania kategorii');
+                }
+            })
+            .catch(error => {
+                showToast('errorToast', 'Błąd połączenia: ' + error.message);
+            });
+        }
+
+        function editKategoria(name, billingType, multiplier) {
+            document.getElementById('editOriginalName').value = name;
+            document.getElementById('editKategoriaName').value = name;
+            document.getElementById('editKategoriaBillingType').value = billingType;
+            document.getElementById('editKategoriaMultiplier').value = multiplier;
+            
+            new bootstrap.Modal(document.getElementById('editKategoriaModal')).show();
+        }
+
+        function updateKategoria() {
+            const form = document.getElementById('editKategoriaForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData.entries());
+            const originalName = document.getElementById('editOriginalName').value;
+            
+            fetch(`/api/manage/kategorie/${encodeURIComponent(originalName)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    showToast('successToast', result.message || 'Kategoria zaktualizowana pomyślnie');
+                    document.getElementById('editKategoriaModal').querySelector('.btn-close').click();
+                    location.reload();
+                } else {
+                    showToast('errorToast', result.error || 'Błąd podczas aktualizacji kategorii');
+                }
+            })
+            .catch(error => {
+                showToast('errorToast', 'Błąd połączenia: ' + error.message);
+            });
+        }
+
+        function deleteKategoria(name) {
+            if (!confirm(`Czy na pewno chcesz usunąć kategorię "${name}"?`)) return;
+            
+            fetch(`/api/manage/kategorie/${encodeURIComponent(name)}`, {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    showToast('successToast', result.message || 'Kategoria usunięta pomyślnie');
+                    location.reload();
+                } else {
+                    showToast('errorToast', result.error || 'Błąd podczas usuwania kategorii');
+                }
+            })
+            .catch(error => {
+                showToast('errorToast', 'Błąd połączenia: ' + error.message);
+            });
+        }
+
+        function showToast(toastId, message) {
+            const toast = document.getElementById(toastId);
+            const messageElement = toast.querySelector('.toast-body');
+            messageElement.textContent = message;
+            new bootstrap.Toast(toast).show();
+        }
+
+        console.log('📋 NEW UI: Script loaded in kategorie_new_ui.html');
+    </script>
+</body>
+</html>

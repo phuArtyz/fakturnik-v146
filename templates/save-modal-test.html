@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}Test Elegant Save Modal{% endblock %}
+{% block header_title %}🚀 Test Elegant Save Modal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .test-container {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 30px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    .test-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+    
+    .test-header h1 {
+        color: #333;
+        margin-bottom: 10px;
+    }
+    
+    .test-header p {
+        color: #666;
+        font-size: 16px;
+    }
+    
+    .test-section {
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 25px;
+        margin-bottom: 25px;
+        border-left: 4px solid #AFD117;
+    }
+    
+    .test-section h3 {
+        color: #333;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    
+    .test-buttons {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .test-btn {
+        padding: 12px 20px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .test-btn.primary {
+        background: #AFD117;
+        color: white;
+    }
+    
+    .test-btn.primary:hover {
+        background: #9bc115;
+        transform: translateY(-1px);
+    }
+    
+    .test-btn.success {
+        background: #28a745;
+        color: white;
+    }
+    
+    .test-btn.success:hover {
+        background: #218838;
+        transform: translateY(-1px);
+    }
+    
+    .test-btn.danger {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .test-btn.danger:hover {
+        background: #c82333;
+        transform: translateY(-1px);
+    }
+    
+    .test-btn.secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .test-btn.secondary:hover {
+        background: #5a6268;
+        transform: translateY(-1px);
+    }
+    
+    .features-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+    }
+    
+    .feature-item {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .feature-item h4 {
+        color: #AFD117;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .feature-item p {
+        color: #666;
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+    
+    .code-example {
+        background: #f8f9fa;
+        border: 1px solid #e9ecef;
+        border-radius: 6px;
+        padding: 15px;
+        margin-top: 15px;
+        font-family: 'Courier New', monospace;
+        font-size: 14px;
+        overflow-x: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="test-container">
+    <div class="test-header">
+        <h1>🚀 Elegant Save Modal Test</h1>
+        <p>Test różnych scenariuszy zapisu faktury z eleganckim modalem i progress barem</p>
+    </div>
+    
+    <!-- Test Basic Modal -->
+    <div class="test-section">
+        <h3>🎯 Podstawowe testy modala</h3>
+        <p>Sprawdź podstawowe funkcje modala i animacje</p>
+        <div class="test-buttons">
+            <button class="test-btn primary" onclick="testBasicModal()">
+                <span>💾</span> Pokaż modal
+            </button>
+            <button class="test-btn success" onclick="testSimulatedSave()">
+                <span>⚡</span> Symuluj zapis
+            </button>
+            <button class="test-btn secondary" onclick="testError()">
+                <span>❌</span> Test błędu
+            </button>
+        </div>
+    </div>
+    
+    <!-- Test Save Integration -->
+    <div class="test-section">
+        <h3>🔗 Integracja z systemem zapisu</h3>
+        <p>Test rzeczywistego zapisu faktury z modalem (wymaga danych faktury)</p>
+        <div class="test-buttons">
+            <button class="test-btn primary" onclick="testRealSave()">
+                <span>📊</span> Test z prawdziwymi danymi
+            </button>
+            <button class="test-btn secondary" onclick="testFormSubmission()">
+                <span>📝</span> Test formularza
+            </button>
+        </div>
+        
+        <div class="code-example">
+// Przykład użycia w kodzie:
+window.saveWithElegantModal(formData).then(result => {
+    console.log('Save completed:', result);
+}).catch(error => {
+    console.error('Save failed:', error);
+});
+        </div>
+    </div>
+    
+    <!-- Features Overview -->
+    <div class="test-section">
+        <h3>✨ Funkcje modala</h3>
+        <div class="features-list">
+            <div class="feature-item">
+                <h4><span>🎨</span> Elegancki design</h4>
+                <p>Modal dopasowany do stylu dropzone z kolorem #AFD117 i płynnymi animacjami</p>
+            </div>
+            <div class="feature-item">
+                <h4><span>📊</span> Progress tracking</h4>
+                <p>Śledzenie postępu przez 4 kroki: baza lokalna, Google Sheets, Google Drive, Saldeo</p>
+            </div>
+            <div class="feature-item">
+                <h4><span>🔄</span> Real-time updates</h4>
+                <p>Dynamiczne aktualizacje statusu każdego kroku z ikonami i animacjami</p>
+            </div>
+            <div class="feature-item">
+                <h4><span>🎯</span> Action buttons</h4>
+                <p>Po zakończeniu: "Zobacz tabelę" i "Zobacz dropzone" do nawigacji</p>
+            </div>
+            <div class="feature-item">
+                <h4><span>⚠️</span> Error handling</h4>
+                <p>Elegancka obsługa błędów z opcją ponowienia i szczegółowymi komunikatami</p>
+            </div>
+            <div class="feature-item">
+                <h4><span>🔧</span> Compatibility</h4>
+                <p>Fallback do standardowych confirm() dialogs jeśli modal nie jest dostępny</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Technical Info -->
+    <div class="test-section">
+        <h3>🔧 Informacje techniczne</h3>
+        <p><strong>Pliki:</strong></p>
+        <ul>
+            <li><code>/static/js/elegant-save-modal.js</code> - Główna klasa modala</li>
+            <li><code>/static/js/enhanced-save-integration.js</code> - Integracja z systemem</li>
+            <li><code>/blueprints/main.py</code> - Zaktualizowany endpoint save_v105</li>
+        </ul>
+        
+        <p><strong>Zastąpione dialogi:</strong></p>
+        <ul>
+            <li><code>/templates/editor.html</code> - confirm() → elegantSaveModal.showSuccess()</li>
+            <li><code>/templates/editor_corrected_side.html</code> - confirm() → elegantSaveModal.showSuccess()</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+// Test functions
+function testBasicModal() {
+    if (window.elegantSaveModal) {
+        window.elegantSaveModal.show();
+        setTimeout(() => {
+            window.elegantSaveModal.hide();
+        }, 3000);
+    } else {
+        alert('Elegant Save Modal nie jest dostępny');
+    }
+}
+
+function testSimulatedSave() {
+    if (window.elegantSaveModal) {
+        window.elegantSaveModal.simulateSave();
+    } else {
+        alert('Elegant Save Modal nie jest dostępny');
+    }
+}
+
+function testError() {
+    if (window.elegantSaveModal) {
+        window.elegantSaveModal.show();
+        setTimeout(() => {
+            window.elegantSaveModal.showError({
+                message: 'Test błędu połączenia',
+                details: 'Symulowany błąd dla celów testowych'
+            });
+        }, 2000);
+    } else {
+        alert('Elegant Save Modal nie jest dostępny');
+    }
+}
+
+function testRealSave() {
+    if (window.saveWithElegantModal) {
+        // Create test form data
+        const formData = new FormData();
+        formData.append('kontrahent', 'Test Contractor Ltd.');
+        formData.append('numer_faktury', 'TEST/2025/001');
+        formData.append('brutto', '1230.00');
+        formData.append('kwota_netto', '1000.00');
+        formData.append('vat', '230.00');
+        formData.append('lokal', 'Testowy');
+        formData.append('kategoria', 'Test');
+        
+        window.saveWithElegantModal(formData).then(result => {
+            console.log('Test save completed:', result);
+        }).catch(error => {
+            console.error('Test save failed:', error);
+        });
+    } else {
+        alert('Enhanced Save Integration nie jest dostępny');
+    }
+}
+
+function testFormSubmission() {
+    // Create a test form
+    const form = document.createElement('form');
+    form.action = '/save_v105';
+    form.method = 'POST';
+    
+    const testData = {
+        'kontrahent': 'Form Test Company',
+        'numer_faktury': 'FORM/TEST/001',
+        'brutto': '500.00',
+        'lokal': 'Test Location',
+        'kategoria': 'Test Category'
+    };
+    
+    for (const [key, value] of Object.entries(testData)) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = value;
+        form.appendChild(input);
+    }
+    
+    // This will be intercepted by the enhanced save integration
+    console.log('Submitting test form (intercepted by enhanced save integration)');
+    // form.submit(); // Uncomment to actually submit
+    alert('Form submission prepared (check console). Uncomment form.submit() to test real submission.');
+}
+
+// Show modal status on load
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        const modalAvailable = window.elegantSaveModal ? '✅ Dostępny' : '❌ Niedostępny';
+        const integrationAvailable = window.enhancedSaveIntegration ? '✅ Dostępny' : '❌ Niedostępny';
+        
+        console.log('🚀 Elegant Save Modal Status:');
+        console.log('Modal:', modalAvailable);
+        console.log('Integration:', integrationAvailable);
+        
+        // Add status to page
+        const statusDiv = document.createElement('div');
+        statusDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); font-size: 14px; z-index: 1000;';
+        statusDiv.innerHTML = `
+            <div><strong>🚀 Save Modal Status</strong></div>
+            <div>Modal: ${modalAvailable}</div>
+            <div>Integration: ${integrationAvailable}</div>
+        `;
+        document.body.appendChild(statusDiv);
+        
+        // Auto-hide after 5 seconds
+        setTimeout(() => {
+            statusDiv.style.opacity = '0';
+            setTimeout(() => statusDiv.remove(), 300);
+        }, 5000);
+    }, 500);
+});
+</script>
+{% endblock %}

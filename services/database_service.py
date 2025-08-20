@@ -100,6 +100,11 @@ class DatabaseService:
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     
+                    -- Advance payment matching
+                    matched_to_invoice_id INTEGER DEFAULT NULL,
+                    is_replaced_by_advance BOOLEAN DEFAULT 0,
+                    advance_payment_note TEXT DEFAULT NULL,
+                    
                     -- Backup synchronization
                     sheets_synced BOOLEAN DEFAULT 1,
                     sheets_sync_date TIMESTAMP,
@@ -165,6 +170,20 @@ class DatabaseService:
                 )
             """)
             
+            # User views table - for user-specific saved table views
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS user_views (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    view_name TEXT NOT NULL,
+                    view_config TEXT NOT NULL,
+                    is_default INTEGER DEFAULT 0,
+                    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+                    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+                    UNIQUE(user_id, view_name)
+                )
+            """)
+            
             conn.commit()
             
             # Add soft delete columns if they don't exist (database migration)
@@ -188,11 +207,31 @@ class DatabaseService:
             if 'deleted_by' not in columns:
                 logger.info("🔧 Adding deleted_by column for soft delete...")
                 cursor.execute("ALTER TABLE faktury ADD COLUMN deleted_by VARCHAR(100) NULL")
+            
+            # Add advance payment columns    
+            if 'matched_to_invoice_id' not in columns:
+                logger.info("🔧 Adding matched_to_invoice_id column for advance payments...")
+                cursor.execute("ALTER TABLE faktury ADD COLUMN matched_to_invoice_id INTEGER DEFAULT NULL")
+                
+            if 'is_replaced_by_advance' not in columns:
+                logger.info("🔧 Adding is_replaced_by_advance column...")
+                cursor.execute("ALTER TABLE faktury ADD COLUMN is_replaced_by_advance BOOLEAN DEFAULT 0")
+                
+            if 'advance_payment_note' not in columns:
+                logger.info("🔧 Adding advance_payment_note column...")
+                cursor.execute("ALTER TABLE faktury ADD COLUMN advance_payment_note TEXT DEFAULT NULL")
+            
+            # 🔧 SERENA: Add OCR text column
+            if 'ocr_text' not in columns:
+                logger.info("🔧 Adding ocr_text column for document content...")
+                cursor.execute("ALTER TABLE faktury ADD COLUMN ocr_text TEXT DEFAULT NULL")
                 
             # Add index if it doesn't exist
             try:
                 cursor.execute("CREATE INDEX IF NOT EXISTS idx_deleted_at ON faktury(deleted_at)")
-                logger.info("✅ Soft delete columns added/verified")
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_matched_to_invoice ON faktury(matched_to_invoice_id)")
+                cursor.execute("CREATE INDEX IF NOT EXISTS idx_advance_payment ON faktury(is_replaced_by_advance)")
+                logger.info("✅ Soft delete and advance payment columns added/verified")
             except Exception as e:
                 logger.warning(f"⚠️ Could not create deleted_at index: {e}")
                 
@@ -216,7 +255,7 @@ class DatabaseService:
                     'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 'typ_kosztu',
                     'kategoria', 'lokal', 'numer_konta', 'nip', 'drive_link',
                     'currency', 'exchange_rate', 'dodane_przez', 'uploaded_by_user_id',
-                    'ajent_id', 'visibility', 'search_text', 'local_file_path'
+                    'ajent_id', 'visibility', 'search_text', 'local_file_path', 'ocr_text'
                 ]
                 
                 # Generate search text for full text search
@@ -258,7 +297,8 @@ class DatabaseService:
                     invoice_data.get('ajent_id'),
                     invoice_data.get('visibility', 'ajent'),
                     search_text,
-                    invoice_data.get('local_file_path')
+                    invoice_data.get('local_file_path'),
+                    invoice_data.get('ocr_text', '')  # 🔧 SERENA: Add OCR text
                 ]
                 
                 # Build INSERT query
@@ -673,6 +713,84 @@ class DatabaseService:
             logger.error(f"❌ Migration error: {e}")
             stats['errors'].append({'error': str(e)})
             return stats
+    
+    # === USER VIEWS OPERATIONS ===
+    
+    def save_user_view(self, user_id: str, view_name: str, view_config: dict) -> bool:
+        """Save a user's custom view configuration"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                
+                view_config_json = json.dumps(view_config)
+                
+                cursor.execute("""
+                    INSERT OR REPLACE INTO user_views 
+                    (user_id, view_name, view_config, updated_at)
+                    VALUES (?, ?, ?, datetime('now'))
+                """, (user_id, view_name, view_config_json))
+                
+                conn.commit()
+                logger.info(f"✅ Saved view '{view_name}' for user {user_id}")
+                return True
+                
+        except Exception as e:
+            logger.error(f"❌ Error saving user view: {e}")
+            return False
+    
+    def get_user_views(self, user_id: str) -> list:
+        """Get all views for a specific user"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                
+                cursor.execute("""
+                    SELECT view_name, view_config, is_default, created_at, updated_at
+                    FROM user_views
+                    WHERE user_id = ?
+                    ORDER BY updated_at DESC
+                """, (user_id,))
+                
+                views = []
+                for row in cursor.fetchall():
+                    views.append({
+                        'name': row['view_name'],
+                        'config': json.loads(row['view_config']),
+                        'is_default': bool(row['is_default']),
+                        'created_at': row['created_at'],
+                        'updated_at': row['updated_at']
+                    })
+                
+                logger.info(f"📋 Retrieved {len(views)} views for user {user_id}")
+                return views
+                
+        except Exception as e:
+            logger.error(f"❌ Error retrieving user views: {e}")
+            return []
+    
+    def delete_user_view(self, user_id: str, view_name: str) -> bool:
+        """Delete a user's view"""
+        try:
+            with self.get_connection() as conn:
+                cursor = conn.cursor()
+                
+                cursor.execute("""
+                    DELETE FROM user_views
+                    WHERE user_id = ? AND view_name = ?
+                """, (user_id, view_name))
+                
+                conn.commit()
+                
+                if cursor.rowcount > 0:
+                    logger.info(f"🗑️ Deleted view '{view_name}' for user {user_id}")
+                    return True
+                else:
+                    logger.warning(f"⚠️ View '{view_name}' not found for user {user_id}")
+                    return False
+                
+        except Exception as e:
+            logger.error(f"❌ Error deleting user view: {e}")
+            return False
 
 
 # === SINGLETON INSTANCE ===

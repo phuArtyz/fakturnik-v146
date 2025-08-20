@@ -477,8 +477,28 @@ def upload_progress():
 def save_v105():
     """Zapisuje fakturę v1.08 z pamięcią kontrahentów"""
     try:
-        data = request.json
-        logger.info("💾 === SAVE v1.07 - SYNOLOGY UPLOAD ===")
+        # 🔧 FIX: Obsługa zarówno JSON jak i FormData
+        if request.is_json:
+            # JSON format (z script.js)
+            data = request.json
+            logger.info("💾 === SAVE v1.07 - SYNOLOGY UPLOAD (JSON) ===")
+        else:
+            # FormData format (z editor.html)
+            data = request.form.to_dict()
+            logger.info("💾 === SAVE v1.07 - SYNOLOGY UPLOAD (FormData) ===")
+            
+            # Konwersja wartości numerycznych z FormData
+            for key in ['brutto', 'netto', 'vat', 'lp']:
+                if key in data and data[key]:
+                    try:
+                        data[key] = float(data[key])
+                    except (ValueError, TypeError):
+                        logger.warning(f"⚠️ Nie można przekonwertować {key}='{data[key]}' na liczbę")
+                        data[key] = 0.0
+        
+        if not data:
+            logger.error("❌ Brak danych w request")
+            return jsonify({'success': False, 'error': 'Brak danych w żądaniu'}), 400
         
         # 🆕 UCZENIE PARSERA: Sprawdź czy użytkownik poprawiał dane
         try:

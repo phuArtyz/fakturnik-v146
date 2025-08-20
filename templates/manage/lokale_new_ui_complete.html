@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Lokale</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="/static/css/location-manager.css?v=2.3">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony - używa naturalnego body padding */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px; /* System używa body padding-left: 200px */
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        /* Fix table styling */
+        .agents-container .card-title {
+            font-size: 16px;
+        }
+        
+        .agents-container th {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+        
+        .agents-container td {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+
+        /* Brandowy kolor dla nagłówków tabeli */
+        .agents-container .table-dark {
+            background-color: #AFD117 !important;
+        }
+        
+        .agents-container .table-dark th {
+            background-color: #AFD117 !important;
+            border-color: #9BC015 !important;
+            color: white !important;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        /* System automatycznie obsługuje responsive sidebar via body padding */
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header (jako element strony, nie fixed) -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-building"></i> Lokale
+        </div>
+        <div class="header-actions">
+            <div class="input-group me-3" style="max-width: 250px;">
+                <span class="input-group-text bg-white">
+                    <i class="fas fa-search text-muted"></i>
+                </span>
+                <input type="text" id="headerSearchInput" class="form-control" placeholder="Szukaj lokali...">
+                <button class="btn btn-outline-secondary" onclick="if(window.LocationManager) window.LocationManager.clearHeaderSearch()" title="Wyczyść">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <button class="google-btn" onclick="if(window.LocationManager) window.LocationManager.showAddModal()" style="background: #AFD117;">
+                <i class="fas fa-plus"></i> Dodaj lokal
+            </button>
+            <button class="google-btn" onclick="if(window.LocationManager) window.LocationManager.refreshList()" style="background: #6563E3;">
+                <i class="fas fa-sync-alt"></i> Odśwież listę
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content -->
+    <main class="page-content">
+        <div class="agents-container">
+            <!-- Loading State -->
+            <div id="loadingIndicator" class="loading-state d-none">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Ładowanie...</span>
+                </div>
+                <span class="ms-2">Ładowanie lokali...</span>
+            </div>
+            
+            <!-- Locations Table -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-map-marker-alt"></i> Lista Lokali
+                                <span id="locationCount" class="badge bg-primary ms-2">0</span>
+                            </h5>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <!-- Search moved to header -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="locationsTable">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Lokal</th>
+                                    <th>Sale</th>
+                                    <th>Ajenci</th>
+                                    <th>Wykorzystanie</th>
+                                    <th>Status</th>
+                                    <th class="text-center">Akcje</th>
+                                </tr>
+                            </thead>
+                            <tbody id="locationsTableBody">
+                                <!-- Data loaded via JavaScript -->
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">
+                                        <i class="fas fa-spinner fa-spin"></i> Ładowanie lokali...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Stats Cards -->
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="text-primary" id="totalLocations">0</h5>
+                            <small class="text-muted">Łącznie Lokali</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="text-success" id="totalRooms">0</h5>
+                            <small class="text-muted">Łączne Sale</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="text-info" id="totalAgents">0</h5>
+                            <small class="text-muted">Ajenci</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="text-warning" id="avgOccupancy">0%</h5>
+                            <small class="text-muted">Śr. Wykorzystanie</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Location Modal -->
+        <div class="modal fade" id="addLocationModal" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-plus text-primary"></i> Dodaj Nowy Lokal
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    
+                    <div class="modal-body">
+                        <form id="addLocationForm">
+                            <!-- Basic Info -->
+                            <div class="row mb-3">
+                                <div class="col-md-8">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="locationName" name="locationName" placeholder="Nazwa lokalu" required>
+                                        <label for="locationName">Nazwa Lokalu *</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="roomCount" name="roomCount" placeholder="0" step="1" min="0" required>
+                                        <label for="roomCount">Łączne Sale *</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times"></i> Anuluj
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="window.LocationManager.submitLocation()">
+                            <i class="fas fa-save"></i> Zapisz Lokal
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container position-fixed top-0 end-0 p-3">
+            <div id="successToast" class="toast text-bg-success" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body" id="successMessage">Success message</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+            
+            <div id="errorToast" class="toast text-bg-danger" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body" id="errorMessage">Error message</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script src="/static/js/location-manager.js?v=2.8"></script>
+    <script>
+        // Debug and fallback initialization
+        window.addEventListener('load', function() {
+            console.log('🔍 NEW UI: Window loaded, checking LocationManager...');
+            
+            if (!window.LocationManager) {
+                console.log('⚠️ LocationManager not found, creating manually...');
+                window.LocationManager = new LocationManager();
+            }
+            
+            // Force load locations after 1 second
+            setTimeout(() => {
+                console.log('🔄 Force loading locations...');
+                if (window.LocationManager && window.LocationManager.loadLocations) {
+                    window.LocationManager.loadLocations();
+                }
+            }, 1000);
+        });
+
+        console.log('📋 NEW UI: Script loaded in lokale_new_ui.html');
+    </script>
+</body>
+</html>

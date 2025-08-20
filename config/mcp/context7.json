@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "context7": {
-      "command": "npx",
-      "args": ["-y", "--node-options=--experimental-fetch", "@upstash/context7-mcp"],
-      "description": "Up-to-date documentation and code examples for Fakturnik development"
-    }
-  }
-}

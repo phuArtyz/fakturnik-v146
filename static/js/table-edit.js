@@ -55,6 +55,12 @@ function handleVerificationToggle(e) {
     // Save to backend
     saveFieldChange(invoiceId, 'weryfikacja', newState).then(success => {
         if (success) {
+            // 🔧 FIX: Update local data cache to maintain state
+            updateLocalDataCache(invoiceId, 'weryfikacja', newState);
+            
+            // Trigger automatic sync to Google Sheets
+            triggerAutoSync(invoiceId, 'weryfikacja');
+            
             showNotification(`Weryfikacja: ${newState ? 'Tak ✓' : 'Nie ✗'}`, 'success');
         } else {
             // Revert on failure

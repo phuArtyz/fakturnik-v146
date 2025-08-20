@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Elegant Modal</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row">
+            <div class="col-md-8 offset-md-2">
+                <h2>🎭 Test Elegant Modal</h2>
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">Modal Integration Test</h5>
+                        <div class="d-grid gap-2">
+                            <button id="testSuccessBtn" class="btn btn-success">Test Success Modal</button>
+                            <button id="testErrorBtn" class="btn btn-danger">Test Error Modal</button>
+                            <button id="testSimulateBtn" class="btn btn-primary">Test Full Simulation</button>
+                            <button id="testSaveBtn" class="btn btn-warning">Test Save Function</button>
+                        </div>
+                        
+                        <!-- Debug Info -->
+                        <div class="mt-4">
+                            <h6>Debug Info:</h6>
+                            <div id="debugInfo" class="alert alert-info">
+                                <div id="modalStatus">Checking modal status...</div>
+                                <div id="integrationStatus">Checking integration status...</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Fake form for testing -->
+                        <form id="testForm" style="display: none;">
+                            <input type="hidden" name="test" value="true">
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- 🎭 SERENA: Elegant Save Modal Scripts -->
+    <script src="{{ url_for('static', filename='js/elegant-save-modal.js') }}?v=1.0.0"></script>
+    <script src="{{ url_for('static', filename='js/enhanced-save-integration.js') }}?v=1.0.0"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🎭 Test Modal Page - DOM Loaded');
+            
+            // Debug status check
+            function updateDebugInfo() {
+                const modalStatus = document.getElementById('modalStatus');
+                const integrationStatus = document.getElementById('integrationStatus');
+                
+                if (window.elegantSaveModal) {
+                    modalStatus.innerHTML = '✅ Elegant Modal: LOADED';
+                    modalStatus.className = 'text-success';
+                } else {
+                    modalStatus.innerHTML = '❌ Elegant Modal: NOT LOADED';
+                    modalStatus.className = 'text-danger';
+                }
+                
+                if (window.enhancedSaveIntegration) {
+                    integrationStatus.innerHTML = '✅ Enhanced Integration: LOADED';
+                    integrationStatus.className = 'text-success';
+                } else {
+                    integrationStatus.innerHTML = '❌ Enhanced Integration: NOT LOADED';
+                    integrationStatus.className = 'text-danger';
+                }
+            }
+            
+            // Initial check
+            setTimeout(updateDebugInfo, 200);
+            
+            // Periodic check
+            setInterval(updateDebugInfo, 1000);
+            
+            // Test buttons
+            document.getElementById('testSuccessBtn').addEventListener('click', () => {
+                console.log('🎭 Testing success modal...');
+                if (window.elegantSaveModal) {
+                    window.elegantSaveModal.showSuccess({
+                        message: 'Test faktura zapisana pomyślnie!',
+                        lp: 'TEST/001',
+                        invoice_number: 'FV/TEST/001',
+                        processing_time: '2.5s'
+                    });
+                } else {
+                    alert('❌ Elegant modal not available!');
+                }
+            });
+            
+            document.getElementById('testErrorBtn').addEventListener('click', () => {
+                console.log('🎭 Testing error modal...');
+                if (window.elegantSaveModal) {
+                    window.elegantSaveModal.showError({
+                        message: 'Test błąd zapisu faktury',
+                        details: 'To jest test błędu dla sprawdzenia modalowego systemu'
+                    });
+                } else {
+                    alert('❌ Elegant modal not available!');
+                }
+            });
+            
+            document.getElementById('testSimulateBtn').addEventListener('click', () => {
+                console.log('🎭 Testing full simulation...');
+                if (window.elegantSaveModal) {
+                    window.elegantSaveModal.simulateSave();
+                } else {
+                    alert('❌ Elegant modal not available!');
+                }
+            });
+            
+            document.getElementById('testSaveBtn').addEventListener('click', () => {
+                console.log('🎭 Testing save function with fetch...');
+                if (window.saveWithElegantModal) {
+                    const formData = new FormData();
+                    formData.append('test', 'true');
+                    formData.append('kontrahent', 'Test Kontrahent');
+                    formData.append('kwota_netto', '100.00');
+                    
+                    window.saveWithElegantModal(formData).then(result => {
+                        console.log('✅ Save test completed:', result);
+                    }).catch(error => {
+                        console.error('❌ Save test failed:', error);
+                    });
+                } else {
+                    alert('❌ saveWithElegantModal not available!');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

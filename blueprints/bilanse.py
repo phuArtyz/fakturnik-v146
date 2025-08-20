@@ -1,243 +1,235 @@
 #!/usr/bin/env python3
-# 📊 Bilanse Blueprint - Monthly billing calculations
-# Handles cost calculations and monthly balance generation
+# 💰 Bilanse Blueprint - Balance Management System  
+# Fakturnik v1.45 - Business Unit Level Billing with API
 
-from flask import Blueprint, render_template, jsonify, request
+from flask import Blueprint, render_template, jsonify, request, g
+from services.billing_service_v2 import get_billing_service_v2
 import logging
-from datetime import datetime
-from services.cost_service import cost_service
-from services.monthly_balance_calculator import monthly_calculator
-from services.system_memory_wrapper import get_system_memory
-
-# Create blueprint
-bilanse_bp = Blueprint('bilanse', __name__)
 
 logger = logging.getLogger(__name__)
 
-@bilanse_bp.route('/bilanse')
-def bilanse_page():
-    """Strona główna bilansów miesięcznych"""
-    memory = get_system_memory()
-    ajenci = memory.get_ajenci()
-    return render_template('bilanse/index.html', ajenci=ajenci)
+# Create blueprint for balance management
+bilanse_bp = Blueprint('bilanse', __name__, url_prefix='/bilanse')
 
-@bilanse_bp.route('/bilanse/test')
-def test_cost_service():
-    """Strona testowa Cost Service"""
-    memory = get_system_memory()
-    ajenci = memory.get_ajenci()
-    return render_template('bilanse/test.html', ajenci=ajenci)
+# ============================================================================
+# MAIN ROUTES
+# ============================================================================
 
-# === API ENDPOINTS ===
-
-@bilanse_bp.route('/api/bilanse/agent/<int:agent_id>/period/<period>')
-def get_agent_costs(agent_id, period):
-    """
-    API endpoint do pobierania kosztów ajenta za okres
-    
-    Args:
-        agent_id: ID ajenta
-        period: Okres w formacie "15.06.25-14.07.25"
-    """
+@bilanse_bp.route('/')
+def bilanse_main():
+    """Main balances page - table of all agents with balances"""
     try:
-        logger.info(f"🧮 Pobieranie kosztów dla ajenta {agent_id}, okres {period}")
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        billing_service = get_billing_service_v2()
         
-        costs_data = cost_service.get_agent_costs_for_period(agent_id, period)
+        # Get available periods
+        periods = billing_service.get_available_periods()
         
-        if 'error' in costs_data:
-            return jsonify({'error': costs_data['error']}), 400
+        # Get current period or first available
+        current_period = billing_service.get_current_billing_period()
+        if current_period not in periods and periods:
+            current_period = periods[0]
         
-        return jsonify({
-            'success': True,
-            'data': costs_data
-        })
-        
+        return render_template('bilanse/bilanse.html', 
+                             periods=periods,
+                             current_period=current_period)
+                             
     except Exception as e:
-        error_msg = f"Błąd pobierania kosztów: {str(e)}"
-        logger.error(f"❌ {error_msg}")
-        return jsonify({'error': error_msg}), 500
+        logger.error(f"❌ Bilanse page error: {e}")
+        return render_template('bilanse/bilanse.html', 
+                             periods=[],
+                             current_period=None,
+                             error=str(e))
 
-@bilanse_bp.route('/api/bilanse/test-sheets')
-def test_sheets_connection():
-    """Testuje połączenie z Google Sheets"""
+@bilanse_bp.route('/ajent/<int:agent_id>')
+def bilanse_agent_detail(agent_id):
+    """Detailed balance view for specific agent"""
     try:
-        from services.google_sheets_reader import sheets_reader
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        billing_service = get_billing_service_v2()
         
-        test_result = sheets_reader.test_connection()
+        # Get periods and current period
+        periods = billing_service.get_available_periods()
+        current_period = request.args.get('period')
         
-        return jsonify({
-            'success': True,
-            'connection_test': test_result
-        })
+        if not current_period:
+            current_period = billing_service.get_current_billing_period()
+            if current_period not in periods and periods:
+                current_period = periods[0]
         
+        return render_template('bilanse/bilanse_detail.html',
+                             agent_id=agent_id,
+                             periods=periods, 
+                             current_period=current_period)
+                             
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': f"Błąd testowania połączenia: {str(e)}"
-        }), 500
+        logger.error(f"❌ Balance detail page error for agent {agent_id}: {e}")
+        return render_template('bilanse/bilanse_detail.html',
+                             agent_id=agent_id,
+                             periods=[],
+                             current_period=None,
+                             error=str(e))
 
-@bilanse_bp.route('/api/bilanse/categories')
-def get_agent_categories():
-    """Zwraca kategorie z billingType = 'Ajent'"""
-    try:
-        memory = get_system_memory()
-        all_categories = memory.get_kategorie()
-        
-        agent_categories = []
-        for cat in all_categories:
-            if isinstance(cat, dict) and cat.get('billingType') == 'Ajent':
-                agent_categories.append({
-                    'name': cat['name'],
-                    'billingType': cat['billingType'],
-                    'multiplier': cat.get('multiplier', 1.0)
-                })
-        
-        return jsonify({
-            'success': True,
-            'categories': agent_categories,
-            'count': len(agent_categories)
-        })
-        
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': f"Błąd pobierania kategorii: {str(e)}"
-        }), 500
+# ============================================================================
+# API ENDPOINTS
+# ============================================================================
 
 @bilanse_bp.route('/api/bilanse/periods')
-def get_available_periods():
-    """Zwraca dostępne okresy rozliczeniowe z Google Sheets"""
+def api_periods():
+    """API endpoint for available balance periods"""
     try:
-        from services.google_sheets_reader import sheets_reader
+        billing_service = get_billing_service_v2()
+        periods = billing_service.get_available_periods()
+        current_period = billing_service.get_current_billing_period()
         
-        periods = sheets_reader.get_available_periods()
+        period_options = [{'value': p, 'label': p} for p in periods]
         
         return jsonify({
             'success': True,
-            'periods': periods,
-            'count': len(periods)
+            'periods': period_options,
+            'current_period': current_period
         })
         
     except Exception as e:
-        return jsonify({
-            'success': False,
-            'error': f"Błąd pobierania okresów: {str(e)}"
-        }), 500
+        logger.error(f"❌ Periods API error: {e}")
+        return jsonify({'error': str(e)}), 500
 
-@bilanse_bp.route('/api/bilanse/calculate-all/<period>')
-def calculate_all_agents_for_period(period):
-    """
-    Oblicza koszty dla wszystkich ajentów w danym okresie
-    
-    Args:
-        period: Okres w formacie "15.06.25-14.07.25"
-    """
+@bilanse_bp.route('/api/bilanse/data')
+def api_bilanse_data():
+    """API endpoint for balance data with period filtering"""
     try:
-        logger.info(f"🧮 Obliczanie kosztów dla wszystkich ajentów, okres {period}")
-        
-        memory = get_system_memory()
-        all_agents = memory.get_ajenci()
-        
-        results = []
-        
-        for agent in all_agents:
-            if not agent.get('active', True):
-                continue  # Pomiń nieaktywnych ajentów
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
             
-            agent_id = agent.get('id')
-            costs_data = cost_service.get_agent_costs_for_period(agent_id, period)
-            
-            if 'error' not in costs_data:
-                results.append(costs_data)
-            else:
-                logger.warning(f"⚠️ Błąd obliczania kosztów dla ajenta {agent_id}: {costs_data['error']}")
+        period = request.args.get('period')
+        agent_ids = request.args.getlist('agent_ids', type=int)  # Optional filter
+        force = request.args.get('force', 'false').lower() == 'true'  # Force recalculation
         
-        # Posortuj wyniki według total_costs (malejąco)
-        results.sort(key=lambda x: x.get('total_costs', 0), reverse=True)
+        billing_service = get_billing_service_v2()
         
-        total_all_costs = sum(result.get('total_costs', 0) for result in results)
+        if not period:
+            # Get current period
+            period = billing_service.get_current_billing_period()
+        
+        # Calculate balances for period
+        result = billing_service.calculate_period_balances(period, agent_ids if agent_ids else None, force)
+        
+        if not result.get('success'):
+            return jsonify({'error': result.get('error', 'Unknown error')}), 500
         
         return jsonify({
             'success': True,
             'period': period,
-            'agents_processed': len(results),
-            'total_costs_all_agents': round(total_all_costs, 2),
-            'calculation_date': datetime.now().isoformat(),
-            'results': results
+            'agents': result['agents'],
+            'summary': result['summary'],
+            'calculation_date': result['calculation_date']
         })
         
     except Exception as e:
-        error_msg = f"Błąd obliczania kosztów dla wszystkich ajentów: {str(e)}"
-        logger.error(f"❌ {error_msg}")
-        return jsonify({'error': error_msg}), 500
+        logger.error(f"❌ Bilanse API error: {e}")
+        return jsonify({'error': str(e)}), 500
 
-@bilanse_bp.route('/api/bilanse/monthly/<int:agent_id>/period/<period>')
-def calculate_monthly_balance(agent_id, period):
-    """
-    API endpoint do obliczania miesięcznego bilansu ajenta
-    
-    Args:
-        agent_id: ID ajenta
-        period: Okres w formacie "15.06.25-14.07.25"
-    """
+@bilanse_bp.route('/api/bilanse/agent/<int:agent_id>')
+def api_agent_balance_detail(agent_id):
+    """API endpoint for detailed agent balance breakdown"""
     try:
-        logger.info(f"🧮 Obliczanie miesięcznego bilansu dla ajenta {agent_id}, okres {period}")
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        period = request.args.get('period')
+        billing_service = get_billing_service_v2()
         
-        balance_data = monthly_calculator.calculate_agent_balance(agent_id, period)
+        if not period:
+            period = billing_service.get_current_billing_period()
         
-        if 'error' in balance_data:
-            return jsonify({'error': balance_data['error']}), 400
+        # Get detailed balance for agent
+        balance_result = billing_service.calculate_agent_balance(agent_id, period)
+        
+        if 'error' in balance_result:
+            return jsonify({'error': balance_result['error']}), 404
         
         return jsonify({
             'success': True,
-            'data': balance_data
+            'agent_balance': balance_result
         })
         
     except Exception as e:
-        error_msg = f"Błąd obliczania miesięcznego bilansu: {str(e)}"
-        logger.error(f"❌ {error_msg}")
-        return jsonify({'error': error_msg}), 500
+        logger.error(f"❌ Agent balance detail API error for agent {agent_id}: {e}")
+        return jsonify({'error': str(e)}), 500
 
-@bilanse_bp.route('/api/bilanse/save-balance', methods=['POST'])
-def save_monthly_balance():
-    """Zapisuje obliczony bilans miesięczny"""
+@bilanse_bp.route('/api/bilanse/summary')
+def api_bilanse_summary():
+    """API endpoint for balance summary statistics"""
     try:
-        data = request.get_json()
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+            
+        period = request.args.get('period')
+        billing_service = get_billing_service_v2()
         
-        if not data:
-            return jsonify({'error': 'Brak danych bilansu'}), 400
+        if not period:
+            period = billing_service.get_current_billing_period()
         
-        # Zapisz każdy bilans z tablicy
-        saved_count = 0
-        for balance in data.get('balances', []):
-            if monthly_calculator.save_monthly_balance(balance):
-                saved_count += 1
+        # Get period balances for summary
+        result = billing_service.calculate_period_balances(period)
         
-        return jsonify({
-            'success': True,
-            'message': f'Zapisano {saved_count} bilansów',
-            'saved_count': saved_count
-        })
-        
-    except Exception as e:
-        error_msg = f"Błąd zapisu bilansu: {str(e)}"
-        logger.error(f"❌ {error_msg}")
-        return jsonify({'error': error_msg}), 500
-
-@bilanse_bp.route('/api/bilanse/period/<period>')
-def get_balances_for_period(period):
-    """Zwraca wszystkie bilanse za okres"""
-    try:
-        balances = monthly_calculator.get_balances_for_period(period)
+        if not result.get('success'):
+            return jsonify({'error': result.get('error', 'Unknown error')}), 500
         
         return jsonify({
             'success': True,
             'period': period,
-            'balances': balances,
-            'count': len(balances)
+            'summary': result['summary'],
+            'agents_count': len(result['agents']),
+            'calculation_date': result['calculation_date']
         })
         
     except Exception as e:
-        error_msg = f"Błąd pobierania bilansów za okres: {str(e)}"
-        logger.error(f"❌ {error_msg}")
-        return jsonify({'error': error_msg}), 500
+        logger.error(f"❌ Bilanse summary API error: {e}")
+        return jsonify({'error': str(e)}), 500
+
+@bilanse_bp.route('/api/bilanse/test')
+def api_test_calculations():
+    """Test endpoint to verify billing calculations work"""
+    try:
+        # Skip auth for testing
+        # if not g.get('user'):
+        #     return jsonify({'error': 'Brak autoryzacji'}), 401
+        billing_service = get_billing_service_v2()
+        
+        # Test basic functionality
+        current_period = billing_service.get_current_billing_period()
+        periods = billing_service.get_available_periods()
+        
+        # Get agents with business units
+        agents = billing_service.get_all_agents_with_business_units()
+        active_agents = {aid: agent for aid, agent in agents.items() if agent['active'] and agent['business_units']}
+        
+        test_results = {
+            'current_period': current_period,
+            'available_periods': periods,
+            'total_agents': len(agents),
+            'active_agents_with_business_units': len(active_agents),
+            'sample_agent': list(active_agents.values())[0] if active_agents else None
+        }
+        
+        # Test calculation for first agent if available
+        if active_agents:
+            first_agent_id = list(active_agents.keys())[0]
+            if periods:
+                test_period = periods[0]
+                balance_test = billing_service.calculate_agent_balance(first_agent_id, test_period)
+                test_results['sample_calculation'] = balance_test
+        
+        return jsonify({
+            'success': True,
+            'test_results': test_results
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Test calculations error: {e}")
+        return jsonify({'error': str(e)}), 500

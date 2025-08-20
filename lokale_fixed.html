@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Lokale</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+            margin-top: -80px; /* Dostosowany margin */
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Table styling - same as tabela kosztów */
+        .table th {
+            font-size: 12px;
+            padding: 8px 12px;
+        }
+        
+        .table td {
+            font-size: 12px;
+            padding: 8px 12px;
+        }
+
+        /* Szare nagłówki z zieloną linią */
+        .table thead th {
+            background-color: #f8f9fa;
+            color: #495057;
+            font-weight: 600;
+            border-bottom: 3px solid #AFD117;
+        }
+
+        /* ✅ PERFECT PATTERN: Summary cards - bardzo blada zieleń */
+        .summary-card-primary {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-success {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.12) 0%, rgba(175, 209, 23, 0.06) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-info {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.08) 0%, rgba(175, 209, 23, 0.04) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-warning {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.15) 0%, rgba(175, 209, 23, 0.08) 100%);
+            border-left: 4px solid #AFD117;
+        }
+
+        .summary-card-content {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 15px;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .summary-card-number {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .summary-card-primary .summary-card-number { color: #AFD117; }
+        .summary-card-success .summary-card-number { color: #28a745; }
+        .summary-card-info .summary-card-number { color: #17a2b8; }
+        .summary-card-warning .summary-card-number { color: #ffc107; }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.secondary {
+            background: #6c757d;
+        }
+
+        /* Status styling - text only */
+        .status-active {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .status-inactive {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .room-count {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        /* Action buttons */
+        .btn-action {
+            padding: 6px 12px;
+            margin: 0 3px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .btn-edit {
+            background: #6563E3;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #5859A3;
+            color: white;
+            text-decoration: none;
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #c82333;
+            color: white;
+            text-decoration: none;
+            transform: translateY(-1px);
+        }
+
+        /* Loading state */
+        .loading-state {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        /* Location links */
+        .location-link {
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .location-link:hover {
+            text-decoration: underline !important;
+            transform: translateX(2px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-building"></i> Lokale
+        </div>
+        <div class="header-actions">
+            <div class="input-group me-3" style="max-width: 250px;">
+                <span class="input-group-text bg-white">
+                    <i class="fas fa-search text-muted"></i>
+                </span>
+                <input type="text" id="globalSearch" class="form-control" placeholder="Szukaj lokali...">
+                <button class="btn btn-outline-secondary" onclick="clearSearch()" title="Wyczyść">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="form-check me-3" style="display: flex; align-items: center; gap: 8px;">
+                <input class="form-check-input" type="checkbox" id="showInactiveToggle" onchange="toggleInactiveLocations()" style="transform: scale(1.2);">
+                <label class="form-check-label" for="showInactiveToggle" style="font-family: 'TransformaSans', sans-serif; font-size: 13px; color: white; margin: 0;">
+                    Pokaż nieaktywne
+                </label>
+            </div>
+            <button class="google-btn" onclick="showAddLocationModal()">
+                <i class="fas fa-plus"></i> Dodaj lokal
+            </button>
+            <button class="google-btn secondary" onclick="refreshLocations()">
+                <i class="fas fa-sync-alt"></i> Odśwież
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content -->
+    <main class="page-content">
+        <div class="locations-container">
+            <!-- Loading State -->
+            <div id="loadingIndicator" class="loading-state d-none">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Ładowanie...</span>
+                </div>
+                <span class="ms-2">Ładowanie lokali...</span>
+            </div>
+            
+            <!-- ✅ PERFECT PATTERN: Summary Cards -->
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <div class="card summary-card-primary summary-card-content">
+                        <span>Lokale: <span class="summary-card-number" id="totalLocationsCount">0</span></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-success summary-card-content">
+                        <span>Aktywne: <span class="summary-card-number" id="activeLocationsCount">0</span></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-info summary-card-content">
+                        <span>Miasta: <span class="summary-card-number" id="citiesCount">0</span></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-warning summary-card-content">
+                        <span>Agenci: <span class="summary-card-number" id="agentsCount">0</span></span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Locations Table -->
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="locationsTable">
+                            <thead style="background-color: #f8f9fa; border-bottom: 3px solid #AFD117;">
+                                <tr>
+                                    <th>Miasto</th>
+                                    <th>Ulica</th>
+                                    <th style="width: 60px; text-align: center;" title="Łączna liczba sal">Sale</th>
+                                    <th style="width: 50px; text-align: center;" title="Sale indywidualne (małe)">Ind</th>
+                                    <th style="width: 50px; text-align: center;" title="Sale grupowe (duże)">Gru</th>
+                                    <th>Notatki</th>
+                                    <th class="text-center">Akcje</th>
+                                </tr>
+                            </thead>
+                            <tbody id="locationsTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center py-4">
+                                        <i class="fas fa-spinner fa-spin"></i> Ładowanie lokali...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script>
+        console.log('🏢 Lokale Loading...');
+
+        // Global state
+        let allLocations = [];
+        let isLoading = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Lokale system initializing...');
+            setupEventListeners();
+            loadLocations();
+        });
+
+        function setupEventListeners() {
+            // Search
+            const searchInput = document.getElementById('globalSearch');
+            if (searchInput) {
+                searchInput.addEventListener('input', debounce(filterLocations, 300));
+            }
+        }
+
+        async function loadLocations() {
+            if (isLoading) return;
+            
+            try {
+                isLoading = true;
+                showLoading();
+                
+                const response = await fetch('/api/locations/clean');
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const data = await response.json();
+                if (!data.success) {
+                    throw new Error(data.error || 'API error');
+                }
+                
+                allLocations = data.locations || [];
+                console.log(`✅ Loaded ${allLocations.length} locations`);
+                
+                renderTable();
+                
+            } catch (error) {
+                console.error('❌ Error loading locations:', error);
+                showError('Błąd ładowania lokali: ' + error.message);
+            } finally {
+                isLoading = false;
+                hideLoading();
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('locationsTableBody');
+            if (!tbody) return;
+            
+            // Filter locations based on toggle state
+            const showInactive = document.getElementById('showInactiveToggle').checked;
+            const locationsToShow = showInactive ? allLocations : allLocations.filter(loc => loc.active);
+            
+            if (locationsToShow.length === 0) {
+                const message = allLocations.length === 0 
+                    ? 'Brak lokali w systemie'
+                    : 'Brak aktywnych lokali (użyj "Pokaż nieaktywne" aby zobaczyć wszystkie)';
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <i class="fas fa-building fa-2x mb-2"></i><br>
+                            ${message}
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = locationsToShow.map(location => {
+                return `
+                    <tr>
+                        <td><a href="/lokale/${location.id}" class="location-link" style="color: #143134; font-weight: 600;">${escapeHtml(location.city)}</a></td>
+                        <td><a href="/lokale/${location.id}" class="location-link" style="color: #6c757d;">${escapeHtml(location.street)}</a></td>
+                        <td class="text-center" style="width: 60px; color: #28a745; font-weight: 700;">
+                            ${location.total_rooms}
+                        </td>
+                        <td class="text-center" style="width: 50px; color: #17a2b8;">
+                            ${location.small_rooms}
+                        </td>
+                        <td class="text-center" style="width: 50px; color: #6563E3;">
+                            ${location.large_rooms}
+                        </td>
+                        <td style="color: #6c757d; font-size: 12px;">
+                            ${escapeHtml(location.notes || '')}
+                        </td>
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-1">
+                                <button class="btn-action btn-edit" onclick="editLocation(${location.id})" title="Edytuj">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn-action btn-delete" onclick="deleteLocation(${location.id})" title="Usuń">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            
+            // Update summary cards
+            updateSummaryCards();
+        }
+
+        function updateSummaryCards() {
+            // Count based on what's currently visible
+            const showInactive = document.getElementById('showInactiveToggle').checked;
+            const visibleLocations = showInactive ? allLocations : allLocations.filter(loc => loc.active);
+            
+            const totalCount = visibleLocations.length;
+            const activeCount = visibleLocations.filter(loc => loc.active).length;
+            const citiesCount = [...new Set(visibleLocations.map(loc => loc.city))].length;
+            const agentsCount = [...new Set(visibleLocations.map(loc => loc.agent_name).filter(name => name))].length;
+            
+            document.getElementById('totalLocationsCount').textContent = totalCount;
+            document.getElementById('activeLocationsCount').textContent = activeCount;
+            document.getElementById('citiesCount').textContent = citiesCount;
+            document.getElementById('agentsCount').textContent = agentsCount;
+        }
+
+        function filterLocations() {
+            const searchTerm = document.getElementById('globalSearch').value.toLowerCase();
+            const tbody = document.getElementById('locationsTableBody');
+            const rows = tbody.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        }
+
+        function clearSearch() {
+            document.getElementById('globalSearch').value = '';
+            filterLocations();
+        }
+
+        function toggleInactiveLocations() {
+            // Just re-render the table with the new filter
+            renderTable();
+        }
+
+        function showAddLocationModal() {
+            // Create elegant modal for adding location (copied from edit modal design)
+            const modalHtml = `
+                <div class="modal fade" id="addLocationModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content" style="border: none; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+                            <!-- Elegant Header with Gradient -->
+                            <div class="modal-header" style="background: linear-gradient(135deg, #143134 0%, #1a4044 100%); color: white; border: none; padding: 0.5rem 1.5rem; height: 60px; min-height: 60px;">
+                                <div class="d-flex align-items-center">
+                                    <div style="background: rgba(175, 209, 23, 0.2); width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; margin-right: 10px;">
+                                        <i class="fas fa-plus" style="color: #AFD117; font-size: 14px;"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="modal-title" style="font-family: 'TransformaSans', sans-serif; font-size: 16px; font-weight: 600; margin: 0;">
+                                            Dodaj nowy lokal
+                                        </h5>
+                                        <div style="font-size: 12px; opacity: 0.8; margin-top: 2px;">
+                                            Konfiguracja nowego lokalu z kalkulacją sal
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" style="filter: brightness(0) invert(1);"></button>
+                            </div>
+                            
+                            <!-- Modal Body with Better Spacing -->
+                            <div class="modal-body" style="padding: 2rem; background: #fafbfc;">
+                                <form id="addLocationForm">
+                                    <!-- Basic Information Section -->
+                                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #AFD117;">
+                                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                                            <i class="fas fa-info-circle me-2" style="color: #AFD117;"></i>Informacje podstawowe
+                                        </h6>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="form-floating">
+                                                    <input type="text" class="form-control" id="newLocationCity" required style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                                    <label for="newLocationCity" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Miasto *</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <div class="form-floating">
+                                                    <input type="text" class="form-control" id="newLocationStreet" required style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                                    <label for="newLocationStreet" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Ulica *</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Rooms Configuration Section with Calculator -->
+                                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #9995FA;">
+                                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                                            <i class="fas fa-door-open me-2" style="color: #9995FA;"></i>Konfiguracja sal
+                                        </h6>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-md-4">
+                                                <div class="form-floating">
+                                                    <input type="number" class="form-control" id="newTotalRooms" value="0" step="1" min="0" required onchange="calculateNewRooms()" style="font-family: 'TransformaSans', sans-serif; font-size: 13px; font-weight: 600; color: #143134;">
+                                                    <label for="newTotalRooms" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Łączna liczba sal *</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="form-floating">
+                                                    <input type="number" class="form-control" id="newLargeRooms" value="0" step="1" min="0" onchange="calculateNewRooms()" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                                    <label for="newLargeRooms" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Sale duże</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="form-floating">
+                                                    <input type="number" class="form-control" id="newSmallRooms" value="0" step="1" min="0" onchange="calculateNewRooms()" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                                    <label for="newSmallRooms" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Sale małe</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="alert" style="background: linear-gradient(45deg, #e3f2fd 0%, #f3e5f5 100%); border: 1px solid #e1bee7; border-radius: 6px; padding: 12px; margin: 0;">
+                                            <div style="display: flex; align-items: center;">
+                                                <i class="fas fa-calculator" style="color: #9995FA; font-size: 14px; margin-right: 8px;"></i>
+                                                <span style="font-family: 'TransformaSans', sans-serif; font-size: 11px; color: #143134;">
+                                                    Suma sal dużych i małych nie może przekroczyć łącznej liczby sal. System automatycznie przelicza wartości.
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Additional Information Section -->
+                                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 0; border-left: 4px solid #F4C1E9;">
+                                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                                            <i class="fas fa-sticky-note me-2" style="color: #F4C1E9;"></i>Notatki
+                                        </h6>
+                                        
+                                        <div class="form-floating">
+                                            <textarea class="form-control" id="newLocationNotes" rows="2" style="font-family: 'TransformaSans', sans-serif; font-size: 13px; min-height: 80px;"></textarea>
+                                            <label for="newLocationNotes" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Dodatkowe informacje</label>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <!-- Elegant Footer -->
+                            <div class="modal-footer" style="background: white; border: none; padding: 1.5rem 2rem; border-top: 1px solid #e9ecef;">
+                                <button type="button" class="btn" data-bs-dismiss="modal" style="background: #6c757d; color: white; font-family: 'TransformaSans', sans-serif; font-size: 12px; padding: 8px 20px; border-radius: 6px; border: none;">
+                                    <i class="fas fa-times me-2"></i>Anuluj
+                                </button>
+                                <button type="button" class="btn" onclick="saveNewLocation()" style="background: linear-gradient(135deg, #AFD117 0%, #8bb300 100%); color: white; font-family: 'TransformaSans', sans-serif; font-size: 12px; padding: 8px 20px; border-radius: 6px; border: none;">
+                                    <i class="fas fa-save me-2"></i>Zapisz lokal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add modal to page if not exists
+            if (!document.getElementById('addLocationModal')) {
+                document.body.insertAdjacentHTML('beforeend', modalHtml);
+            }
+            
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('addLocationModal'));
+            modal.show();
+        }
+        
+        function calculateNewRooms() {
+            const totalRooms = parseInt(document.getElementById('newTotalRooms').value) || 0;
+            let largeRooms = parseInt(document.getElementById('newLargeRooms').value) || 0;
+            let smallRooms = parseInt(document.getElementById('newSmallRooms').value) || 0;
+            
+            const lastChanged = event.target.id;
+            console.log(`🧮 Calculate new rooms: total=${totalRooms}, large=${largeRooms}, small=${smallRooms}, changed=${lastChanged}`);
+            
+            // Jeśli zmieniono łączną liczbę sal
+            if (lastChanged === 'newTotalRooms') {
+                const currentSum = largeRooms + smallRooms;
+                if (currentSum > totalRooms) {
+                    // Proporcjonalnie zmniejsz zachowując proporcje
+                    if (currentSum > 0) {
+                        const ratio = totalRooms / currentSum;
+                        largeRooms = Math.floor(largeRooms * ratio);
+                        smallRooms = totalRooms - largeRooms; // Pozostałe do małych
+                    } else {
+                        largeRooms = 0;
+                        smallRooms = 0;
+                    }
+                    document.getElementById('newLargeRooms').value = largeRooms;
+                    document.getElementById('newSmallRooms').value = smallRooms;
+                }
+            }
+            // Jeśli zmieniono sale duże - AUTO DOPASOWANIE jak w modal edycji!
+            else if (lastChanged === 'newLargeRooms') {
+                if (largeRooms > totalRooms) {
+                    largeRooms = totalRooms;
+                    document.getElementById('newLargeRooms').value = largeRooms;
+                }
+                smallRooms = Math.max(0, totalRooms - largeRooms);
+                document.getElementById('newSmallRooms').value = smallRooms;
+            }
+            // Jeśli zmieniono sale małe - AUTO DOPASOWANIE jak w modal edycji!  
+            else if (lastChanged === 'newSmallRooms') {
+                if (smallRooms > totalRooms) {
+                    smallRooms = totalRooms;
+                    document.getElementById('newSmallRooms').value = smallRooms;
+                }
+                largeRooms = Math.max(0, totalRooms - smallRooms);
+                document.getElementById('newLargeRooms').value = largeRooms;
+            }
+            
+            console.log(`✅ Auto-dopasowane sale: large=${largeRooms}, small=${smallRooms}`);
+        }
+
+        async function saveNewLocation() {
+            const city = document.getElementById('newLocationCity').value.trim();
+            const street = document.getElementById('newLocationStreet').value.trim();
+            const totalRooms = parseInt(document.getElementById('newTotalRooms').value) || 0;
+            const smallRooms = parseInt(document.getElementById('newSmallRooms').value) || 0;
+            const largeRooms = parseInt(document.getElementById('newLargeRooms').value) || 0;
+            const notes = document.getElementById('newLocationNotes').value.trim();
+            
+            if (!city || !street) {
+                alert('Miasto i ulica są wymagane!');
+                return;
+            }
+            const name = `${city}, ${street}`;
+            
+            try {
+                const response = await fetch('/api/locations/clean', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        city: city,
+                        street: street,
+                        small_rooms: smallRooms,
+                        large_rooms: largeRooms,
+                        total_rooms: totalRooms,
+                        notes: notes
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    console.log('✅ Lokal dodany:', data.message);
+                    bootstrap.Modal.getInstance(document.getElementById('addLocationModal')).hide();
+                    // Clear form
+                    document.getElementById('newLocationCity').value = '';
+                    document.getElementById('newLocationStreet').value = '';
+                    document.getElementById('newLocationSmallRooms').value = '0';
+                    document.getElementById('newLocationLargeRooms').value = '0';
+                    document.getElementById('newLocationNotes').value = '';
+                    // Reload locations
+                    loadLocations();
+                } else {
+                    alert(data.error || 'Błąd dodawania lokalu');
+                }
+            } catch (error) {
+                console.error('❌ Error adding location:', error);
+                alert('Błąd połączenia z serwerem');
+            }
+        }
+
+        function refreshLocations() {
+            loadLocations();
+        }
+
+        function editLocation(id) {
+            // Redirect to location details page
+            window.location.href = `/lokale/${id}`;
+        }
+
+        async function deleteLocation(id) {
+            const location = allLocations.find(loc => loc.id === id);
+            if (!location) return;
+            
+            if (confirm(`Czy na pewno chcesz usunąć lokal "${location.city}, ${location.street}"?`)) {
+                try {
+                    const response = await window.fetch(`/api/locations/clean/${id}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        console.log(`✅ Lokal usunięty: ${location.city}, ${location.street}`);
+                        loadLocations();
+                    } else {
+                        throw new Error(data.error || 'Błąd usuwania');
+                    }
+                } catch (error) {
+                    console.error('❌ Error deleting location:', error);
+                    alert('Błąd usuwania lokalu: ' + error.message);
+                }
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loadingIndicator').classList.remove('d-none');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingIndicator').classList.add('d-none');
+        }
+
+        function showError(message) {
+            alert('❌ ' + message);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        console.log('✅ Lokale Loaded');
+    </script>
+</body>
+</html>

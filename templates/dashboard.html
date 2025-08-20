@@ -1,26 +1,58 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
 
-{% block title %}Fakturnik - Dashboard{% endblock %}
-{% block header_title %}📊 Dashboard{% endblock %}
+        /* ✅ PERFECT PATTERN: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
 
-{% block extra_css %}
-<style>
-    /* Dashboard specific styles */
-    .page-header {
-        margin-bottom: 30px;
-    }
+        .page-content {
+            padding: 20px;
+            margin-top: 20px; /* Bezpieczny margin - kafelki z odpowiednim odstępem */
+        }
 
-    .page-title {
-        font-size: 28px;
-        font-weight: 600;
-        color: #2d3436;
-        margin-bottom: 10px;
-    }
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
 
-    .page-subtitle {
-        color: #636e72;
-        font-size: 16px;
-    }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
 
     /* Dashboard Cards */
     .dashboard-grid {
@@ -62,10 +94,10 @@
         color: #ffffff;
     }
 
-    .card-icon.upload { background: #00b894; }
-    .card-icon.manage { background: #0984e3; }
-    .card-icon.stats { background: #fdcb6e; }
-    .card-icon.archive { background: #e17055; }
+    .card-icon.upload { background: #AFD117; }
+    .card-icon.manage { background: #6563E3; }
+    .card-icon.stats { background: #9995FA; }
+    .card-icon.archive { background: #F4C1E9; color: #495057; }
 
     .card-title {
         font-size: 18px;
@@ -83,8 +115,8 @@
         display: inline-flex;
         align-items: center;
         padding: 10px 20px;
-        background: #f8f9fa;
-        color: #2d3436;
+        background: #AFD117;
+        color: white;
         text-decoration: none;
         border-radius: 6px;
         font-weight: 500;
@@ -92,26 +124,173 @@
     }
 
     .card-action:hover {
-        background: #e9ecef;
-        transform: translateX(2px);
+        background: #9BC015;
+        color: white;
+        transform: translateY(-1px);
+        text-decoration: none;
     }
 
     .card-action i {
         margin-left: 8px;
     }
-</style>
-{% endblock %}
 
-{% block content %}
-<div class="main-content">
-    <div class="page-header">
-        <h1 class="page-title">Dashboard</h1>
-        <p class="page-subtitle">Przegląd systemu analizy faktur</p>
+    /* 🚀 Dashboard Upload Area Styles */
+    .upload-card {
+        position: relative;
+        overflow: visible;
+    }
+    
+    .dashboard-upload-area {
+        margin-top: 15px;
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border: 2px dashed #AFD117;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .dashboard-upload-area:hover {
+        background: linear-gradient(135deg, #AFD117 0%, #A9C81E 100%);
+        border-color: #8FA315;
+        color: white;
+        transform: translateY(-2px);
+    }
+    
+    .dashboard-upload-area.drag-over {
+        background: linear-gradient(135deg, #AFD117 0%, #A9C81E 100%);
+        border-color: #8FA315;
+        color: white;
+        transform: scale(1.02);
+        box-shadow: 0 8px 25px rgba(175, 209, 23, 0.3);
+    }
+    
+    .dashboard-upload-area .upload-icon {
+        font-size: 24px;
+        margin-bottom: 8px;
+        display: block;
+    }
+    
+    .dashboard-upload-area .upload-title {
+        font-size: 16px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+    
+    .dashboard-upload-area .upload-description {
+        font-size: 12px;
+        opacity: 0.8;
+        margin-bottom: 8px;
+    }
+    
+    .dashboard-upload-area .upload-hint {
+        font-size: 11px;
+        font-weight: 500;
+        margin-bottom: 6px;
+    }
+    
+    .dashboard-upload-area .file-types {
+        font-size: 10px;
+        opacity: 0.7;
+        font-weight: 400;
+    }
+    
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+        .dashboard-upload-area {
+            padding: 15px 10px;
+        }
+        
+        .dashboard-upload-area .upload-icon {
+            font-size: 20px;
+        }
+        
+        .dashboard-upload-area .upload-title {
+            font-size: 14px;
+        }
+    }
+    
+    .google-btn {
+        background: #AFD117;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+
+    .google-btn:hover {
+        background: #9BC015;
+        color: white;
+        transform: translateY(-1px);
+        text-decoration: none;
+    }
+
+    .google-btn.secondary {
+        background: #6563E3;
+    }
+
+    .google-btn.secondary:hover {
+        background: #5859A3;
+    }
+</style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ PERFECT PATTERN: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-tachometer-alt"></i> Dashboard{% if current_user %} - {{ current_user.full_name }}{% endif %}
+        </div>
+        <div class="header-actions">
+            <small class="text-white opacity-75">
+                {% if user_role == 'admin' %}
+                    Panel administratora systemu
+                {% elif user_role == 'manager' %}
+                    Panel zarządzania zespołem
+                {% elif user_role == 'agent' %}
+                    Panel agenta sprzedaży
+                {% elif user_role == 'viewer' %}
+                    Panel użytkownika
+                {% else %}
+                    Przegląd systemu analizy faktur
+                {% endif %}
+            </small>
+        </div>
+    </header>
+
+    <!-- ✅ PERFECT PATTERN: Page Content -->
+    <main class="page-content">
+        <div class="container-fluid">
+
+    <!-- Agent redirect notice -->
+    {% if user_role == 'agent' %}
+    <div class="alert alert-info d-flex align-items-center" style="background: linear-gradient(135deg, #AFD117 0%, #A9C81E 100%); border: none; color: white;">
+        <i class="fas fa-info-circle me-3" style="font-size: 24px;"></i>
+        <div class="flex-grow-1">
+            <h5 class="alert-heading mb-2">Panel Agenta dostępny!</h5>
+            <p class="mb-2">Masz dostęp do uproszczonego panelu agenta z funkcjami dostosowanymi do Twojej roli.</p>
+            <a href="/agent-dashboard" class="btn btn-light btn-sm">
+                <i class="fas fa-arrow-right me-2"></i>Przejdź do Panelu Agenta
+            </a>
+        </div>
     </div>
+    {% endif %}
 
     <div class="dashboard-grid">
-        <!-- Upload Card -->
-        <div class="dashboard-card">
+        <!-- Upload Card with Inbox Area - Everyone can upload -->
+        {% if user_has_permission('add_invoices') %}
+        <div class="dashboard-card upload-card">
             <div class="card-header">
                 <div class="card-icon upload">
                     <i class="fas fa-upload"></i>
@@ -119,32 +298,54 @@
                 <div class="card-title">Upload Faktur</div>
             </div>
             <div class="card-description">
-                Dodaj nowe faktury do systemu. Obsługujemy PDF, JPG, PNG i pliki ZIP z wieloma dokumentami.
+                {% if user_role == 'agent' %}
+                    Dodaj faktury dla swoich lokali. Obsługujemy PDF, JPG, PNG, HEIC i 📱 Camera.
+                {% else %}
+                    Dodaj nowe faktury do systemu. Obsługujemy PDF, JPG, PNG, HEIC i pliki ZIP.
+                {% endif %}
             </div>
-            <a href="/upload" class="card-action">
-                Przejdź do uploadu
-                <i class="fas fa-arrow-right"></i>
-            </a>
+            
+            <!-- 🚀 Inbox Upload Area -->
+            <div class="dashboard-upload-area inbox-area" 
+                 ondrop="handleDashboardDrop(event, 'inbox')" 
+                 ondragover="handleDashboardDragOver(event)"
+                 ondragenter="handleDashboardDragEnter(event)" 
+                 ondragleave="handleDashboardDragLeave(event)"
+                 onclick="showDashboardInboxUpload()">
+                <div class="upload-icon">📥</div>
+                <div class="upload-title">Add to Inbox</div>
+                <div class="upload-description">Automatyczne przetwarzanie w kolejce</div>
+                <div class="upload-hint">Kliknij lub przeciągnij pliki tutaj</div>
+                <div class="file-types">PDF • JPG • PNG • HEIC • 📱 Camera</div>
+            </div>
         </div>
+        {% endif %}
 
-        <!-- Users Card -->
+        <!-- Users Card - Admin and Managers only -->
+        {% if user_has_permission('manage_users') or user_has_permission('manage_team_agents') %}
         <div class="dashboard-card">
             <div class="card-header">
                 <div class="card-icon manage">
                     <i class="fas fa-users"></i>
                 </div>
-                <div class="card-title">Użytkownicy</div>
+                <div class="card-title">{% if user_role == 'admin' %}Użytkownicy{% else %}Zespół{% endif %}</div>
             </div>
             <div class="card-description">
-                Zarządzaj kontami użytkowników, rolami i uprawnieniami w systemie.
+                {% if user_role == 'admin' %}
+                    Zarządzaj kontami użytkowników, rolami i uprawnieniami w systemie.
+                {% else %}
+                    Zarządzaj swoim zespołem ajentów i ich uprawnieniami.
+                {% endif %}
             </div>
             <a href="/users" class="card-action">
-                Zarządzaj użytkownikami
+                {% if user_role == 'admin' %}Zarządzaj użytkownikami{% else %}Zarządzaj zespołem{% endif %}
                 <i class="fas fa-arrow-right"></i>
             </a>
         </div>
+        {% endif %}
 
-        <!-- Categories Card -->
+        <!-- Categories Card - Admin and Managers -->
+        {% if user_has_permission('manage_categories') %}
         <div class="dashboard-card">
             <div class="card-header">
                 <div class="card-icon stats">
@@ -160,57 +361,217 @@
                 <i class="fas fa-arrow-right"></i>
             </a>
         </div>
+        {% endif %}
 
-        <!-- Statistics Card -->
+        <!-- Invoice Table Card - All users -->
         <div class="dashboard-card">
             <div class="card-header">
                 <div class="card-icon stats">
-                    <i class="fas fa-chart-bar"></i>
+                    <i class="fas fa-table"></i>
                 </div>
-                <div class="card-title">Statystyki</div>
+                <div class="card-title">{% if user_role == 'agent' %}Moje faktury{% elif user_role == 'viewer' %}Przypisane faktury{% else %}Tabela faktur{% endif %}</div>
             </div>
             <div class="card-description">
-                Przegląd przetworzonych faktur, kontrahentów i wydajności systemu AI.
+                {% if user_role == 'agent' %}
+                    Przeglądaj faktury przypisane do twoich lokali.
+                {% elif user_role == 'viewer' %}
+                    Przeglądaj faktury do których masz dostęp.
+                {% else %}
+                    Zaawansowany widok wszystkich faktur w systemie z filtrami.
+                {% endif %}
             </div>
-            <a href="/stats" class="card-action">
-                Zobacz statystyki
+            <a href="/tabela" class="card-action">
+                Otwórz tabelę
                 <i class="fas fa-arrow-right"></i>
             </a>
         </div>
 
-        <!-- Locations Card -->
+        <!-- Dropzone Card - Admin and Managers -->
+        {% if can_access_dropzone %}
+        <div class="dashboard-card">
+            <div class="card-header">
+                <div class="card-icon upload">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <div class="card-title">Dropzone</div>
+            </div>
+            <div class="card-description">
+                Automatyczne przetwarzanie faktur z Google Drive. Monitoring i zarządzanie procesem.
+            </div>
+            <a href="/dropzone" class="card-action">
+                Otwórz Dropzone
+                <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Reports Card -->
+        {% if user_has_permission('view_own_bilanse') or user_has_permission('view_sidebar_bilanse') %}
+        <div class="dashboard-card">
+            <div class="card-header">
+                <div class="card-icon stats">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <div class="card-title">{% if user_role == 'agent' %}Moje bilanse{% else %}Raporty{% endif %}</div>
+            </div>
+            <div class="card-description">
+                {% if user_role == 'agent' %}
+                    Twoje miesięczne bilanse i rozliczenia.
+                {% else %}
+                    Przegląd bilansów wszystkich ajentów i analiza wyników.
+                {% endif %}
+            </div>
+            <a href="{% if user_role == 'agent' %}/bilanse-indywidualne{% else %}/admin/bilanse{% endif %}" class="card-action">
+                Zobacz bilanse
+                <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Locations Card - Admin and Managers -->
+        {% if user_has_permission('manage_locations') or user_has_permission('view_assigned_locations') %}
         <div class="dashboard-card">
             <div class="card-header">
                 <div class="card-icon archive">
                     <i class="fas fa-map-marker-alt"></i>
                 </div>
-                <div class="card-title">Lokale</div>
+                <div class="card-title">{% if user_role == 'agent' %}Moje lokale{% else %}Lokale{% endif %}</div>
             </div>
             <div class="card-description">
-                Zarządzaj lokalizacjami i punktami kosztowymi w organizacji.
+                {% if user_role == 'agent' %}
+                    Przeglądaj lokale przypisane do twojego obszaru.
+                {% else %}
+                    Zarządzaj lokalizacjami i punktami kosztowymi w organizacji.
+                {% endif %}
             </div>
             <a href="/lokale" class="card-action">
-                Zarządzaj lokalami
+                {% if user_role == 'agent' %}Zobacz lokale{% else %}Zarządzaj lokalami{% endif %}
                 <i class="fas fa-arrow-right"></i>
             </a>
         </div>
-
-        <!-- Archive Card -->
-        <div class="dashboard-card">
-            <div class="card-header">
-                <div class="card-icon archive">
-                    <i class="fas fa-archive"></i>
-                </div>
-                <div class="card-title">Archiwum</div>
-            </div>
-            <div class="card-description">
-                Przeglądaj archiwalne dokumenty i zarządzaj przestrzenią dyskową.
-            </div>
-            <a href="/archive" class="card-action">
-                Przejdź do archiwum
-                <i class="fas fa-arrow-right"></i>
-            </a>
-        </div>
+        {% endif %}
     </div>
-</div>
-{% endblock %}
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script>
+// 🚀 Dashboard Upload JavaScript
+// Dashboard Drag & Drop Handlers
+function handleDashboardDragOver(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+function handleDashboardDragEnter(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.add('drag-over');
+}
+
+function handleDashboardDragLeave(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.remove('drag-over');
+}
+
+function handleDashboardDrop(e, uploadType) {
+    e.preventDefault();
+    e.stopPropagation();
+    e.currentTarget.classList.remove('drag-over');
+    
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+        console.log(`📥 Dashboard: ${files.length} files dropped for ${uploadType} upload`);
+        uploadToInbox(files);
+    }
+}
+
+function showDashboardInboxUpload() {
+    // Create file input for mobile/desktop click
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.multiple = true;
+    input.accept = '.pdf,.jpg,.jpeg,.png,.heic';
+    
+    // Enable camera on mobile
+    if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+        input.capture = 'environment'; // Use rear camera
+        input.accept += ',image/*';
+    }
+    
+    input.onchange = function(e) {
+        const files = Array.from(e.target.files);
+        if (files.length > 0) {
+            console.log(`📱 Dashboard: ${files.length} files selected via click/camera`);
+            uploadToInbox(files);
+        }
+    };
+    
+    input.click();
+}
+
+async function uploadToInbox(files) {
+    try {
+        console.log(`📤 Uploading ${files.length} files to inbox...`);
+        
+        // Show loading state
+        const uploadArea = document.querySelector('.dashboard-upload-area');
+        const originalHTML = uploadArea.innerHTML;
+        uploadArea.innerHTML = '<div class="upload-icon">⏳</div><div class="upload-title">Przesyłanie...</div><div class="upload-description">Proszę czekać</div>';
+        uploadArea.style.pointerEvents = 'none';
+        
+        const formData = new FormData();
+        files.forEach(file => {
+            formData.append('files[]', file);
+        });
+        formData.append('workflow', 'inbox');
+        formData.append('source', 'dashboard_inbox');
+        
+        const response = await fetch('/api/inbox-upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Success state
+            uploadArea.innerHTML = '<div class="upload-icon">✅</div><div class="upload-title">Przesłano!</div><div class="upload-description">Pliki dodane do kolejki</div>';
+            
+            setTimeout(() => {
+                uploadArea.innerHTML = originalHTML;
+                uploadArea.style.pointerEvents = 'auto';
+            }, 2000);
+            
+            console.log(`✅ Dashboard upload success: ${result.uploaded_count || files.length} files`);
+            
+            // Optional: Show success notification
+            if (result.message) {
+                alert(`✅ ${result.message}`);
+            }
+        } else {
+            throw new Error(result.error || 'Upload failed');
+        }
+        
+    } catch (error) {
+        console.error('❌ Dashboard upload error:', error);
+        
+        // Error state
+        const uploadArea = document.querySelector('.dashboard-upload-area');
+        uploadArea.innerHTML = '<div class="upload-icon">❌</div><div class="upload-title">Błąd!</div><div class="upload-description">Spróbuj ponownie</div>';
+        uploadArea.style.pointerEvents = 'auto';
+        
+        setTimeout(() => {
+            location.reload(); // Refresh to reset state
+        }, 3000);
+        
+        alert(`❌ Błąd uploadu: ${error.message}`);
+    }
+}
+</script>
+</body>
+</html>

@@ -9,115 +9,142 @@
     </div>
     
     <nav class="sidebar-nav">
-        <!-- 📊 GŁÓWNE FUNKCJE -->
-        <div class="nav-group">
-            <div class="nav-item">
-                <a href="/" class="nav-link {{ 'active' if request.endpoint == 'main.dashboard' }}">
-                    <i class="fas fa-tachometer-alt"></i>
-                    <span class="nav-text">Dashboard</span>
+        <div class="nav-item">
+            <a href="/" class="nav-link {{ 'active' if request.endpoint == 'main.dashboard' }}">
+                <i class="fas fa-tachometer-alt"></i>
+                <span class="nav-text">Dashboard</span>
+            </a>
+        </div>
+        <!-- 🚀 SERENA: Upload moved to Dashboard - link removed -->
+        <div class="nav-item">
+            <a href="/tabela" class="nav-link {{ 'active' if request.endpoint.startswith('tabela.') if request.endpoint else False }}">
+                <i class="fas fa-table"></i>
+                <span class="nav-text">Koszty</span>
+            </a>
+        </div>
+        <!-- RBAC v2.0 - Role-based navigation -->
+        
+        <!-- User Management - Admin and Managers -->
+        {% if user_has_permission('manage_users') or user_has_permission('manage_team_agents') %}
+        <div class="nav-item">
+            <a href="/users" class="nav-link {{ 'active' if request.endpoint in ['manage.users_list', 'manage.add_user', 'manage.edit_user'] }}">
+                <i class="fas fa-users"></i>
+                <span class="nav-text">{% if user_role == 'admin' %}Użytkownicy{% else %}Zespół{% endif %}</span>
+            </a>
+        </div>
+        {% endif %}
+        
+        <!-- Agents Management - Admin and Managers -->
+        {% if user_has_permission('view_sidebar_manage') %}
+        <div class="nav-item">
+            <a href="/ajenci" class="nav-link {{ 'active' if request.endpoint == 'ajenci.ajenci_page' }}">
+                <i class="fas fa-user-tie"></i>
+                <span class="nav-text">Ajenci</span>
+            </a>
+        </div>
+        {% endif %}
+        
+        <!-- Revenue - Admin and Managers -->
+        {% if user_has_permission('view_sidebar_stats') %}
+        <div class="nav-item has-submenu {{ 'open' if request.endpoint and request.endpoint.startswith('przychody.') else '' }}">
+            <a href="/przychody/import" class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('przychody.') else '' }}" onclick="toggleSubmenu(this)">
+                <i class="fas fa-coins"></i>
+                <span class="nav-text">Przychody</span>
+                <i class="fas fa-chevron-down submenu-arrow"></i>
+            </a>
+            <div class="submenu">
+                <a href="/przychody/import" class="submenu-link {{ 'active' if request.endpoint == 'przychody.import_csv' }}">
+                    <i class="fas fa-file-upload"></i>
+                    <span class="nav-text">Import CSV</span>
                 </a>
-            </div>
-            <div class="nav-item">
-                <a href="/upload" class="nav-link {{ 'active' if request.endpoint in ['main.upload', 'main.upload_page'] }}">
-                    <i class="fas fa-upload"></i>
-                    <span class="nav-text">Upload Faktur</span>
+                <a href="/przychody/historia" class="submenu-link {{ 'active' if request.endpoint == 'przychody.historia_importow' }}">
+                    <i class="fas fa-history"></i>
+                    <span class="nav-text">Historia importów</span>
                 </a>
-            </div>
-            {% if current_user and ('manage_dropzone' in current_user.get('permissions', []) or current_user.get('role') == 'admin') %}
-            <div class="nav-item">
-                <a href="/dropzone" class="nav-link {{ 'active' if request.endpoint.startswith('dropzone.') if request.endpoint else False }}">
-                    <i class="fas fa-cloud-upload-alt"></i>
-                    <span class="nav-text">Dropzone</span>
-                </a>
-            </div>
-            {% endif %}
-            <div class="nav-item">
-                <a href="/tabela" class="nav-link {{ 'active' if request.endpoint.startswith('tabela.') if request.endpoint else False }}">
-                    <i class="fas fa-table"></i>
-                    <span class="nav-text">Koszty</span>
+                <a href="#" class="submenu-link disabled">
+                    <i class="fas fa-check-circle"></i>
+                    <span class="nav-text">Weryfikacja</span>
+                    <small class="coming-soon">wkrótce</small>
                 </a>
             </div>
         </div>
-        <!-- 👥 UŻYTKOWNICY & BUSINESS -->
-        <div class="nav-group">
-            {% if current_user and 'manage_users' in current_user.get('permissions', []) %}
-            <div class="nav-item">
-                <a href="/users" class="nav-link {{ 'active' if request.endpoint in ['users', 'manage.add_user', 'manage.edit_user'] }}">
-                    <i class="fas fa-users"></i>
-                    <span class="nav-text">Użytkownicy</span>
-                </a>
-            </div>
-            {% endif %}
-            {% if current_user and ('view_sidebar_manage' in current_user.get('permissions', []) or current_user.get('role') == 'admin') %}
-            <div class="nav-item">
-                <a href="/ajenci" class="nav-link {{ 'active' if request.endpoint == 'ajenci.ajenci_page' }}">
-                    <i class="fas fa-user-tie"></i>
-                    <span class="nav-text">Ajenci</span>
-                </a>
-            </div>
-            {% endif %}
+        {% endif %}
+        
+        
+        <!-- Individual Reports - Agents and their managers -->
+        {% if user_has_permission('view_own_bilanse') or user_has_permission('view_own_reports') %}
+        <div class="nav-item">
+            <a href="/bilanse-indywidualne" class="nav-link {{ 'active' if request.endpoint.startswith('bilanse_indywidualne.') if request.endpoint else False }}">
+                <i class="fas fa-user-chart"></i>
+                <span class="nav-text">{% if user_role == 'agent' %}Moje bilanse{% else %}Bilanse indywidualne{% endif %}</span>
+            </a>
         </div>
-
-        <!-- 📈 RAPORTY & BILANSE -->
-        <div class="nav-group">
-            {% if current_user and ('view_sidebar_stats' in current_user.get('permissions', []) or current_user.get('role') == 'admin') %}
-            <div class="nav-item">
-                <a href="/przychody" class="nav-link {{ 'active' if request.endpoint.startswith('przychody.') if request.endpoint else False }}">
+        {% endif %}
+        <div class="nav-item">
+            <a href="/bilanse" class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('bilanse.') else '' }}">
+                <i class="fas fa-balance-scale"></i>
+                <span class="nav-text">Bilanse</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="/kategorie" class="nav-link {{ 'active' if request.endpoint == 'kategorie' }}">
+                <i class="fas fa-tags"></i>
+                <span class="nav-text">Kategorie</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="/lokale" class="nav-link {{ 'active' if request.endpoint == 'lokale.lokale_page' }}">
+                <i class="fas fa-map-marker-alt"></i>
+                <span class="nav-text">Lokale</span>
+            </a>
+        </div>
+        <div class="nav-item">
+            <a href="/baza-ai" class="nav-link {{ 'active' if request.endpoint == 'baza_ai.baza_ai_dashboard' }}">
+                <i class="fas fa-robot"></i>
+                <span class="nav-text">Baza AI</span>
+            </a>
+        </div>
+        <!-- Dropzone - Admin and Managers -->
+        {% if can_access_dropzone %}
+        <div class="nav-item">
+            <a href="/dropzone" class="nav-link {{ 'active' if request.endpoint.startswith('dropzone.') if request.endpoint else False }}">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <span class="nav-text">Dropzone</span>
+            </a>
+        </div>
+        {% endif %}
+        <div class="nav-item has-submenu {{ 'open' if request.endpoint and request.endpoint.startswith('stats.') else '' }}">
+            <a href="#" class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('stats.') else '' }}" onclick="toggleSubmenu(this)">
+                <i class="fas fa-chart-bar"></i>
+                <span class="nav-text">Statystyki</span>
+                <i class="fas fa-chevron-down submenu-arrow"></i>
+            </a>
+            <div class="submenu">
+                <a href="/stats" class="submenu-link {{ 'active' if request.endpoint == 'stats' }}">
+                    <i class="fas fa-chart-pie"></i>
+                    <span class="nav-text">Centrum</span>
+                </a>
+                <a href="/stats/przychody" class="submenu-link {{ 'active' if request.endpoint == 'stats.revenue_page' }}">
                     <i class="fas fa-chart-line"></i>
                     <span class="nav-text">Przychody</span>
                 </a>
-            </div>
-            {% endif %}
-            {% if current_user and ('view_sidebar_bilanse' in current_user.get('permissions', []) or current_user.get('role') == 'admin') %}
-            <div class="nav-item">
-                <a href="/admin/bilanse" class="nav-link {{ 'active' if request.endpoint.startswith('admin_bilanse.') if request.endpoint else False }}">
-                    <i class="fas fa-chart-pie"></i>
-                    <span class="nav-text">Bilanse Admin</span>
+                <a href="#" class="submenu-link disabled">
+                    <i class="fas fa-chart-area"></i>
+                    <span class="nav-text">Koszty</span>
+                    <small class="coming-soon">wkrótce</small>
                 </a>
-            </div>
-            {% endif %}
-            {% if current_user and ('view_own_bilanse' in current_user.get('permissions', []) or current_user.get('role') in ['admin', 'agent']) %}
-            <div class="nav-item">
-                <a href="/bilanse-indywidualne" class="nav-link {{ 'active' if request.endpoint.startswith('bilanse_indywidualne.') if request.endpoint else False }}">
-                    <i class="fas fa-user-chart"></i>
-                    <span class="nav-text">Bilanse indywidualne</span>
-                </a>
-            </div>
-            {% endif %}
-            <div class="nav-item">
-                <a href="/stats" class="nav-link {{ 'active' if request.endpoint == 'stats' }}">
-                    <i class="fas fa-chart-bar"></i>
-                    <span class="nav-text">Statystyki</span>
+                <a href="#" class="submenu-link disabled">
+                    <i class="fas fa-balance-scale"></i>
+                    <span class="nav-text">Bilanse</span>
+                    <small class="coming-soon">wkrótce</small>
                 </a>
             </div>
         </div>
-        <!-- ⚙️ KONFIGURACJA -->
-        <div class="nav-group">
-            <div class="nav-item">
-                <a href="/kategorie" class="nav-link {{ 'active' if request.endpoint == 'kategorie' }}">
-                    <i class="fas fa-tags"></i>
-                    <span class="nav-text">Kategorie</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="/lokale" class="nav-link {{ 'active' if request.endpoint == 'lokale' }}">
-                    <i class="fas fa-map-marker-alt"></i>
-                    <span class="nav-text">Lokale</span>
-                </a>
-            </div>
-            <div class="nav-item">
-                <a href="/baza-ai" class="nav-link {{ 'active' if request.endpoint == 'baza_ai' }}">
-                    <i class="fas fa-robot"></i>
-                    <span class="nav-text">Baza AI</span>
-                </a>
-            </div>
+        <div class="nav-item">
+            <a href="/auth/logout" class="nav-link">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="nav-text">Wyloguj</span>
+            </a>
         </div>
     </nav>
-    
-    <div class="nav-item">
-        <a href="/auth/logout" class="nav-link logout-link">
-            <i class="fas fa-sign-out-alt"></i>
-            <span class="nav-text">Wyloguj</span>
-        </a>
-    </div>
 </div>

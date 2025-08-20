@@ -13,7 +13,13 @@ class MultipageManager {
     init() {
         this.createMultipageModal();
         console.log('✅ MultipageManager initialized');
-        // Check if Bootstrap is available        if (typeof bootstrap === "undefined") {            console.error("❌ Bootstrap is not loaded!");        } else {            console.log("✅ Bootstrap is available");        }
+        
+        // Check if Bootstrap is available
+        if (typeof bootstrap === "undefined") {
+            console.error("❌ Bootstrap is not loaded!");
+        } else {
+            console.log("✅ Bootstrap is available");
+        }
     }
 
     createMultipageModal() {
@@ -67,7 +73,8 @@ class MultipageManager {
 
             const response = await fetch('/api/multipage/analyze', {
                 method: 'POST',
-                body: formData
+                body: formData,
+                credentials: 'same-origin'
             });
 
             const result = await response.json();
@@ -85,12 +92,10 @@ class MultipageManager {
         }
     }
 
-        showMultipageInterface(analysis) {
+    showMultipageInterface(analysis) {
         console.log("🔍 showMultipageInterface called with:", analysis);
-        
         // Safe modal creation with fallback
         let modal;
-        
         try {
             if (typeof bootstrap !== "undefined") {
                 modal = new bootstrap.Modal(document.getElementById("multipageModal"));
@@ -111,7 +116,6 @@ class MultipageManager {
             }
             return;
         }
-        
         const content = document.getElementById('multipageContent');
         console.log("📋 Modal element found:", document.getElementById("multipageModal"));
 
@@ -121,12 +125,8 @@ class MultipageManager {
         // Attach page-specific event listeners
         this.attachPageEventListeners();
         
-        // Show modal only if it was successfully created
-        if (modal) {
-            modal.show();
-        }
+        modal.show();
     }
-
 
     generateMultipageUI(analysis) {
         const { pages, groups, is_multipage, recommendation } = analysis;

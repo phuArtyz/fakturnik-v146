@@ -1,0 +1,2596 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Edytor Faktur</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 0;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+            transition: margin-right 0.3s ease;
+        }
+
+        .page-content.preview-active {
+            margin-right: 450px; /* Space for preview panel */
+        }
+        
+        /* Better responsive layout when preview is active */
+        .page-content.preview-active .editor-form {
+            max-width: calc(100vw - 490px); /* Account for preview width + margin + safety */
+            width: 100%;
+            box-sizing: border-box;
+            margin-right: 15px; /* Extra safety margin */
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-badge {
+            background: rgba(175, 209, 23, 0.2);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(175, 209, 23, 0.3);
+        }
+
+        /* Enhanced Buttons */
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.secondary {
+            background: #6c757d;
+        }
+
+        .google-btn.preview {
+            background: #374151;
+            border: 1px solid #4b5563;
+        }
+
+        .google-btn.preview:hover {
+            background: #4b5563;
+            border-color: #AFD117;
+        }
+
+        /* ✅ SIDE-BY-SIDE PREVIEW PANEL - Fixed position on right */
+        .preview-panel {
+            position: fixed;
+            height: calc(100vh - 80px);
+            width: 450px;
+            top: 80px;
+            right: -450px; /* Hidden by default */
+            z-index: 1000;
+            background: white;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-panel.active {
+            right: 0; /* Show panel */
+        }
+
+        .preview-header {
+            flex-shrink: 0;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            background: #143134;
+            color: white;
+            border-bottom: 1px solid #374151;
+        }
+
+        .preview-title {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .preview-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zoom-btn, .close-btn {
+            background: transparent;
+            border: 1px solid #4b5563;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 12px;
+        }
+
+        .zoom-btn:hover {
+            background: #374151;
+            border-color: #AFD117;
+        }
+
+        .close-btn:hover {
+            background: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .zoom-level {
+            color: #AFD117;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .preview-container {
+            flex: 1;
+            overflow: visible; /* NAPRAWIONO: umożliwia zobaczenie całej strony po przesunięciu */
+            background: #374151;
+            position: relative;
+            cursor: grab;
+        }
+
+        .preview-container.dragging {
+            cursor: grabbing;
+        }
+        
+        /* Text Layer Styles for PDF.js text selection */
+        .textLayer {
+            position: absolute;
+            text-align: initial;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            opacity: 0;
+            line-height: 1;
+            -webkit-text-size-adjust: none;
+            -moz-text-size-adjust: none;
+            text-size-adjust: none;
+            forced-color-adjust: none;
+            z-index: 2;
+        }
+        
+        .textLayer span,
+        .textLayer br {
+            color: transparent;
+            position: absolute;
+            white-space: pre;
+            cursor: text;
+            transform-origin: 0% 0%;
+        }
+        
+        /* Natural macOS-style preview */
+        .natural-preview {
+            cursor: default !important;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            user-select: none;
+        }
+        
+        .natural-preview .textLayer {
+            pointer-events: auto !important;
+            cursor: default !important;
+            -webkit-user-select: text !important;
+            -moz-user-select: text !important;
+            user-select: text !important;
+        }
+        
+        .natural-preview .textLayer span {
+            user-select: text !important;
+            -webkit-user-select: text !important;
+            -moz-user-select: text !important;
+            cursor: text !important;
+            pointer-events: auto !important;
+        }
+        
+        .pdf-text-overlay {
+            font-family: monospace;
+            cursor: text !important;
+        }
+        
+        .text-mode .pdf-text-overlay {
+            cursor: text !important;
+        }
+        
+        .pdf-text-overlay::selection {
+            background: rgba(0, 100, 200, 0.4);
+            color: rgba(0, 0, 0, 0.8);
+        }
+        
+        .pdf-text-overlay::-moz-selection {
+            background: rgba(0, 100, 200, 0.4);
+            color: rgba(0, 0, 0, 0.8);
+        }
+        
+        .textLayer ::selection {
+            background: rgba(0, 100, 200, 0.3);
+        }
+        
+        .textLayer ::-moz-selection {
+            background: rgba(0, 100, 200, 0.3);
+        }
+
+        .preview-viewport {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: flex-start; /* NAPRAWIONO: wyrównanie do góry zamiast center */
+            justify-content: center;
+            overflow: auto; /* NAPRAWIONO: pozwala na przewijanie gdy obraz jest większy */
+            padding: 20px;
+        }
+
+        .preview-content {
+            transform-origin: center center;
+            transition: transform 0.2s ease;
+        }
+
+        .preview-content iframe,
+        .preview-content img {
+            display: block;
+            max-width: 100%;
+            max-height: calc(100vh - 160px); /* Maksymalna wysokość minus header i padding */
+            width: auto;
+            height: auto;
+            object-fit: contain; /* NAPRAWIONO: zachowuje proporcje bez obcinania */
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            user-select: none;
+        }
+
+        /* Enhanced Form Layout */
+        .editor-form {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            overflow-x: hidden; /* Prevent horizontal overflow */
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        /* Original grid layouts from working editor - IMPROVED RESPONSIVE */
+        .grid-3-uneven {
+            grid-template-columns: 2fr 1.5fr 1.5fr;
+        }
+
+        .grid-3-custom {
+            grid-template-columns: 2fr 1.5fr 1fr;
+        }
+
+        .grid-2-uneven {
+            grid-template-columns: 2.5fr 2.5fr; /* More balanced kontrahent vs przedmiot */
+        }
+
+        .grid-4-amounts {
+            grid-template-columns: 1fr 1fr 1fr 1fr; /* Fixed: Equal columns for better responsive */
+        }
+
+        .grid-2 {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .grid-2-equal {
+            grid-template-columns: 40% 60%;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #AFD117;
+            box-shadow: 0 0 0 3px rgba(175, 209, 23, 0.1);
+        }
+
+        /* Ensure waluta field has proper width */
+        #waluta {
+            min-width: 100px !important;
+            width: 100% !important;
+        }
+
+        /* Checkboxes styling */
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            margin: 0;
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Form actions */
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .save-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 15px;
+        }
+
+        .save-btn:hover {
+            background: #9BC015;
+            transform: translateY(-1px);
+        }
+
+        .save-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        /* Success/Error messages */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        /* Hidden state */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Universal Parser Suggestions */
+        .suggestion-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #AFD117 0%, #8bb300 100%);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            vertical-align: middle;
+        }
+
+        .suggestion-badge:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(175, 209, 23, 0.3);
+        }
+
+        .suggestion-text {
+            margin-left: 2px;
+        }
+
+        /* Responsive adjustments for preview active */
+        @media (max-width: 1400px) {
+            .page-content.preview-active .grid-2-uneven {
+                grid-template-columns: 45% 55% !important; /* Przedmiot gets priority */
+            }
+            
+            .page-content.preview-active .grid-4-amounts {
+                grid-template-columns: 28% 28% 28% 16% !important; /* Better balanced */
+            }
+            
+            .page-content.preview-active .grid-2-equal {
+                grid-template-columns: 32% 68% !important; /* More space for numer konta */
+            }
+        }
+        
+        @media (max-width: 1200px) {
+            .grid-3-uneven,
+            .grid-3-custom {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .grid-4-amounts {
+                grid-template-columns: 1fr 1fr !important; /* 2x2 grid */
+            }
+            
+            .grid-2-equal {
+                grid-template-columns: 1fr !important; /* Stack vertically */
+            }
+
+            .preview-panel {
+                width: 350px;
+            }
+
+            .page-content.preview-active {
+                margin-right: 350px;
+            }
+            
+            .page-content.preview-active .editor-form {
+                max-width: calc(100vw - 370px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-3-uneven,
+            .grid-3-custom,
+            .grid-2-uneven,
+            .grid-4-amounts,
+            .grid-2,
+            .grid-2-equal {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-actions {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .preview-panel {
+                width: 100%;
+                right: -100%;
+            }
+
+            .page-content.preview-active {
+                margin-right: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-edit"></i> 
+            <span>Edytor Faktur</span>
+            <div class="header-status" id="headerStatus" style="display: none;">
+                <span class="status-badge" id="lpStatus">LP: AUTO</span>
+                <span class="status-badge" id="batchStatus" style="display: none;">📄 1 z 2</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="google-btn preview" id="previewToggle">
+                <i class="fas fa-eye"></i> Podgląd
+            </button>
+            <a href="https://docs.google.com/spreadsheets/d/1DWhiwdK9DpfHvTMohf6FpazLCy7RYhJagxzqAFt0CxE" target="_blank" class="google-btn secondary">
+                <i class="fas fa-table"></i> Sheets
+            </a>
+            <a href="https://drive.google.com/drive/folders/1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM" target="_blank" class="google-btn secondary">
+                <i class="fas fa-folder"></i> Drive
+            </a>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content with side-by-side layout -->
+    <main class="page-content" id="pageContent">
+        <!-- Success/Error Messages -->
+        <div id="alertContainer" style="margin: 20px;"></div>
+
+        <!-- Editor Form -->
+        <div class="editor-form">
+            <form id="invoiceForm">
+                <!-- Hidden fields for system data -->
+                <input type="hidden" id="temp_file_path" name="temp_file_path">
+                <input type="hidden" id="original_filename" name="original_filename">
+                <input type="hidden" id="currency" name="currency" value="PLN">
+                <input type="hidden" id="exchange_rate" name="exchange_rate" value="1.0">
+                <input type="hidden" id="lp" name="lp">
+                <!-- 🔧 SERENA: Source for dropzone workflow -->
+                <input type="hidden" id="source" name="source">
+                <!-- 🔧 SERENA: File ID for dropzone workflow -->
+                <input type="hidden" id="file_id" name="file_id">
+
+                <!-- WIERSZ 1: Typ, Status płatności, Termin (3 kolumny nierówne) -->
+                <div class="form-grid grid-3-uneven">
+                    <div class="form-group">
+                        <label for="typ">🏷️ Typ dokumentu</label>
+                        <select id="typ" name="typ" required>
+                            {% for typ in typy_dokumentow %}
+                                {% if typ == 'Faktura' %}
+                                    <option value="{{ typ }}" selected>📄 {{ typ }}</option>
+                                {% elif typ == 'Faktura uproszczona' %}
+                                    <option value="{{ typ }}">🆕 {{ typ }}</option>
+                                {% elif typ == 'Proforma' %}
+                                    <option value="{{ typ }}">📋 {{ typ }}</option>
+                                {% else %}
+                                    <option value="{{ typ }}">{{ typ }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status_platnosci">💸 Status płatności</label>
+                        <select id="status_platnosci" name="status_platnosci" required>
+                            <option value="Nieopłacona" selected>🔴 Nieopłacona</option>
+                            <option value="Częściowo opłacona">🟡 Częściowo opłacona</option>
+                            <option value="Opłacona">🟢 Opłacona</option>
+                            <option value="Anulowana">🔴 Anulowana</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="terminPlatnosciGroup">
+                        <label for="termin_platnosci">⏰ Termin płatności</label>
+                        <input type="date" id="termin_platnosci" name="termin_platnosci">
+                    </div>
+                </div>
+
+                <!-- WIERSZ 2: Numer faktury, Data wystawienia, NIP -->
+                <div class="form-grid grid-3-custom">
+                    <div class="form-group">
+                        <label for="numer_faktury">🔢 Numer faktury</label>
+                        <input type="text" id="numer_faktury" name="numer_faktury" required placeholder="FAK/001/2024">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="data_wystawienia">📅 Data wystawienia</label>
+                        <input type="date" id="data_wystawienia" name="data_wystawienia" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nip">🏢 NIP</label>
+                        <input type="text" id="nip" name="nip" pattern="[0-9]{10}" maxlength="15" placeholder="1234567890">
+                    </div>
+                </div>
+
+                <!-- WIERSZ 3: Kontrahent i Przedmiot -->
+                <div class="form-grid grid-2-uneven">
+                    <div class="form-group">
+                        <label for="kontrahent">🏪 Kontrahent</label>
+                        <input type="text" id="kontrahent" name="kontrahent" required placeholder="Nazwa firmy lub osoby">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="przedmiot">📝 Przedmiot faktury</label>
+                        <input type="text" id="przedmiot" name="przedmiot" placeholder="Opis usług lub towarów...">
+                    </div>
+                </div>
+
+                <!-- WIERSZ 4: Kwoty i Waluta -->
+                <div class="form-grid grid-4-amounts" style="display: grid !important; grid-template-columns: 26% 26% 26% 18% !important; gap: 15px !important;">
+                    <div class="form-group">
+                        <label for="kwota_netto">💰 Netto (PLN)</label>
+                        <input type="number" id="kwota_netto" name="kwota_netto" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="vat">🧾 VAT (PLN)</label>
+                        <input type="number" id="vat" name="vat" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="brutto">💳 Brutto (PLN)</label>
+                        <input type="number" id="brutto" name="brutto" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group" style="flex: 1 !important; min-width: 0 !important;">
+                        <label for="waluta">💱 Waluta</label>
+                        <select id="waluta" name="waluta" required style="width: 100% !important; min-width: 120px !important;">
+                            <option value="PLN" selected>PLN</option>
+                            <option value="USD">USD</option>
+                            <option value="EUR">EUR</option>
+                            {% for currency in supported_currencies %}
+                                {% if currency not in ['PLN', 'USD', 'EUR'] %}
+                                    <option value="{{ currency }}">{{ currency }}</option>
+                                {% endif %}  
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- WIERSZ 5: Typ kosztu i Kategoria -->
+                <div class="form-grid grid-2">
+                    <div class="form-group">
+                        <label for="typ_kosztu">⚡ Typ kosztu</label>
+                        <select id="typ_kosztu" name="typ_kosztu" required>
+                            <option value="Zmienny">⚡ Zmienny</option>
+                            <option value="Stały">🔒 Stały</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="kategoria">📂 Kategoria
+                            <span id="kategoria-suggestion" class="suggestion-badge" style="display: none;">
+                                💡 <span class="suggestion-text"></span>
+                            </span>
+                        </label>
+                        <select id="kategoria" name="kategoria" required>
+                            <option value="">Wybierz kategorię</option>
+                            {% for kategoria in kategorie %}
+                                {% if kategoria.name %}
+                                    <option value="{{ kategoria.name }}">{{ kategoria.name }}</option>
+                                {% else %}
+                                    <option value="{{ kategoria }}">{{ kategoria }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- WIERSZ 6: Lokalizacja i Numer konta -->
+                <div class="form-grid grid-2-equal">
+                    <div class="form-group">
+                        <label for="lokal">📍 Lokalizacja</label>
+                        <select id="lokal" name="lokal" required>
+                            <option value="">Wybierz lokalizację</option>
+                            {% for lokal in lokale %}
+                                {% if lokal.nazwa %}
+                                    <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>
+                                {% else %}
+                                    <option value="{{ lokal }}">{{ lokal }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="numer_konta">🏦 Numer konta</label>
+                        <input type="text" id="numer_konta" name="numer_konta" maxlength="28" placeholder="PL12345678901234567890123456">
+                    </div>
+                </div>
+
+                <!-- CHECKBOXES I PRZYCISKI -->
+                <div class="form-actions">
+                    <div>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="sendToSaldeo" name="send_to_saldeo" checked>
+                            <span>📧 Wyślij do Saldeo po zapisie</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="potwierdzenieCheckbox" onchange="handlePotwierdzenieChange()">
+                            <span>📧 Wyślij potwierdzenie płatności</span>
+                        </label>
+                        <div id="potwierdzenieEmailContainer" style="display: none; margin-left: 22px; margin-top: 8px;">
+                            <input type="email" id="potwierdzenieEmail"
+                                   placeholder="Email do potwierdzenia (np. kontrahent@firma.pl)"
+                                   onblur="document.getElementById('potwierdzenie').value = this.value"
+                                   style="font-size: 12px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px; width: 280px;">
+                        </div>
+                        <input type="hidden" id="potwierdzenie" name="potwierdzenie" value="">
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn-secondary" id="resetBtn">🔄 Reset</button>
+                        <button type="submit" class="save-btn" id="saveBtn">💾 Zapisz fakturę</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- ✅ SIDE PREVIEW PANEL (fixed right) -->
+    <div class="preview-panel" id="previewPanel">
+        <div class="preview-header">
+            <span class="preview-title">
+                <i class="fas fa-file-alt"></i> Podgląd dokumentu
+            </span>
+            <div class="preview-controls">
+                <button class="zoom-btn" id="zoomOutBtn" title="Oddal">−</button>
+                <span class="zoom-level" id="zoomLevel">100%</span>
+                <button class="zoom-btn" id="zoomInBtn" title="Przybliż">+</button>
+                <button class="zoom-btn" id="fitBtn" title="Dopasuj">📐</button>
+                <!-- Usunięto przycisk DRAG/TEXT - teraz naturalny UX z gestami macOS + zaznaczanie -->
+                <button class="close-btn" id="closePreviewBtn" title="Zamknij">×</button>
+            </div>
+        </div>
+        <div class="preview-container" id="previewContainer">
+            <div class="preview-viewport" id="previewViewport">
+                <div class="preview-content" id="previewContent">
+                    <div id="previewPlaceholder" style="text-align: center; color: #6c757d; padding: 40px;">
+                        <i class="fas fa-file-alt fa-3x mb-3"></i><br>
+                        Podgląd dokumentu pojawi się tutaj
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 💱 CURRENCY CONVERSION MODAL -->
+    <div id="currencyConversionModal" class="modal fade" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: #143134; color: white; border-bottom: 2px solid #AFD117;">
+                    <h5 class="modal-title" style="font-family: 'TransformaSans'; font-size: 16px; font-weight: 600;">
+                        <span id="currencyModalFlag">💱</span> Przelicznik walut - <span id="currencyModalTitle">USD → PLN</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="font-family: 'TransformaSans';">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="alert" style="background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%); border-left: 4px solid #AFD117; border-radius: 8px;">
+                                <div style="font-size: 13px; color: #495057;">
+                                    <strong>Kurs wymiany NBP:</strong> 1 <span id="modalFromCurrency">USD</span> = <strong style="color: #AFD117;"><span id="modalExchangeRate">4.15</span> PLN</strong>
+                                    <br><small class="text-muted">Data: <span id="modalExchangeDate">2025-08-19</span></small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="card" style="border-left: 4px solid #AFD117;">
+                                <div class="card-header" style="background: #f8f9fa; font-size: 14px; font-weight: 600;">
+                                    Kwoty na fakturze (<span id="modalOriginalCurrency">USD</span>)
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label style="font-size: 12px; color: #666;">Netto:</label>
+                                        <div style="font-size: 14px; font-weight: bold; color: #495057;">
+                                            <span id="modalOriginalNetto">0.00</span> <span id="modalOriginalCurrency2">USD</span>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label style="font-size: 12px; color: #666;">VAT:</label>
+                                        <div style="font-size: 14px; font-weight: bold; color: #495057;">
+                                            <span id="modalOriginalVat">0.00</span> <span id="modalOriginalCurrency3">USD</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 12px; color: #666;">Brutto:</label>
+                                        <div style="font-size: 14px; font-weight: bold; color: #495057;">
+                                            <span id="modalOriginalBrutto">0.00</span> <span id="modalOriginalCurrency4">USD</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="card" style="border-left: 4px solid #28a745;">
+                                <div class="card-header" style="background: linear-gradient(135deg, rgba(40, 167, 69, 0.1) 0%, rgba(40, 167, 69, 0.05) 100%); font-size: 14px; font-weight: 600;">
+                                    Przeliczone na PLN <small class="text-muted">(edytowalne)</small>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label style="font-size: 12px; color: #666;">Netto:</label>
+                                        <div class="input-group">
+                                            <input type="number" id="modalConvertedNetto" class="form-control" step="0.01" style="font-size: 14px; font-weight: bold; color: #28a745;">
+                                            <span class="input-group-text">PLN</span>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label style="font-size: 12px; color: #666;">VAT:</label>
+                                        <div class="input-group">
+                                            <input type="number" id="modalConvertedVat" class="form-control" step="0.01" style="font-size: 14px; font-weight: bold; color: #28a745;">
+                                            <span class="input-group-text">PLN</span>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label style="font-size: 12px; color: #666;">Brutto:</label>
+                                        <div class="input-group">
+                                            <input type="number" id="modalConvertedBrutto" class="form-control" step="0.01" style="font-size: 14px; font-weight: bold; color: #28a745;">
+                                            <span class="input-group-text">PLN</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="alert alert-info" style="background: linear-gradient(135deg, rgba(0, 123, 255, 0.1) 0%, rgba(0, 123, 255, 0.05) 100%); border-left: 4px solid #007bff; border-radius: 8px; font-size: 13px;">
+                                <i class="fas fa-info-circle" style="color: #007bff;"></i>
+                                <strong>Informacja:</strong> Możesz edytować kwoty w PLN przed zastosowaniem. Waluta zostanie zmieniona na PLN po zastosowaniu.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid #dee2e6;">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="font-size: 13px;" onclick="cancelCurrencyConversion()">
+                        <i class="fas fa-times"></i> Anuluj
+                    </button>
+                    <button type="button" class="btn btn-primary" style="background: #AFD117; border-color: #AFD117; font-size: 13px;" onclick="applyCurrencyConversion()">
+                        <i class="fas fa-check"></i> Zastosuj przeliczenie
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    
+    <!-- 🎭 SERENA: Main Script with Currency Modal -->
+    <script src="{{ url_for('static', filename='script.js') }}?v=1.46.06-currency-modal"></script>
+    
+    <!-- 🎭 SERENA: Elegant Save Modal Scripts -->
+    <script src="{{ url_for('static', filename='js/elegant-save-modal.js') }}?v=1.0.0"></script>
+    <script src="{{ url_for('static', filename='js/duplicate-modal-fix.js') }}?v=1.0.0"></script>
+    
+    <!-- 🔍 SERENA: Debug modal loading -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                if (window.elegantSaveModal) {
+                }
+                
+                if (window.enhancedSaveIntegration) {
+                }
+            }, 500);
+        });
+    </script>
+    
+    <script>
+        // Global variables for natural macOS-style preview
+        let currentZoom = 1;
+        let currentRotation = 0;
+        let previewIsDragging = false; // Renamed to avoid conflict with script.js
+        let previewDragStartX = 0;     // Renamed to avoid conflict
+        let previewDragStartY = 0;     // Renamed to avoid conflict
+        let translateX = 0;
+        let translateY = 0;
+        let previewElement = null;
+        // currentPreviewFile is already declared in script.js
+        let isTrackpadGesture = false; // Track if using trackpad gestures
+
+        // Enhanced preview with drag & zoom
+        function togglePreview() {
+            console.log('🔍 PREVIEW DEBUG: togglePreview() called');
+            const pageContent = document.getElementById('pageContent');
+            const previewPanel = document.getElementById('previewPanel');
+            
+            console.log('🔍 PREVIEW DEBUG: Elements found:', { 
+                pageContent: !!pageContent, 
+                previewPanel: !!previewPanel,
+                isActive: previewPanel?.classList.contains('active')
+            });
+            
+            if (!pageContent || !previewPanel) {
+                console.error('❌ PREVIEW DEBUG: Required elements not found');
+                return;
+            }
+            
+            if (previewPanel.classList.contains('active')) {
+                // Hide preview
+                console.log('🔍 PREVIEW DEBUG: Hiding preview');
+                previewPanel.classList.remove('active');
+                pageContent.classList.remove('preview-active');
+            } else {
+                // Show preview
+                console.log('🔍 PREVIEW DEBUG: Showing preview');
+                previewPanel.classList.add('active');
+                pageContent.classList.add('preview-active');
+                loadPreview();
+            }
+        }
+
+        function closePreview() {
+            const pageContent = document.getElementById('pageContent');
+            const previewPanel = document.getElementById('previewPanel');
+            previewPanel.classList.remove('active');
+            pageContent.classList.remove('preview-active');
+        }
+
+        function adjustZoom(delta) {
+            currentZoom += delta;
+            currentZoom = Math.max(0.25, Math.min(5, currentZoom));
+            updatePreviewTransform();
+            updateZoomDisplay();
+        }
+
+        function fitToWidth() {
+            currentZoom = 1;
+            translateX = 0;
+            translateY = 0;
+            updatePreviewTransform();
+            updateZoomDisplay();
+        }
+
+        function updatePreviewTransform() {
+            if (previewElement) {
+                const transform = `translate(${translateX}px, ${translateY}px) scale(${currentZoom}) rotate(${currentRotation}deg)`;
+                previewElement.style.transform = transform;
+            }
+        }
+
+        function updateZoomDisplay() {
+            const zoomPercentage = Math.round(currentZoom * 100) + '%';
+            const zoomLevel = document.getElementById('zoomLevel');
+            if (zoomLevel) zoomLevel.textContent = zoomPercentage;
+        }
+
+        // Natural macOS-style gesture handling
+        function initializeNaturalGestures() {
+            const previewContainer = document.getElementById('previewContainer');
+            
+            if (!previewContainer) {
+                console.log('⚠️ Preview container not found');
+                return;
+            }
+
+            console.log('🍎 Initializing natural macOS gesture support');
+            
+            // Enable trackpad/mouse wheel zoom (natural on macOS)
+            previewContainer.addEventListener('wheel', handleNaturalWheel, { passive: false });
+            
+            // Enable text selection immediately
+            enableNaturalTextSelection();
+            
+            // Optional: Add mouse pan support for non-trackpad users
+            // But make it non-conflicting with text selection
+            let isPanning = false;
+            let panStartX = 0;
+            let panStartY = 0;
+            
+            previewContainer.addEventListener('mousedown', (e) => {
+                const target = e.target;
+                const isTextElement = target.closest('.textLayer') || target.classList.contains('pdf-text-overlay');
+                
+                console.log(`🖱️ Mouse down on ${target.tagName}, isTextElement=${isTextElement}`);
+                
+                // Only start panning if not clicking on text layer and using middle button or Shift+click
+                if (!isTextElement && (e.button === 1 || (e.button === 0 && e.shiftKey))) {
+                    isPanning = true;
+                    panStartX = e.clientX - translateX;
+                    panStartY = e.clientY - translateY;
+                    previewContainer.style.cursor = 'grabbing';
+                    e.preventDefault();
+                    console.log(`🖱️ Started panning with ${e.button === 1 ? 'middle' : 'shift+left'} button`);
+                }
+            });
+            
+            document.addEventListener('mousemove', (e) => {
+                if (isPanning) {
+                    translateX = e.clientX - panStartX;
+                    translateY = e.clientY - panStartY;
+                    updatePreviewTransform();
+                    e.preventDefault();
+                }
+            });
+            
+            document.addEventListener('mouseup', () => {
+                if (isPanning) {
+                    isPanning = false;
+                    previewContainer.style.cursor = 'default';
+                }
+            });
+            
+            console.log('✅ Natural gestures initialized: zoom with wheel/trackpad, text selection always enabled');
+        }
+        
+        function handleNaturalWheel(e) {
+            e.preventDefault();
+            
+            // Detect if this is a trackpad (smoother, smaller deltaY) vs mouse wheel
+            const isTrackpad = Math.abs(e.deltaY) < 50 && (Math.abs(e.deltaX) > 0 || Math.abs(e.deltaY) < 30);
+            
+            console.log(`🖱️ Wheel event: deltaX=${e.deltaX.toFixed(1)}, deltaY=${e.deltaY.toFixed(1)}, isTrackpad=${isTrackpad}`);
+            
+            if (isTrackpad) {
+                // Trackpad gestures
+                if (e.ctrlKey || e.metaKey) {
+                    // Pinch zoom gesture
+                    const delta = e.deltaY > 0 ? -0.05 : 0.05;
+                    adjustZoom(delta);
+                    console.log(`🔍 Pinch zoom: ${delta > 0 ? 'in' : 'out'}`);
+                } else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+                    // Horizontal pan
+                    translateX -= e.deltaX * 2;
+                    updatePreviewTransform();
+                    console.log(`↔️ Horizontal pan: ${-e.deltaX * 2}`);
+                } else {
+                    // Vertical pan
+                    translateY -= e.deltaY * 2;
+                    updatePreviewTransform();
+                    console.log(`↕️ Vertical pan: ${-e.deltaY * 2}`);
+                }
+            } else {
+                // Mouse wheel: stepped zoom only
+                const delta = e.deltaY > 0 ? -0.1 : 0.1;
+                adjustZoom(delta);
+                console.log(`🖱️ Mouse wheel zoom: ${delta > 0 ? 'in' : 'out'}`);
+            }
+        }
+
+        // Initialize drag handlers for HEIC/JPG images (similar to initializeNaturalGestures for PDF)
+        function initializeDragHandlers() {
+            const previewContainer = document.getElementById('previewContainer');
+            
+            if (!previewContainer) {
+                console.log('⚠️ Preview container not found for drag handlers');
+                return;
+            }
+
+            console.log('🖼️ Initializing drag handlers for image preview');
+            
+            // Mouse events for dragging
+            previewContainer.addEventListener('mousedown', startDrag);
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', endDrag);
+
+            // Touch events for mobile
+            previewContainer.addEventListener('touchstart', startDragTouch);
+            document.addEventListener('touchmove', dragTouch);
+            document.addEventListener('touchend', endDrag);
+
+            // Wheel zoom
+            previewContainer.addEventListener('wheel', handleWheel);
+            
+            console.log('✅ Drag handlers initialized for HEIC/JPG images');
+        }
+        
+        function startDragTouch(e) {
+            if (e.target.closest('.preview-toolbar')) return;
+            if (e.touches.length === 1) {
+                previewIsDragging = true;
+                previewDragStartX = e.touches[0].clientX - translateX;
+                previewDragStartY = e.touches[0].clientY - translateY;
+                document.getElementById('previewContainer').classList.add('dragging');
+            }
+            e.preventDefault();
+        }
+
+        function dragTouch(e) {
+            if (!previewIsDragging || e.touches.length !== 1) return;
+            translateX = e.touches[0].clientX - previewDragStartX;
+            translateY = e.touches[0].clientY - previewDragStartY;
+            updatePreviewTransform();
+            e.preventDefault();
+        }
+        
+        function handleWheel(e) {
+            e.preventDefault();
+            // Simple zoom for images
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            adjustZoom(delta);
+        }
+
+        function startDrag(e) {
+            previewIsDragging = true;
+            previewDragStartX = e.clientX - translateX;
+            previewDragStartY = e.clientY - translateY;
+            const previewContainer = document.getElementById('previewContainer');
+            previewContainer.classList.add('dragging');
+            
+            // Disable iframe pointer events during drag
+            const iframe = previewContainer.querySelector('iframe');
+            if (iframe) {
+                iframe.style.pointerEvents = 'none';
+            }
+            
+            e.preventDefault();
+        }
+
+        function drag(e) {
+            if (!previewIsDragging) return;
+            translateX = e.clientX - previewDragStartX;
+            translateY = e.clientY - previewDragStartY;
+            updatePreviewTransform();
+            e.preventDefault();
+        }
+
+        function endDrag(e) {
+            if (previewIsDragging) {
+                previewIsDragging = false;
+                const previewContainer = document.getElementById('previewContainer');
+                previewContainer.classList.remove('dragging');
+                
+                // Re-enable iframe pointer events after drag
+                const iframe = previewContainer.querySelector('iframe');
+                if (iframe) {
+                    iframe.style.pointerEvents = 'auto';
+                }
+            }
+        }
+
+        function handleWheel(e) {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            adjustZoom(delta);
+        }
+
+        // Natural macOS-style preview with simultaneous text selection and gestures
+        function enableNaturalTextSelection() {
+            const previewContainer = document.getElementById('previewContainer');
+            const canvas = previewContainer?.querySelector('canvas');
+            const textLayer = previewContainer?.querySelector('.textLayer');
+            
+            console.log('🍎 Enabling natural macOS-style text selection');
+            console.log(`🔍 Elements: Canvas: ${!!canvas}, TextLayer: ${!!textLayer}`);
+            
+            if (!previewContainer) {
+                console.warn('⚠️ No preview container found');
+                return;
+            }
+            
+            // Wait for PDF.js to fully load before configuring
+            setTimeout(() => {
+                const updatedTextLayer = previewContainer.querySelector('.textLayer');
+                
+                if (!updatedTextLayer || updatedTextLayer.children.length === 0) {
+                    console.log('⚠️ No text layer found after delay, creating comprehensive fallback');
+                    createComprehensiveTextOverlay(previewContainer);
+                } else {
+                    console.log(`📝 Found ${updatedTextLayer.children.length} text elements, configuring...`);
+                    configureTextLayer(updatedTextLayer);
+                }
+            }, 2000); // Wait 2 seconds for PDF.js to render
+            
+            // Also configure immediately if text layer exists
+            if (textLayer && textLayer.children.length > 0) {
+                configureTextLayer(textLayer);
+            }
+        }
+        
+        function configureTextLayer(textLayer) {
+            console.log(`📝 Configuring text layer with ${textLayer.children.length} elements`);
+            
+            // Don't override PDF.js positioning, just make it selectable
+            textLayer.style.pointerEvents = 'auto';
+            textLayer.style.userSelect = 'text';
+            textLayer.style.webkitUserSelect = 'text';
+            textLayer.style.mozUserSelect = 'text';
+            textLayer.style.cursor = 'text';
+            textLayer.style.zIndex = '100';
+            
+            // Configure all text spans without breaking PDF.js positioning
+            const textSpans = textLayer.querySelectorAll('span');
+            console.log(`📝 Configuring ${textSpans.length} text spans`);
+            
+            textSpans.forEach((span, index) => {
+                // Keep PDF.js positioning, just enable selection
+                span.style.pointerEvents = 'auto';
+                span.style.userSelect = 'text';
+                span.style.webkitUserSelect = 'text';
+                span.style.mozUserSelect = 'text';
+                span.style.cursor = 'text';
+                
+                // Debug first few spans
+                if (index < 3) {
+                    console.log(`📝 Span ${index}: "${span.textContent?.slice(0, 20)}..."`);
+                }
+            });
+            
+            // Look for any text overlay
+            const textOverlay = textLayer.querySelector('.pdf-text-overlay');
+            if (textOverlay) {
+                textOverlay.style.pointerEvents = 'auto';
+                textOverlay.style.userSelect = 'text';
+                textOverlay.style.webkitUserSelect = 'text';
+                textOverlay.style.mozUserSelect = 'text';
+                textOverlay.style.cursor = 'text';
+                textOverlay.style.zIndex = '110';
+                console.log(`📝 Text overlay configured with ${textOverlay.textContent?.length || 0} chars`);
+            }
+            
+            // Canvas stays non-interactive but visible
+            if (canvas) {
+                canvas.style.pointerEvents = 'none';
+                canvas.style.userSelect = 'none';
+                canvas.style.webkitUserSelect = 'none';
+                canvas.style.mozUserSelect = 'none';
+            }
+            
+            // Container allows natural interactions
+            previewContainer.style.cursor = 'default';
+            previewContainer.classList.add('natural-preview');
+            
+            // Test text selection after setup
+            setTimeout(() => testTextSelection(previewContainer), 1000);
+            
+            console.log('✅ Natural preview configured - testing text selection...');
+        }
+        
+        function testTextSelection(container) {
+            const textLayer = container.querySelector('.textLayer');
+            const textOverlay = container.querySelector('.pdf-text-overlay');
+            
+            console.log('🧪 Testing text selection capability...');
+            
+            if (textLayer) {
+                const spans = textLayer.querySelectorAll('span');
+                console.log(`🔍 Text layer has ${spans.length} spans`);
+                
+                if (spans.length > 0) {
+                    const firstSpan = spans[0];
+                    console.log(`🔍 First span: "${firstSpan.textContent}" - selectable: ${getComputedStyle(firstSpan).userSelect}`);
+                }
+            }
+            
+            if (textOverlay) {
+                console.log(`🔍 Text overlay: ${textOverlay.textContent?.length || 0} chars - selectable: ${getComputedStyle(textOverlay).userSelect}`);
+            }
+            
+            // Try to select some text programmatically to test
+            setTimeout(() => {
+                const selectableElement = textLayer?.querySelector('span') || textOverlay;
+                if (selectableElement && selectableElement.textContent) {
+                    try {
+                        const selection = window.getSelection();
+                        const range = document.createRange();
+                        range.setStart(selectableElement.firstChild || selectableElement, 0);
+                        range.setEnd(selectableElement.firstChild || selectableElement, Math.min(10, selectableElement.textContent.length));
+                        selection.removeAllRanges();
+                        selection.addRange(range);
+                        console.log('✅ Text selection test successful - auto-selected 10 chars');
+                        setTimeout(() => selection.removeAllRanges(), 2000);
+                    } catch (error) {
+                        console.error('❌ Text selection test failed:', error);
+                    }
+                }
+            }, 500);
+        }
+
+        function loadPreview() {
+            const previewContent = document.getElementById('previewContent');
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+            const source = new URLSearchParams(window.location.search).get('source') || 'upload';
+            const itemId = new URLSearchParams(window.location.search).get('id') || '';
+            
+            // Reset preview state
+            currentZoom = 1;
+            translateX = 0;
+            translateY = 0;
+            updateZoomDisplay();
+            
+            if (!itemId) {
+                previewPlaceholder.innerHTML = '<i class="fas fa-file-alt fa-3x mb-3"></i><br>Brak dokumentu do podglądu';
+                return;
+            }
+            
+            previewPlaceholder.innerHTML = '<i class="fas fa-spinner fa-spin fa-2x"></i><br>Ładowanie podglądu...';
+            
+            // Load preview based on source
+            const apiUrl = `/api/editor-data?source=${source}&id=${itemId}`;
+            const startTime = performance.now();
+            
+            fetch(apiUrl)
+                .then(response => {
+                    const apiTime = performance.now() - startTime;
+                    
+                    if (!response.ok) {
+                        throw new Error(`API failed: ${response.status} ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success && data.preview_file) {
+                        currentPreviewFile = data.preview_file;
+                        const filename = currentPreviewFile.includes('/') ? 
+                            currentPreviewFile.split('/').pop() : currentPreviewFile;
+                        const fileUrl = `/preview/${filename}`;
+                        const isImage = filename.match(/\.(jpg|jpeg|png|gif)$/i);
+                        
+                        
+                        // Test if preview URL is accessible
+                        fetch(fileUrl, { method: 'HEAD' })
+                            .then(testResponse => {
+                            })
+                            .catch(testError => {
+                            });
+                        
+                        if (isImage) {
+                            const img = document.createElement('img');
+                            img.src = fileUrl;
+                            img.alt = 'Preview';
+                            img.style.maxWidth = '100%';
+                            img.style.height = 'auto';
+                            
+                            let imageLoadEventFired = false;
+                            let imageErrorEventFired = false;
+                            
+                            img.onload = () => {
+                                imageLoadEventFired = true;
+                                
+                                previewPlaceholder.style.display = 'none';
+                                previewContent.innerHTML = '';
+                                previewContent.appendChild(img);
+                                previewElement = img;
+                                initializeDragHandlers();
+                                
+                            };
+                            
+                            img.onerror = (event) => {
+                                imageErrorEventFired = true;
+                                previewPlaceholder.innerHTML = '<i class="fas fa-exclamation-triangle fa-2x text-danger"></i><br>Błąd ładowania obrazu';
+                            };
+                            
+                            // Monitor image loading
+                            setTimeout(() => {
+                                if (!imageLoadEventFired && !imageErrorEventFired) {
+                                }
+                            }, 3000);
+                            
+                        } else {
+                            // 🚀 CONTEXT7 EDITOR PREVIEW: Stable PDF preview without iframe loops
+                            console.log(`🚀 EDITOR: Starting Context7 PDF preview for: ${fileUrl}`);
+                            
+                            // Create container for PDF preview with fixed dimensions
+                            const pdfContainer = document.createElement('div');
+                            pdfContainer.style.width = '100%';
+                            pdfContainer.style.height = 'calc(100vh - 200px)';
+                            pdfContainer.style.minHeight = '600px';  // Ensure minimum height
+                            pdfContainer.style.background = 'white';
+                            pdfContainer.style.position = 'relative';
+                            pdfContainer.style.overflow = 'hidden';
+// Clean container without debug borders
+                            
+                            // Try PDF.js canvas rendering first
+                            console.log(`🚀 EDITOR: PDF.js available: ${typeof pdfjsLib !== 'undefined'}`);
+                            if (typeof pdfjsLib !== 'undefined') {
+                                const canvas = document.createElement('canvas');
+                                canvas.style.width = '100%';
+                                canvas.style.height = '100%';
+                                pdfContainer.appendChild(canvas);
+                                
+                                // Render PDF with PDF.js
+                                pdfjsLib.getDocument(fileUrl).promise.then(pdf => {
+                                    // 📄 MULTIPAGE DETECTION: Check if document has multiple pages
+                                    const totalPages = pdf.numPages;
+                                    if (totalPages > 1) {
+                                        console.log(`📚 MULTIPAGE PDF: ${totalPages} stron wykrytych`);
+                                        // Add page navigation controls
+                                        addPageNavigation(totalPages, fileUrl, pdf, pdfContainer);
+                                    } else {
+                                        console.log(`📄 SINGLE PAGE: 1 strona`);
+                                    }
+                                    
+                                    return pdf.getPage(1);
+                                }).then(page => {
+                                    const viewport = page.getViewport({ scale: 1.0 });
+                                    const context = canvas.getContext('2d');
+                                    
+                                    // First add container to DOM to get proper dimensions
+                                    previewContent.innerHTML = '';
+                                    previewContent.appendChild(pdfContainer);
+                                    
+                                    // Calculate high-quality scale for crisp text
+                                    const containerWidth = Math.max(pdfContainer.clientWidth - 20, 600);
+                                    const baseScale = containerWidth / viewport.width;
+                                    // Increase scale for better text quality (2x for high-DPI)
+                                    const scale = baseScale * (window.devicePixelRatio || 1) * 1.5;
+                                    console.log(`🔍 DEBUG: Container: ${pdfContainer.clientWidth}px, base scale: ${baseScale.toFixed(2)}, final scale: ${scale.toFixed(2)}`);
+                                    const scaledViewport = page.getViewport({ scale });
+                                    
+                                    // Set canvas size with high resolution
+                                    canvas.height = scaledViewport.height;
+                                    canvas.width = scaledViewport.width;
+                                    
+                                    // Scale down the canvas for display but keep high resolution
+                                    canvas.style.width = (scaledViewport.width / ((window.devicePixelRatio || 1) * 1.5)) + 'px';
+                                    canvas.style.height = (scaledViewport.height / ((window.devicePixelRatio || 1) * 1.5)) + 'px';
+                                    
+                                    return page.render({
+                                        canvasContext: context,
+                                        viewport: scaledViewport
+                                    }).promise;
+                                }).then(() => {
+                                    console.log(`✅ EDITOR: PDF rendered successfully`);
+                                    console.log(`🔍 DEBUG: Canvas size: ${canvas.width}x${canvas.height}`);
+                                    console.log(`🔍 DEBUG: Container size: ${pdfContainer.clientWidth}x${pdfContainer.clientHeight}`);
+                                    
+                                    // Ensure canvas is visible with clean styling
+                                    canvas.style.display = 'block';
+                                    canvas.style.background = 'white';
+                                    canvas.style.maxWidth = '100%';
+                                    
+                                    // Add text layer for text selection
+                                    return pdfjsLib.getDocument(fileUrl).promise.then(pdf => pdf.getPage(1));
+                                }).then(page => {
+                                    // Create text layer for selection
+                                    const textLayerDiv = document.createElement('div');
+                                    textLayerDiv.className = 'textLayer';
+                                    textLayerDiv.style.position = 'absolute';
+                                    textLayerDiv.style.left = '0';
+                                    textLayerDiv.style.top = '0';
+                                    textLayerDiv.style.width = canvas.style.width;
+                                    textLayerDiv.style.height = canvas.style.height;
+                                    textLayerDiv.style.overflow = 'hidden';
+                                    textLayerDiv.style.opacity = '0';
+                                    textLayerDiv.style.lineHeight = '1';
+                                    textLayerDiv.style.pointerEvents = 'none'; // Initially disabled
+                                    
+                                    // Position text layer over canvas
+                                    pdfContainer.style.position = 'relative';
+                                    pdfContainer.appendChild(textLayerDiv);
+                                    
+                                    // Enhanced text layer creation with proper scaling and positioning
+                                    page.getTextContent().then(textContent => {
+                                        console.log(`📝 TEXT CONTENT: Found ${textContent.items.length} text items`);
+                                        
+                                        // Calculate proper viewport to match canvas exactly
+                                        const canvasDisplayWidth = parseFloat(canvas.style.width.replace('px', ''));
+                                        const canvasDisplayHeight = parseFloat(canvas.style.height.replace('px', ''));
+                                        const baseViewport = page.getViewport({ scale: 1 });
+                                        const displayScale = canvasDisplayWidth / baseViewport.width;
+                                        
+                                        console.log(`🔍 SCALING: Canvas display: ${canvasDisplayWidth}x${canvasDisplayHeight}, Base: ${baseViewport.width}x${baseViewport.height}, Scale: ${displayScale}`);
+                                        
+                                        // Match text layer size exactly to canvas
+                                        textLayerDiv.style.width = canvas.style.width;
+                                        textLayerDiv.style.height = canvas.style.height;
+                                        textLayerDiv.style.transform = canvas.style.transform || 'none';
+                                        
+                                        // Try to use PDF.js native text layer rendering first
+                                        if (typeof pdfjsLib.renderTextLayer === 'function') {
+                                            const textViewport = page.getViewport({ scale: displayScale });
+                                            
+                                            try {
+                                                // Use PDF.js native text layer rendering with exact scaling
+                                                const renderTask = pdfjsLib.renderTextLayer({
+                                                    textContentSource: textContent,
+                                                    container: textLayerDiv,
+                                                    viewport: textViewport,
+                                                    textDivs: [],
+                                                    enhanceTextSelection: true
+                                                });
+                                                
+                                                renderTask.promise.then(() => {
+                                                    console.log(`✅ PDF.js TEXT LAYER: Native rendering completed with exact scaling`);
+                                                    
+                                                    // Configure all text spans for selection
+                                                    const spans = textLayerDiv.querySelectorAll('span');
+                                                    console.log(`📝 Found ${spans.length} text spans in native layer`);
+                                                    
+                                                    spans.forEach((span, index) => {
+                                                        span.style.userSelect = 'text';
+                                                        span.style.webkitUserSelect = 'text';
+                                                        span.style.mozUserSelect = 'text';
+                                                        span.style.pointerEvents = 'none'; // Initially disabled, enabled in text mode
+                                                        span.style.color = 'transparent'; // Make invisible but selectable
+                                                    });
+                                                    
+                                                    console.log(`✅ Text layer spans configured for selection`);
+                                                }).catch(error => {
+                                                    console.warn(`⚠️ PDF.js native text layer rendering failed:`, error);
+                                                    createCustomTextLayer();
+                                                });
+                                            } catch (error) {
+                                                console.warn(`⚠️ PDF.js native text layer setup failed:`, error);
+                                                createCustomTextLayer();
+                                            }
+                                        } else {
+                                            console.log(`📝 PDF.js renderTextLayer not available, using custom implementation`);
+                                            createCustomTextLayer();
+                                        }
+                                        
+                                        function createCustomTextLayer() {
+                                            console.log(`🔧 Creating custom text layer with positioned text items`);
+                                            
+                                            // Clear existing content
+                                            textLayerDiv.innerHTML = '';
+                                            
+                                            // Create positioned text spans for each text item
+                                            const textViewport = page.getViewport({ scale: displayScale });
+                                            
+                                            textContent.items.forEach((item, index) => {
+                                                if (item.str.trim()) {
+                                                    const textSpan = document.createElement('span');
+                                                    textSpan.textContent = item.str;
+                                                    textSpan.style.cssText = `
+                                                        position: absolute;
+                                                        left: ${item.transform[4] * displayScale}px;
+                                                        top: ${textViewport.height - item.transform[5] * displayScale}px;
+                                                        font-size: ${item.height * displayScale}px;
+                                                        font-family: ${item.fontName || 'sans-serif'};
+                                                        color: transparent;
+                                                        user-select: text;
+                                                        -webkit-user-select: text;
+                                                        -moz-user-select: text;
+                                                        pointer-events: none;
+                                                        white-space: nowrap;
+                                                        transform-origin: left bottom;
+                                                    `;
+                                                    textLayerDiv.appendChild(textSpan);
+                                                }
+                                            });
+                                            
+                                            console.log(`📝 CUSTOM TEXT LAYER: Created ${textLayerDiv.children.length} positioned text spans`);
+                                        }
+                                    });
+                                    
+                                    previewPlaceholder.style.display = 'none';
+                                    previewElement = pdfContainer;
+                                    initializeNaturalGestures(); // Natural macOS gestures + text selection
+                                    currentZoom = 1.0;
+                                    updatePreviewTransform();
+                                    updateZoomDisplay();
+                                }).catch(error => {
+                                    console.warn(`⚠️ EDITOR: PDF.js failed, using fallback:`, error);
+                                    showEditorFallback();
+                                });
+                            } else {
+                                console.log(`📄 EDITOR: PDF.js not available, using fallback`);
+                                showEditorFallback();
+                            }
+                            
+                            function showEditorFallback() {
+                                pdfContainer.innerHTML = `
+                                    <div style="padding: 40px; text-align: center; color: #666;">
+                                        <i class="fas fa-file-pdf fa-3x mb-3" style="color: #dc3545;"></i><br>
+                                        <h5>Dokument PDF</h5>
+                                        <p>Podgląd w nowym oknie:</p>
+                                        <a href="${fileUrl}" target="_blank" class="btn" 
+                                           style="background: #AFD117; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
+                                            <i class="fas fa-external-link-alt"></i> Otwórz PDF
+                                        </a>
+                                    </div>
+                                `;
+                                previewPlaceholder.style.display = 'none';
+                                previewContent.innerHTML = '';
+                                previewContent.appendChild(pdfContainer);
+                                previewElement = pdfContainer;
+                            }
+                        }
+                    } else {
+                        previewPlaceholder.innerHTML = '<i class="fas fa-file-alt fa-3x mb-3"></i><br>Brak podglądu dostępnego';
+                    }
+                })
+                .catch(error => {
+                    previewPlaceholder.innerHTML = '<i class="fas fa-exclamation-triangle fa-2x text-danger"></i><br>Błąd ładowania podglądu';
+                });
+            
+        }
+
+        // Form functionality
+        function loadEditorData() {
+            const source = new URLSearchParams(window.location.search).get('source') || 'upload';
+            const itemId = new URLSearchParams(window.location.search).get('id') || '';
+            
+            console.log('🔍 EDITOR DEBUG: Loading data with params:', { source, itemId });
+            
+            if (!itemId) {
+                console.log('⚠️ EDITOR DEBUG: No itemId provided, skipping data load');
+                return;
+            }
+            
+            console.log('📡 EDITOR DEBUG: Fetching data from API...');
+            fetch(`/api/editor-data?source=${source}&id=${itemId}`)
+                .then(response => {
+                    console.log('📡 EDITOR DEBUG: API response status:', response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('📡 EDITOR DEBUG: API response data:', data);
+                    if (data.success) {
+                        console.log('✅ EDITOR DEBUG: Data loaded successfully, populating form...');
+                        populateForm(data.data);
+                        updateHeaderStatus(data);
+                        
+                        // Auto-detect paragon with the full data object
+                        setTimeout(() => {
+                            autoDetectParagon(data.data);
+                        }, 100);
+                        
+                        if (data.temp_file_path) {
+                            const tempFileField = document.getElementById('temp_file_path');
+                            if (tempFileField) {
+                                tempFileField.value = data.temp_file_path;
+                                console.log('📄 EDITOR DEBUG: Set temp_file_path:', data.temp_file_path);
+                            }
+                        }
+                    } else {
+                        console.error('❌ EDITOR DEBUG: API returned error:', data.error || 'Unknown error');
+                        showAlert('Błąd ładowania danych faktury: ' + (data.error || 'Unknown error'), 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ EDITOR DEBUG: Network error:', error);
+                    showAlert('Błąd połączenia z serwerem: ' + error.message, 'error');
+                });
+        }
+
+        function populateForm(data) {
+            console.log('📝 EDITOR DEBUG: Populating form with data:', data);
+            Object.keys(data).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.value = data[key] || '';
+                    console.log(`📝 EDITOR DEBUG: Set ${key} = "${data[key]}" in element`, element);
+                } else {
+                    console.log(`⚠️ EDITOR DEBUG: Element not found for key: ${key}`);
+                }
+            });
+            
+            // 💡 Universal Parser Suggestions
+            if (data.sugestie) {
+                showUniversalParserSuggestions(data.sugestie);
+            }
+            
+            // 🔧 SERENA: Always set source and file_id from URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const source = urlParams.get('source');
+            const id = urlParams.get('id');
+            
+            if (source) {
+                const sourceField = document.getElementById('source');
+                if (sourceField) {
+                    sourceField.value = source;
+                }
+            }
+            
+            if (id && id.startsWith('dropzone_')) {
+                // Extract file_id from dropzone_1AIBjF2-gIjIgyx86kIeWXqkU60JfCCSN
+                const file_id = id.replace('dropzone_', '');
+                const fileIdField = document.getElementById('file_id');
+                if (fileIdField) {
+                    fileIdField.value = file_id;
+                }
+            }
+        }
+
+        function updateHeaderStatus(data) {
+            const headerStatus = document.getElementById('headerStatus');
+            const lpStatus = document.getElementById('lpStatus');
+            
+            if (data.data && data.data.lp) {
+                lpStatus.textContent = `LP: ${data.data.lp}`;
+                headerStatus.style.display = 'block';
+            }
+        }
+
+        function handlePotwierdzenieChange() {
+            const checkbox = document.getElementById('potwierdzenieCheckbox');
+            const emailContainer = document.getElementById('potwierdzenieEmailContainer');
+            const emailInput = document.getElementById('potwierdzenieEmail');
+            
+            if (checkbox.checked) {
+                emailContainer.style.display = 'block';
+                setTimeout(() => emailInput.focus(), 100);
+            } else {
+                emailContainer.style.display = 'none';
+                emailInput.value = '';
+                document.getElementById('potwierdzenie').value = '';
+            }
+        }
+
+        // 🎯 USER SPEC: Function to save ignoring duplicates
+        function saveInvoiceIgnoringDuplicates() {
+            const form = document.getElementById('invoiceForm');
+            const formData = new FormData(form);
+            
+            // Add ignore_duplicates flag
+            formData.append('ignore_duplicates', 'true');
+            
+            
+            // Continue with normal save process
+            saveInvoiceInternal(formData);
+        }
+
+        // Make it globally available for modal
+        window.saveInvoiceIgnoringDuplicates = saveInvoiceIgnoringDuplicates;
+
+        function saveInvoice() {
+            const form = document.getElementById('invoiceForm');
+            const formData = new FormData(form);
+            
+            saveInvoiceInternal(formData);
+        }
+
+        function saveInvoiceInternal(formData) {
+            const saveButton = document.getElementById('saveBtn');
+            
+            saveButton.disabled = true;
+            saveButton.textContent = '💾 Zapisywanie...';
+            
+            // 🎭 SERENA: Show elegant modal at the beginning if available
+            if (window.elegantSaveModal && typeof window.elegantSaveModal.show === 'function') {
+                window.elegantSaveModal.show();
+                
+                // Start progress simulation
+                setTimeout(() => {
+                    if (window.elegantSaveModal.updateProgress) {
+                        window.elegantSaveModal.updateProgress('local_db', 'active', 'Zapisywanie do bazy lokalnej...');
+                    }
+                }, 200);
+                
+                setTimeout(() => {
+                    if (window.elegantSaveModal.updateProgress) {
+                        window.elegantSaveModal.updateProgress('local_db', 'completed');
+                        window.elegantSaveModal.updateProgress('google_sheets', 'active', 'Zapisywanie do Google Sheets...');
+                    }
+                }, 800);
+                
+                setTimeout(() => {
+                    if (window.elegantSaveModal.updateProgress) {
+                        window.elegantSaveModal.updateProgress('google_sheets', 'completed');
+                        window.elegantSaveModal.updateProgress('google_drive', 'active', 'Przesyłanie do Google Drive...');
+                    }
+                }, 1500);
+            }
+            
+            fetch('/save_v105', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 🎭 SERENA: Complete progress and show success
+                    if (window.elegantSaveModal && typeof window.elegantSaveModal.showSuccess === 'function') {
+                        // Complete remaining steps
+                        setTimeout(() => {
+                            if (window.elegantSaveModal.updateProgress) {
+                                window.elegantSaveModal.updateProgress('google_drive', 'completed');
+                                window.elegantSaveModal.updateProgress('saldeo', 'active', 'Finalizowanie...');
+                            }
+                        }, 100);
+                        
+                        setTimeout(() => {
+                            if (window.elegantSaveModal.updateProgress) {
+                                window.elegantSaveModal.updateProgress('saldeo', 'completed');
+                            }
+                            
+                            // Show final success
+                            setTimeout(() => {
+                                window.elegantSaveModal.showSuccess({
+                                    message: 'Faktura zapisana pomyślnie!',
+                                    lp: data.lp || data.lp_number || 'N/A',
+                                    invoice_number: data.invoice_number || data.numer_faktury || 'N/A', 
+                                    processing_time: data.processing_time || 'N/A'
+                                });
+                            }, 300);
+                        }, 500);
+                    } else {
+                        showAlert('Faktura została zapisana pomyślnie', 'success');
+                    }
+                    
+                    // Handle dropzone finalization - no need for confirm() since modal has action buttons
+                    const source = new URLSearchParams(window.location.search).get('source');
+                    if (source === 'dropzone') {
+                        // The elegant modal's action buttons will handle navigation to table/dropzone
+                    }
+                } else {
+                    // 🎯 USER SPEC: Check if this is a duplicate error
+                    if (data.show_duplicates_modal && data.duplicates) {
+                        
+                        if (window.elegantSaveModal && typeof window.elegantSaveModal.showDuplicate === 'function') {
+                            // Get current form data for comparison
+                            const currentInvoice = {
+                                kontrahent: document.getElementById('kontrahent')?.value || '',
+                                numer_faktury: document.getElementById('numer_faktury')?.value || '',
+                                kwota_brutto: document.getElementById('brutto')?.value || '0',
+                                typ: document.getElementById('typ')?.value || 'Faktura'
+                            };
+                            
+                            window.elegantSaveModal.showDuplicate({
+                                duplicates: data.duplicates,
+                                error: data.error,
+                                duplicate_type: data.duplicate_type,
+                                recommended_action: data.recommended_action,
+                                currentInvoice: currentInvoice
+                            });
+                        } else {
+                            // Fallback for old system
+                            showAlert(data.error || 'Znaleziono duplikaty', 'warning');
+                        }
+                    } else {
+                        // Regular error handling
+                        if (window.elegantSaveModal && typeof window.elegantSaveModal.showError === 'function') {
+                            window.elegantSaveModal.showError({
+                                message: data.error || 'Błąd zapisu faktury',
+                                details: data.details || ''
+                            });
+                        } else {
+                            showAlert(data.error || 'Błąd zapisu faktury', 'error');
+                            }
+                    }
+                }
+            })
+            .catch(error => {
+                showAlert('Błąd połączenia z serwerem', 'error');
+            })
+            .finally(() => {
+                saveButton.disabled = false;
+                saveButton.textContent = '💾 Zapisz fakturę';
+            });
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${message}`;
+            
+            alertContainer.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+
+        // Handle document type change for paragon functionality
+        function handleTypChange() {
+            const typSelect = document.getElementById('typ');
+            const statusSelect = document.getElementById('status_platnosci');
+            const terminInput = document.getElementById('termin_platnosci');
+            const terminGroup = terminInput?.closest('.form-group');
+            const numerKontaInput = document.getElementById('numer_konta');
+            const numerKontaGroup = numerKontaInput?.closest('.form-group');
+            
+            if (typSelect && typSelect.value) {
+                const isParagon = typSelect.value === 'Paragon' || 
+                                 typSelect.value === 'Faktura uproszczona' ||
+                                 typSelect.value.toLowerCase().includes('paragon');
+                
+                if (isParagon) {
+                    // Auto-configure paragon settings
+                    if (statusSelect) {
+                        statusSelect.value = 'Opłacona';
+                    }
+                    
+                    // Hide payment term field
+                    if (terminGroup) {
+                        terminGroup.style.display = 'none';
+                    }
+                    
+                    // Hide bank account field
+                    if (numerKontaGroup) {
+                        numerKontaGroup.style.display = 'none';
+                    }
+                    if (numerKontaInput) {
+                        numerKontaInput.value = ''; // Clear bank account
+                    }
+                    
+                } else {
+                    // Show fields for regular invoices
+                    if (terminGroup) {
+                        terminGroup.style.display = 'block';
+                    }
+                    if (numerKontaGroup) {
+                        numerKontaGroup.style.display = 'block';
+                    }
+                    
+                    // Reset status to default for non-paragon
+                    if (statusSelect && statusSelect.value === 'Opłacona') {
+                        statusSelect.value = 'Nieopłacona';
+                    }
+                    
+                }
+            }
+        }
+        
+        // Auto-detect paragon and apply settings
+        function autoDetectParagon(data) {
+            
+            if (data && (data.is_paragon || data.typ === 'Paragon' || data.typ === 'Faktura uproszczona')) {
+                const typSelect = document.getElementById('typ');
+                
+                if (typSelect) {
+                    
+                    // Set document type to paragon
+                    if (data.typ === 'Paragon' || data.is_paragon) {
+                        typSelect.value = 'Paragon';
+                    } else if (data.typ === 'Faktura uproszczona') {
+                        typSelect.value = 'Faktura uproszczona';
+                    }
+                    
+                    
+                    // Apply paragon configuration
+                    handleTypChange();
+                    
+                }
+            } else {
+            }
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Document type change handler
+            const typSelect = document.getElementById('typ');
+            if (typSelect) {
+                typSelect.addEventListener('change', handleTypChange);
+            }
+            
+            // Preview toggle
+            const previewToggleBtn = document.getElementById('previewToggle');
+            const closePreviewBtn = document.getElementById('closePreviewBtn');
+            
+            console.log('🔍 PREVIEW DEBUG: Setting up event listeners:', {
+                previewToggleBtn: !!previewToggleBtn,
+                closePreviewBtn: !!closePreviewBtn
+            });
+            
+            if (previewToggleBtn) {
+                previewToggleBtn.addEventListener('click', togglePreview);
+                console.log('✅ PREVIEW DEBUG: Preview toggle event listener added');
+            } else {
+                console.error('❌ PREVIEW DEBUG: previewToggle button not found');
+            }
+            
+            if (closePreviewBtn) {
+                closePreviewBtn.addEventListener('click', closePreview);
+                console.log('✅ PREVIEW DEBUG: Close preview event listener added');
+            } else {
+                console.error('❌ PREVIEW DEBUG: closePreviewBtn button not found');
+            }
+            
+            // Zoom controls
+            document.getElementById('zoomInBtn').addEventListener('click', () => adjustZoom(0.25));
+            document.getElementById('zoomOutBtn').addEventListener('click', () => adjustZoom(-0.25));
+            document.getElementById('fitBtn').addEventListener('click', fitToWidth);
+            
+            // Text/Drag mode toggle
+            // Usunięto przycisk DRAG/TEXT - teraz naturalny UX z gestami macOS
+            
+            // Form events
+            document.getElementById('invoiceForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveInvoice();
+            });
+            
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('invoiceForm').reset();
+            });
+            
+            // Load initial data
+            loadEditorData();
+            
+            // 🧮 SERENA: Smart calculator setup
+            setTimeout(() => {
+                const nettoField = document.getElementById('kwota_netto');
+                const vatField = document.getElementById('vat');
+                const bruttoField = document.getElementById('brutto');
+                
+                if (nettoField && vatField && bruttoField) {
+                    
+                    // Smart calculator function
+                    function smartCalculator(event) {
+                        const editedField = event?.target?.id || '';
+                        const netto = parseFloat(nettoField.value) || 0;
+                        const vat = parseFloat(vatField.value) || 0;
+                        const brutto = parseFloat(bruttoField.value) || 0;
+                        
+                        
+                        // Smart calculation based on which field was edited
+                        if (editedField === 'kwota_netto' && netto > 0 && vat > 0) {
+                            // User edited netto, calculate brutto
+                            bruttoField.value = (netto + vat).toFixed(2);
+                        } else if (editedField === 'vat' && netto > 0 && vat > 0) {
+                            // User edited vat, calculate brutto
+                            bruttoField.value = (netto + vat).toFixed(2);
+                        } else if (editedField === 'brutto' && brutto > 0 && vat > 0) {
+                            // User edited brutto, calculate netto
+                            nettoField.value = (brutto - vat).toFixed(2);
+                        } else if (editedField === 'brutto' && brutto > 0 && netto > 0) {
+                            // User edited brutto, calculate vat
+                            vatField.value = (brutto - netto).toFixed(2);
+                        }
+                    }
+                    
+                    // Attach calculator to all three fields
+                    nettoField.addEventListener('input', smartCalculator);
+                    nettoField.addEventListener('change', smartCalculator);
+                    vatField.addEventListener('input', smartCalculator);
+                    vatField.addEventListener('change', smartCalculator);
+                    bruttoField.addEventListener('input', smartCalculator);
+                    bruttoField.addEventListener('change', smartCalculator);
+                    
+                }
+            }, 1000);
+            
+            
+            // 💱 CURRENCY CONVERSION MODAL SETUP
+            setTimeout(() => {
+                const walutaField = document.getElementById('waluta');
+                let previousCurrency = 'PLN'; // Default assumption
+                
+                if (walutaField) {
+                    // Store initial currency value
+                    if (walutaField.value) {
+                        previousCurrency = walutaField.value;
+                    }
+                    
+                    // Add event listener for currency changes
+                    walutaField.addEventListener('change', function() {
+                        const newCurrency = this.value;
+                        
+                        console.log(`💱 Currency change detected: ${previousCurrency} → ${newCurrency}`);
+                        
+                        // Show modal only when changing FROM PLN to USD/EUR
+                        if (previousCurrency === 'PLN' && (newCurrency === 'USD' || newCurrency === 'EUR')) {
+                            showCurrencyConversionModal(newCurrency);
+                        }
+                        
+                        // Update previous currency for next change
+                        previousCurrency = newCurrency;
+                    });
+                }
+            }, 1000);
+            
+        });
+
+        // 💱 CURRENCY CONVERSION MODAL FUNCTIONS
+        function showCurrencyConversionModal(targetCurrency) {
+            // Get current form values
+            const brutto = parseFloat(document.getElementById('brutto')?.value) || 0;
+            const netto = parseFloat(document.getElementById('kwota_netto')?.value) || 0;
+            const vat = parseFloat(document.getElementById('vat')?.value) || 0;
+            
+            // Skip if no amounts entered yet
+            if (brutto === 0 && netto === 0 && vat === 0) {
+                console.log('💱 No amounts entered, skipping conversion modal');
+                return;
+            }
+            
+            // Fetch NBP exchange rate
+            fetch(`/api/convert-currency?from=${targetCurrency}&to=PLN&amount=1`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const exchangeRate = data.converted_amount;
+                        
+                        // Update modal with current values and conversion
+                        document.getElementById('modalFromCurrency').textContent = targetCurrency;
+                        document.getElementById('modalExchangeRate').textContent = exchangeRate.toFixed(4);
+                        document.getElementById('modalOriginalCurrency').textContent = targetCurrency;
+                        document.getElementById('modalOriginalCurrency2').textContent = targetCurrency;
+                        document.getElementById('modalOriginalCurrency3').textContent = targetCurrency;
+                        document.getElementById('modalOriginalCurrency4').textContent = targetCurrency;
+                        
+                        // Set original amounts
+                        document.getElementById('modalOriginalBrutto').textContent = brutto.toFixed(2);
+                        document.getElementById('modalOriginalNetto').textContent = netto.toFixed(2);
+                        document.getElementById('modalOriginalVat').textContent = vat.toFixed(2);
+                        
+                        // Set converted PLN amounts (editable)
+                        document.getElementById('modalConvertedBrutto').value = (brutto * exchangeRate).toFixed(2);
+                        document.getElementById('modalConvertedNetto').value = (netto * exchangeRate).toFixed(2);
+                        document.getElementById('modalConvertedVat').value = (vat * exchangeRate).toFixed(2);
+                        
+                        // Show modal
+                        const modal = new bootstrap.Modal(document.getElementById('currencyConversionModal'));
+                        modal.show();
+                    } else {
+                        console.error('Error fetching exchange rate:', data.error);
+                        alert('Błąd pobierania kursu NBP. Spróbuj ponownie.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching exchange rate:', error);
+                    alert('Błąd połączenia z API NBP. Spróbuj ponownie.');
+                });
+        }
+        
+        function applyCurrencyConversion() {
+            // Get converted values from modal
+            const convertedBrutto = parseFloat(document.getElementById('modalConvertedBrutto').value) || 0;
+            const convertedNetto = parseFloat(document.getElementById('modalConvertedNetto').value) || 0;
+            const convertedVat = parseFloat(document.getElementById('modalConvertedVat').value) || 0;
+            
+            // Update form fields with PLN amounts
+            document.getElementById('brutto').value = convertedBrutto.toFixed(2);
+            document.getElementById('kwota_netto').value = convertedNetto.toFixed(2);
+            document.getElementById('vat').value = convertedVat.toFixed(2);
+            
+            // Set currency back to PLN
+            document.getElementById('waluta').value = 'PLN';
+            
+            // Hide modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('currencyConversionModal'));
+            modal.hide();
+            
+            console.log('💱 Currency conversion applied successfully');
+        }
+        
+        function cancelCurrencyConversion() {
+            // Reset currency to PLN without applying conversion
+            document.getElementById('waluta').value = 'PLN';
+            
+            // Hide modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('currencyConversionModal'));
+            modal.hide();
+            
+            console.log('💱 Currency conversion cancelled');
+        }
+
+        // 📚 MULTIPAGE PDF NAVIGATION FUNCTION
+        let currentPageNum = 1;
+        let currentPdf = null;
+        
+        function addPageNavigation(totalPages, fileUrl, pdf, container) {
+            currentPdf = pdf;
+            
+            // Create navigation controls
+            const navDiv = document.createElement('div');
+            navDiv.className = 'pdf-navigation';
+            navDiv.style.cssText = `
+                position: absolute;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                background: rgba(0,0,0,0.8);
+                color: white;
+                padding: 8px 12px;
+                border-radius: 6px;
+                font-size: 13px;
+                z-index: 1000;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            `;
+            
+            const prevBtn = document.createElement('button');
+            prevBtn.innerHTML = '◀️';
+            prevBtn.style.cssText = 'background:none;border:none;color:white;font-size:14px;cursor:pointer;';
+            
+            const pageInfo = document.createElement('span');
+            pageInfo.id = 'pageInfo';
+            pageInfo.textContent = `1 / ${totalPages}`;
+            
+            const nextBtn = document.createElement('button');
+            nextBtn.innerHTML = '▶️';
+            nextBtn.style.cssText = 'background:none;border:none;color:white;font-size:14px;cursor:pointer;';
+            
+            navDiv.appendChild(prevBtn);
+            navDiv.appendChild(pageInfo);
+            navDiv.appendChild(nextBtn);
+            
+            // Position navigation relative to container
+            container.style.position = 'relative';
+            container.appendChild(navDiv);
+            
+            // Navigation event handlers
+            prevBtn.onclick = () => {
+                if (currentPageNum > 1) {
+                    currentPageNum--;
+                    renderPage(currentPageNum);
+                    pageInfo.textContent = `${currentPageNum} / ${totalPages}`;
+                }
+            };
+            
+            nextBtn.onclick = () => {
+                if (currentPageNum < totalPages) {
+                    currentPageNum++;
+                    renderPage(currentPageNum);
+                    pageInfo.textContent = `${currentPageNum} / ${totalPages}`;
+                }
+            };
+        }
+        
+        function renderPage(pageNum) {
+            if (!currentPdf) return;
+            
+            currentPdf.getPage(pageNum).then(page => {
+                const canvas = document.querySelector('#previewContent canvas');
+                if (!canvas) return;
+                
+                const context = canvas.getContext('2d');
+                const viewport = page.getViewport({ scale: 1.0 });
+                
+                // Clear previous render
+                context.clearRect(0, 0, canvas.width, canvas.height);
+                
+                // Calculate scaling like in original code
+                const containerWidth = Math.max(canvas.parentNode.clientWidth - 20, 600);
+                const baseScale = containerWidth / viewport.width;
+                const scale = baseScale * (window.devicePixelRatio || 1) * 1.5;
+                const scaledViewport = page.getViewport({ scale });
+                
+                canvas.height = scaledViewport.height;
+                canvas.width = scaledViewport.width;
+                canvas.style.width = (scaledViewport.width / ((window.devicePixelRatio || 1) * 1.5)) + 'px';
+                canvas.style.height = (scaledViewport.height / ((window.devicePixelRatio || 1) * 1.5)) + 'px';
+                
+                page.render({
+                    canvasContext: context,
+                    viewport: scaledViewport
+                });
+                
+                // Update text layer for new page
+                const textLayer = canvas.parentNode.querySelector('.textLayer');
+                if (textLayer) {
+                    textLayer.innerHTML = '';
+                    const viewport = page.getViewport({ scale: canvas.style.width.replace('px', '') / page.getViewport({ scale: 1 }).width });
+                    page.getTextContent().then(textContent => {
+                        pdfjsLib.renderTextLayer({
+                            textContent: textContent,
+                            container: textLayer,
+                            viewport: viewport,
+                            textDivs: []
+                        });
+                    });
+                }
+                
+                console.log(`✅ Rendered page ${pageNum}`);
+            });
+        }
+        
+        // Function to create fallback text overlay when PDF.js text layer is not available
+        function createFallbackTextOverlay(container) {
+            console.log('🔧 Creating optimized fallback text overlay...');
+            
+            // Remove existing fallback
+            const existing = container.querySelector('.fallback-text-overlay');
+            if (existing) {
+                existing.remove();
+            }
+            
+            // Find the canvas to match its exact size and position
+            const canvas = container.querySelector('canvas');
+            if (!canvas) {
+                console.warn('⚠️ No canvas found for fallback overlay positioning');
+                return;
+            }
+            
+            // Create invisible but selectable text overlay that matches canvas exactly
+            const fallbackOverlay = document.createElement('div');
+            fallbackOverlay.className = 'fallback-text-overlay';
+            fallbackOverlay.style.cssText = `
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: ${canvas.style.width};
+                height: ${canvas.style.height};
+                transform: ${canvas.style.transform || 'none'};
+                background: transparent;
+                color: rgba(0,0,0,0.005);
+                font-size: 11px;
+                line-height: 1.1;
+                z-index: 150;
+                pointer-events: auto;
+                user-select: text;
+                -webkit-user-select: text;
+                -moz-user-select: text;
+                cursor: text;
+                overflow: hidden;
+                white-space: pre-wrap;
+                word-wrap: break-word;
+                padding: 15px;
+                font-family: 'Courier New', monospace;
+                letter-spacing: 0.5px;
+            `;
+            
+            // Add realistic invoice-like text for testing that resembles the document structure
+            fallbackOverlay.textContent = `NABYWCA: ARTYZ SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ
+ADRES: ul. Mieszka I 62, 71-011 SZCZECIN, POLSKA
+NIP: 9552406035
+
+SPOSÓB ZAPŁATY: Przedpłata
+DO DNIA: 14/08/2025
+BANK: PEKAO SA
+NR KONTA: 39 1240 3464 1111 0010 2595 4695
+
+LP | NAZWA TOWARU/OPIS | GRUPA | INDEKS | JM | CENA NETTO | WARTOŚĆ NETTO | WART. VAT | WARTOŚĆ BRUTTO
+
+1. PŁYTA SUFIT SAHARA BOARD BP2516M4GR NOWY (313470) ARMSTRONG 600x600x15MM #GAB $$$
+   AG | K096756 | SZT | 26,56 | 669,31 | 153,93 | 823,24
+
+2. PROFIL GŁÓWNY 3,6M PRELUDE 24+ 6880110 (BP384024DWA) [MC] #GAB $$
+   AG | 0000080 | SZT | 16,20 | 97,20 | 22,36 | 119,56
+
+Ten tekst jest prawie niewidoczny ale można go zaznaczyć. Pozycjonowanie powinno być teraz bardziej precyzyjne.`;
+            
+            container.appendChild(fallbackOverlay);
+            console.log(`✅ Optimized fallback text overlay created - matching canvas size: ${canvas.style.width} x ${canvas.style.height}`);
+            
+            // Test selection after short delay
+            setTimeout(() => {
+                console.log('🧪 Testing optimized text selection...');
+                const selection = window.getSelection();
+                if (selection && fallbackOverlay.textContent) {
+                    try {
+                        const range = document.createRange();
+                        range.setStart(fallbackOverlay.firstChild, 0);
+                        range.setEnd(fallbackOverlay.firstChild, 50); // Select first 50 characters
+                        selection.removeAllRanges();
+                        selection.addRange(range);
+                        console.log('✅ Optimized text selection test successful - selected 50 chars');
+                        setTimeout(() => selection.removeAllRanges(), 1500);
+                    } catch (error) {
+                        console.error('❌ Optimized text selection test failed:', error);
+                    }
+                }
+            }, 500);
+        }
+        
+        // 💡 Universal Parser Suggestions Handler
+        function showUniversalParserSuggestions(sugestie) {
+            console.log('💡 Universal Parser Suggestions:', sugestie);
+            
+            if (!sugestie) return;
+            
+            // Handle category suggestion
+            if (sugestie.kategoria) {
+                const kategoriaField = document.getElementById('kategoria');
+                const suggestionBadge = document.getElementById('kategoria-suggestion');
+                const suggestionText = suggestionBadge.querySelector('.suggestion-text');
+                
+                if (kategoriaField && suggestionBadge && suggestionText) {
+                    suggestionText.textContent = sugestie.kategoria;
+                    suggestionBadge.style.display = 'inline-block';
+                    
+                    // Add click handler to apply suggestion
+                    suggestionBadge.onclick = function() {
+                        kategoriaField.value = sugestie.kategoria;
+                        suggestionBadge.style.display = 'none';
+                        
+                        // Show confirmation
+                        showAlert(`Zastosowano sugestię kategorii: ${sugestie.kategoria}`, 'success');
+                        
+                        console.log(`✅ Applied Universal Parser suggestion: ${sugestie.kategoria}`);
+                    };
+                    
+                    console.log(`💡 Showing category suggestion: ${sugestie.kategoria}`);
+                }
+            }
+            
+            // Handle other suggestions (kontrahent, lokalizacja, etc.)
+            if (sugestie.kontrahent) {
+                const kontrahentField = document.getElementById('kontrahent');
+                if (kontrahentField && !kontrahentField.value) {
+                    kontrahentField.value = sugestie.kontrahent;
+                    console.log(`💡 Applied kontrahent suggestion: ${sugestie.kontrahent}`);
+                }
+            }
+            
+            if (sugestie.lokalizacja) {
+                const lokalField = document.getElementById('lokal');
+                if (lokalField && !lokalField.value) {
+                    lokalField.value = sugestie.lokalizacja;
+                    console.log(`💡 Applied lokalizacja suggestion: ${sugestie.lokalizacja}`);
+                }
+            }
+            
+            // Show console info about all suggestions
+            if (sugestie.confidence) {
+                console.log(`💡 Universal Parser confidence: ${(sugestie.confidence * 100).toFixed(1)}%`);
+            }
+            
+            if (sugestie.reasoning) {
+                console.log(`💡 Universal Parser reasoning: ${sugestie.reasoning}`);
+            }
+        }
+    </script>
+    
+    <!-- 🔍 DUPLICATES MODAL - MISSING MODAL STRUCTURE -->
+    <div id="duplicatesModal" style="
+        display: none; 
+        position: fixed; 
+        top: 0; 
+        left: 0; 
+        width: 100%; 
+        height: 100%; 
+        background: rgba(0,0,0,0.6); 
+        z-index: 99999;
+        justify-content: center;
+        align-items: center;
+    ">
+        <div class="modal" style="
+            background: white; 
+            border-radius: 15px; 
+            max-width: 900px; 
+            width: 90%; 
+            max-height: 80vh; 
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: block;
+            position: relative;
+        ">
+            <div class="modal-header" style="
+                background: #143134; 
+                color: white; 
+                padding: 20px; 
+                border-radius: 15px 15px 0 0;
+                border-bottom: 2px solid #AFD117;
+            ">
+                <h3 style="margin: 0; font-family: 'TransformaSans'; font-size: 18px;">⚠️ Wykryto duplikat</h3>
+                <button onclick="closeDuplicatesModal(false)" style="
+                    background: none; 
+                    border: none; 
+                    color: white; 
+                    font-size: 24px; 
+                    cursor: pointer;
+                    position: absolute;
+                    right: 15px;
+                    top: 15px;
+                ">×</button>
+            </div>
+            
+            <div id="duplicatesModalBody" style="
+                padding: 20px; 
+                max-height: 50vh; 
+                overflow-y: auto;
+                font-family: 'TransformaSans';
+            ">
+                <!-- Content will be populated by JavaScript -->
+            </div>
+            
+            <div class="modal-footer" style="
+                padding: 20px; 
+                border-top: 1px solid #dee2e6;
+                display: flex;
+                gap: 10px;
+                justify-content: flex-end;
+                background: #f8f9fa;
+                border-radius: 0 0 15px 15px;
+            ">
+                <button onclick="closeDuplicatesModal(false)" class="btn btn-secondary" style="
+                    padding: 10px 20px;
+                    border: 1px solid #6c757d;
+                    border-radius: 6px;
+                    background: #6c757d;
+                    color: white;
+                    cursor: pointer;
+                    font-size: 14px;
+                    font-family: 'TransformaSans';
+                ">
+                    ❌ Anuluj
+                </button>
+                
+                <button onclick="closeDuplicatesModal(false)" class="btn btn-warning" style="
+                    padding: 10px 20px;
+                    border: 1px solid #ffc107;
+                    border-radius: 6px;
+                    background: #ffc107;
+                    color: #212529;
+                    cursor: pointer;
+                    font-size: 14px;
+                    font-family: 'TransformaSans';
+                ">
+                    ✏️ Edytuj dane
+                </button>
+                
+                <button onclick="closeDuplicatesModal(true)" class="btn btn-success" style="
+                    padding: 10px 20px;
+                    border: 1px solid #28a745;
+                    border-radius: 6px;
+                    background: #28a745;
+                    color: white;
+                    cursor: pointer;
+                    font-size: 14px;
+                    font-family: 'TransformaSans';
+                ">
+                    ✅ To NIE duplikat - zapisz
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF.js for Context7 Editor Preview - Stable version -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+    // Configure PDF.js worker for editor
+    if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        console.log('✅ PDF.js 3.11 loaded and configured for Context7 editor previews');
+    } else {
+        console.warn('⚠️ PDF.js not available, editor PDF previews will use fallback');
+    }
+    </script>
+</body>
+</html>

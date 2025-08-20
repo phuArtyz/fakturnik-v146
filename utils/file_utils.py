@@ -22,10 +22,23 @@ def archive_file(original_file, document_type, result_data=None):
         str: ścieżka do zarchiwizowanego pliku
     """
     try:
-        # Nowy format: LP_kontrahent_kwota.pdf
+        # 🔧 SERENA FIX: Zachowaj oryginalne rozszerzenie pliku
+        if hasattr(original_file, 'name'):
+            # File object with filename
+            original_extension = os.path.splitext(original_file.name)[1].lower()
+        elif isinstance(original_file, str):
+            # String path
+            original_extension = os.path.splitext(original_file)[1].lower()
+        else:
+            original_extension = '.pdf'  # fallback
+        
+        if not original_extension:
+            original_extension = '.pdf'  # fallback dla plików bez rozszerzenia
+        
+        # Nowy format: LP_kontrahent_kwota.{original_extension}
         
         if document_type == 'invoice' and result_data:
-            # Faktura: LP_kontrahent_kwota.pdf (np. 25-00001_WILD_MOOSE_10480zl.pdf)
+            # Faktura: LP_kontrahent_kwota.original_extension (np. 25-00001_WILD_MOOSE_10480zl.heic)
             lp = result_data.get('lp', 'NIEZNANE-LP')
             kontrahent = result_data.get('kontrahent', 'NIEZNANY')
             kontrahent = re.sub(r'[^\w\s-]', '', kontrahent)[:25]  # Zwiększony limit do 25 znaków
@@ -38,7 +51,7 @@ def archive_file(original_file, document_type, result_data=None):
             else:
                 kwota_str = "0_00zl"
             
-            filename = f"{lp}_{kontrahent}_{kwota_str}.pdf"
+            filename = f"{lp}_{kontrahent}_{kwota_str}{original_extension}"
             
         elif document_type == 'payroll' and result_data:
             # Rachunek kadrowy: LP_kontrahent_kwota.pdf (podobnie jak faktury)
@@ -56,16 +69,16 @@ def archive_file(original_file, document_type, result_data=None):
                     kwota_str = f"{brutto:.2f}zl".replace('.', '_')
                 else:
                     kwota_str = "0_00zl"
-                filename = f"{lp}_{kontrahent}_{kwota_str}.pdf"
+                filename = f"{lp}_{kontrahent}_{kwota_str}{original_extension}"
             else:
                 # Fallback jeśli brak entries
                 timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-                filename = f"{timestamp}_PAYROLL_NIEZNANY.pdf"
+                filename = f"{timestamp}_PAYROLL_NIEZNANY{original_extension}"
             
         else:
-            # Fallback: timestamp_DOKUMENT.pdf
+            # Fallback: timestamp_DOKUMENT.original_extension
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-            filename = f"{timestamp}_DOKUMENT.pdf"
+            filename = f"{timestamp}_DOKUMENT{original_extension}"
         
         # Ścieżka docelowa
         archive_path = os.path.join(ARCHIVE_FOLDER, filename)
@@ -106,7 +119,8 @@ def get_archive_stats():
         total_size = 0
         
         for filename in os.listdir(ARCHIVE_FOLDER):
-            if filename.endswith('.pdf'):
+            # 🔧 SERENA FIX: Sprawdź wszystkie typy plików, nie tylko PDF
+            if any(filename.lower().endswith(ext) for ext in ['.pdf', '.jpg', '.jpeg', '.png', '.heic']):
                 filepath = os.path.join(ARCHIVE_FOLDER, filename)
                 if os.path.isfile(filepath):
                     total_files += 1
@@ -144,7 +158,9 @@ def schedule_file_cleanup():
                 continue
                 
             for filename in os.listdir(temp_dir):
-                if filename.endswith('.pdf') or filename.startswith('tmp'):
+                # 🔧 SERENA FIX: Czyść wszystkie typy dokumentów, nie tylko PDF
+                is_document = any(filename.lower().endswith(ext) for ext in ['.pdf', '.jpg', '.jpeg', '.png', '.heic'])
+                if is_document or filename.startswith('tmp'):
                     filepath = os.path.join(temp_dir, filename)
                     
                     if os.path.isfile(filepath):

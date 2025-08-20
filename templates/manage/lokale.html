@@ -1,295 +1,405 @@
-{% extends "manage/base.html" %}
+{% extends "base.html" %}
 
-{% block title %}Lokale - Fakturnik 2.0{% endblock %}
-{% block page_title %}Zarządzanie Lokalami{% endblock %}
+{% block title %}Fakturnik - Lokale{% endblock %}
+{% block header_title %}🏢 Lokale{% endblock %}
 
-{% block content %}
-<div class="page-header">
-    <h1><i class="fas fa-map-marker-alt me-2"></i>Zarządzanie Lokalami</h1>
-    <p>Dodawaj, edytuj i usuwaj lokale oraz zarządzaj liczbą sal w każdym lokalu</p>
-</div>
-
-<div class="row">
-    <div class="col-md-8">
-        <div class="table-container">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3>Lista Lokali</h3>
-                <button class="btn btn-add" data-bs-toggle="modal" data-bs-target="#addLokalModal">
-                    <i class="fas fa-plus me-2"></i>Dodaj Lokal
-                </button>
-            </div>
-            
-            <table class="manage-table">
-                <thead>
-                    <tr>
-                        <th width="60%">Nazwa Lokalu</th>
-                        <th width="20%">Ilość Sal</th>
-                        <th width="20%">Akcje</th>
-                    </tr>
-                </thead>
-                <tbody id="lokaleTableBody">
-                    {% if lokale %}
-                        {% for lokal in lokale %}
-                        <tr data-lokal="{{ lokal.nazwa if lokal is mapping else lokal }}">
-                            <td>
-                                <strong>{{ lokal.nazwa if lokal is mapping else lokal }}</strong>
-                            </td>
-                            <td>
-                                <span class="badge bg-secondary">
-                                    {{ lokal.sale_razem if lokal is mapping and lokal.sale_razem else 1 }} sal{{ 'a' if (lokal.sale_razem if lokal is mapping else 1) == 1 else ('e' if (lokal.sale_razem if lokal is mapping else 1) < 5 else '') }}
-                                </span>
-                            </td>
-                            <td>
-                                <button class="btn-icon edit" onclick="editLokal('{{ lokal.nazwa if lokal is mapping else lokal }}', {{ lokal.sale_razem if lokal is mapping and lokal.sale_razem else 1 }})" title="Edytuj">
-                                    <i class="fas fa-edit"></i>
-                                </button>
-                                <button class="btn-icon delete" onclick="deleteLokal('{{ lokal.nazwa if lokal is mapping else lokal }}')" title="Usuń">
-                                    <i class="fas fa-trash"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    {% else %}
-                    <tr>
-                        <td colspan="3" class="text-center text-muted py-4">
-                            <i class="fas fa-map-marker-alt fa-3x mb-3 d-block"></i>
-                            Brak lokali w systemie. Dodaj pierwszy lokal.
-                        </td>
-                    </tr>
-                    {% endif %}
-                </tbody>
-            </table>
-        </div>
+{% block header_actions %}
+<div class="d-flex align-items-center">
+    <div class="input-group me-3" style="max-width: 250px;">
+        <span class="input-group-text bg-white">
+            <i class="fas fa-search text-muted"></i>
+        </span>
+        <input type="text" id="headerSearchInput" class="form-control" placeholder="Szukaj lokali...">
+        <button class="btn btn-outline-secondary" onclick="if(window.LocationManager) window.LocationManager.clearHeaderSearch()" title="Wyczyść">
+            <i class="fas fa-times"></i>
+        </button>
     </div>
-    
-    <div class="col-md-4">
-        <div class="table-container">
-            <h3>Statystyki</h3>
-            <div class="row text-center">
-                <div class="col-12 mb-3">
-                    <div class="bg-light p-3 rounded">
-                        <h4 class="text-primary mb-1">{{ lokale|length }}</h4>
-                        <small class="text-muted">Łączna liczba lokali</small>
-                    </div>
-                </div>
-                <div class="col-12">
-                    <div class="bg-light p-3 rounded">
-                        <h4 class="text-success mb-1">
-                            {% set total_sale = namespace(value=0) %}
-                            {% for lokal in lokale %}
-                                {% if lokal is mapping and lokal.sale_razem %}
-                                    {% set total_sale.value = total_sale.value + lokal.sale_razem %}
-                                {% else %}
-                                    {% set total_sale.value = total_sale.value + 1 %}
-                                {% endif %}
-                            {% endfor %}
-                            {{ total_sale.value }}
-                        </h4>
-                        <small class="text-muted">Łączna liczba sal</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Add Lokal Modal -->
-<div class="modal fade" id="addLokalModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Dodaj Nowy Lokal</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <form id="addLokalForm">
-                    <div class="mb-3">
-                        <label for="lokalNazwa" class="form-label">Nazwa Lokalu *</label>
-                        <input type="text" class="form-control" id="lokalNazwa" name="nazwa" required 
-                               placeholder="np. Warszawa - Tarnowiecka 13">
-                    </div>
-                    <div class="mb-3">
-                        <label for="lokalSale" class="form-label">Ilość Sal *</label>
-                        <input type="number" class="form-control" id="lokalSale" name="sale" 
-                               value="1" min="1" max="50" required>
-                        <div class="form-text">Podaj liczbę sal dostępnych w tym lokalu</div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="lokalNotatki" class="form-label">Notatki</label>
-                        <textarea class="form-control" id="lokalNotatki" name="notatki" rows="2"></textarea>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
-                <button type="button" class="btn btn-add" onclick="addLokal()">
-                    <i class="fas fa-save me-1"></i>Dodaj Lokal
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Edit Lokal Modal -->
-<div class="modal fade" id="editLokalModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Edytuj Lokal</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <form id="editLokalForm">
-                    <input type="hidden" id="editLokalOldName" name="old_nazwa">
-                    <div class="mb-3">
-                        <label for="editLokalNazwa" class="form-label">Nazwa Lokalu *</label>
-                        <input type="text" class="form-control" id="editLokalNazwa" name="nazwa" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="editLokalSale" class="form-label">Ilość Sal *</label>
-                        <input type="number" class="form-control" id="editLokalSale" name="sale" 
-                               min="1" max="50" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="editLokalNotatki" class="form-label">Notatki</label>
-                        <textarea class="form-control" id="editLokalNotatki" name="notatki" rows="2"></textarea>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
-                <button type="button" class="btn btn-add" onclick="updateLokal()">
-                    <i class="fas fa-save me-1"></i>Zapisz Zmiany
-                </button>
-            </div>
-        </div>
-    </div>
+    <button class="google-btn" onclick="if(window.LocationManager) window.LocationManager.showAddModal()" style="background: #AFD117; color: white; border-color: #AFD117; margin-right: 10px;">
+        <i class="fas fa-plus"></i> Dodaj lokal
+    </button>
+    <button class="google-btn" onclick="if(window.LocationManager) window.LocationManager.refreshList()" style="background: #6563E3; color: white; border-color: #6563E3;">
+        <i class="fas fa-sync-alt"></i> Odśwież listę
+    </button>
 </div>
 {% endblock %}
 
-{% block scripts %}
+{% block content %}
+<div class="agents-container">
+    <!-- Loading State -->
+    <div id="loadingIndicator" class="loading-state d-none">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Ładowanie...</span>
+        </div>
+        <span class="ms-2">Ładowanie lokali...</span>
+    </div>
+    
+    <!-- Locations Table -->
+    <div class="card">
+        <div class="card-header">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-map-marker-alt"></i> Lista Lokali
+                        <span id="locationCount" class="badge bg-primary ms-2">0</span>
+                    </h5>
+                </div>
+                <div class="col-md-6 text-end">
+                    <!-- Search moved to header -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="elegant-table" id="locationsTable">
+                    <thead>
+                        <tr>
+                            <th>Lokal</th>
+                            <th>Sale</th>
+                            <th>Ajenci</th>
+                            <th>Wykorzystanie</th>
+                            <th>Status</th>
+                            <th class="text-center">Akcje</th>
+                        </tr>
+                    </thead>
+                    <tbody id="locationsTableBody">
+                        <!-- Data loaded via JavaScript -->
+                        <tr>
+                            <td colspan="6" class="text-center py-4">
+                                <i class="fas fa-spinner fa-spin"></i> Ładowanie lokali...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="text-primary" id="totalLocations">0</h5>
+                    <small class="text-muted">Łącznie Lokali</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="text-success" id="totalRooms">0</h5>
+                    <small class="text-muted">Łączne Sale</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="text-info" id="totalAgents">0</h5>
+                    <small class="text-muted">Ajenci</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h5 class="text-warning" id="avgOccupancy">0%</h5>
+                    <small class="text-muted">Śr. Wykorzystanie</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Location Modal -->
+<div class="modal fade" id="addLocationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus text-primary"></i> Dodaj Nowy Lokal
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="addLocationForm">
+                    <!-- Basic Info -->
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <div class="form-floating">
+                                <input type="text" class="form-control" id="locationName" name="locationName" placeholder="Nazwa lokalu" required>
+                                <label for="locationName">Nazwa Lokalu *</label>
+                                <div class="form-text">Format: Miasto, Ulica Numer (np. Warszawa, Bacha 2)</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" id="roomCount" name="roomCount" placeholder="0" step="1" min="0" required>
+                                <label for="roomCount">Ilość Sal *</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Equipment Section -->
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-tools text-info"></i> Wyposażenie i Inwentaryzacja
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="equipmentContainer">
+                                <!-- Equipment items will be added here -->
+                            </div>
+                            <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="window.LocationManager.addEquipmentRow()">
+                                <i class="fas fa-plus"></i> Dodaj Wyposażenie
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div class="mt-3">
+                        <div class="form-floating">
+                            <textarea class="form-control" id="notes" name="notes" placeholder="Notatki" rows="3"></textarea>
+                            <label for="notes">Notatki</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Anuluj
+                </button>
+                <button type="button" class="btn btn-primary" onclick="window.LocationManager.submitLocation()">
+                    <i class="fas fa-save"></i> Zapisz Lokal
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Location Modal -->
+<div class="modal fade" id="editLocationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-edit text-warning"></i> Edytuj Lokal
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            
+            <div class="modal-body">
+                <form id="editLocationForm">
+                    <input type="hidden" id="editLocationId" name="locationId">
+                    <!-- Same form structure as add modal -->
+                    <!-- Basic Info -->
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <div class="form-floating">
+                                <input type="text" class="form-control" id="editLocationName" name="locationName" placeholder="Nazwa lokalu" required>
+                                <label for="editLocationName">Nazwa Lokalu *</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-floating">
+                                <input type="number" class="form-control" id="editRoomCount" name="roomCount" placeholder="0" step="1" min="0" required>
+                                <label for="editRoomCount">Łączne Sale *</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Rooms Detail Section -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-door-open text-success"></i> Szczegóły Sal
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <!-- Active Rooms -->
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="editActiveRooms" name="activeRooms" placeholder="0" step="1" min="0">
+                                        <label for="editActiveRooms">Sale Aktywne</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="editSmallActiveRooms" name="smallActiveRooms" placeholder="0" step="1" min="0">
+                                        <label for="editSmallActiveRooms">Małe Aktywne</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="editLargeActiveRooms" name="largeActiveRooms" placeholder="0" step="1" min="0">
+                                        <label for="editLargeActiveRooms">Duże Aktywne</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Potential Rooms -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="editSmallPotentialRooms" name="smallPotentialRooms" placeholder="0" step="1" min="0">
+                                        <label for="editSmallPotentialRooms">Małe Potencjalne</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="number" class="form-control" id="editLargePotentialRooms" name="largePotentialRooms" placeholder="0" step="1" min="0">
+                                        <label for="editLargePotentialRooms">Duże Potencjalne</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="alert alert-info">
+                                <small><i class="fas fa-info-circle"></i> Łączne sale = suma wszystkich typów sal</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Equipment Section -->
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">
+                                <i class="fas fa-tools text-info"></i> Wyposażenie i Inwentaryzacja
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="editEquipmentContainer">
+                                <!-- Equipment items will be loaded here -->
+                            </div>
+                            <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="window.LocationManager.addEquipmentRowEdit()">
+                                <i class="fas fa-plus"></i> Dodaj Wyposażenie
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Notes -->
+                    <div class="mt-3">
+                        <div class="form-floating">
+                            <textarea class="form-control" id="editNotes" name="notes" placeholder="Notatki" rows="3"></textarea>
+                            <label for="editNotes">Notatki</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Anuluj
+                </button>
+                <button type="button" class="btn btn-warning" onclick="window.LocationManager.updateLocation()">
+                    <i class="fas fa-save"></i> Zapisz Zmiany
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Equipment Template -->
+<template id="equipmentTemplate">
+    <div class="equipment-row border rounded p-3 mb-3">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-floating">
+                    <input type="text" class="form-control equipment-name" placeholder="Nazwa przedmiotu" required>
+                    <label>Nazwa Przedmiotu *</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-floating">
+                    <input type="number" class="form-control equipment-quantity" placeholder="1" min="1" required>
+                    <label>Ilość *</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form-floating">
+                    <input type="number" class="form-control equipment-value" placeholder="0.00" step="0.01" min="0">
+                    <label>Wartość (zł)</label>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-2">
+            <div class="col-md-9">
+                <div class="form-floating">
+                    <input type="text" class="form-control equipment-notes" placeholder="Notatki">
+                    <label>Notatki</label>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="window.LocationManager.removeEquipmentRow(this)">
+                    <i class="fas fa-trash"></i> Usuń
+                </button>
+            </div>
+        </div>
+    </div>
+</template>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="successToast" class="toast text-bg-success" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="successMessage">Success message</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+    
+    <div id="errorToast" class="toast text-bg-danger" role="alert">
+        <div class="d-flex">
+            <div class="toast-body" id="errorMessage">Error message</div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/table-elegant.css') }}?v=1.46.4">
+<link rel="stylesheet" href="/static/css/location-manager.css?v=2.3">
+<style>
+/* Debug CSS - force elegant table styling */
+.elegant-table thead th {
+    background: linear-gradient(180deg, #f8f9fa 0%, #f1f3f5 100%) !important;
+    color: #2d3436 !important;
+    font-weight: 500 !important;
+    font-size: 13px !important;
+    padding: 12px 16px !important;
+    text-align: left !important;
+    border-bottom: 2px solid #AFD117 !important;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/location-manager.js?v=2.8"></script>
 <script>
-function addLokal() {
-    const form = document.getElementById('addLokalForm');
-    const formData = new FormData(form);
+// Debug and fallback initialization
+window.addEventListener('load', function() {
+    console.log('🔍 Window loaded, checking LocationManager...');
     
-    const data = {
-        nazwa: formData.get('nazwa').trim(),
-        sale: parseInt(formData.get('sale'))
-    };
-    
-    if (!data.nazwa) {
-        alert('Nazwa lokalu jest wymagana');
-        return;
+    if (!window.LocationManager) {
+        console.log('⚠️ LocationManager not found, creating manually...');
+        window.LocationManager = new LocationManager();
     }
     
-    if (!data.sale_razem || data.sale_razem < 1) {
-        alert('Ilość sal musi być liczbą większą od 0');
-        return;
-    }
-    
-    fetch('/manage/api/lokale', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data)
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            showMessage(data.message, 'success');
-            // Ukryj modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('addLokalModal'));
-            if (modal) {
-                modal.hide();
-            }
-            form.reset();
-            document.getElementById('lokalSale').value = 1; // Reset to default
-            setTimeout(() => location.reload(), 1000);
-        } else {
-            showMessage(data.error, 'error');
+    // Force load locations after 1 second
+    setTimeout(() => {
+        console.log('🔄 Force loading locations...');
+        if (window.LocationManager && window.LocationManager.loadLocations) {
+            window.LocationManager.loadLocations();
         }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        showMessage('Błąd podczas dodawania lokalu', 'error');
-    });
-}
+    }, 1000);
+});
 
-function editLokal(nazwa, iloscSal) {
-    document.getElementById('editLokalOldName').value = nazwa;
-    document.getElementById('editLokalNazwa').value = nazwa;
-    document.getElementById('editLokalSale').value = iloscSal;
-    
-    const modal = new bootstrap.Modal(document.getElementById('editLokalModal'));
-    modal.show();
-}
-
-function updateLokal() {
-    const form = document.getElementById('editLokalForm');
-    const formData = new FormData(form);
-    
-    const oldName = formData.get('old_nazwa');
-    const data = {
-        nazwa: formData.get('nazwa').trim(),
-        sale: parseInt(formData.get('sale')),
-        notatki: formData.get('notatki') || ''
-    };
-    
-    // Use proper update API endpoint
-    fetch(`/manage/api/lokale/${encodeURIComponent(oldName)}`, {
-        method: 'PUT',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data)
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            showMessage('Lokal zaktualizowany pomyślnie', 'success');
-            // Ukryj modal
-            const modal = bootstrap.Modal.getInstance(document.getElementById('editLokalModal'));
-            if (modal) {
-                modal.hide();
-            }
-            setTimeout(() => location.reload(), 1000);
-        } else {
-            showMessage(data.error, 'error');
-        }
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        showMessage('Błąd podczas aktualizacji lokalu', 'error');
-    });
-}
-
-function deleteLokal(nazwa) {
-    confirmDelete(nazwa, () => {
-        fetch(`/manage/api/lokale/${encodeURIComponent(nazwa)}`, {
-            method: 'DELETE'
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showMessage(data.message, 'success');
-                setTimeout(() => location.reload(), 1000);
-            } else {
-                showMessage(data.error, 'error');
-            }
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            showMessage('Błąd podczas usuwania lokalu', 'error');
-        });
-    });
-}
-
-function deleteLokalSilent(nazwa) {
-    return fetch(`/manage/api/lokale/${encodeURIComponent(nazwa)}`, {
-        method: 'DELETE'
-    }).then(response => response.json());
-}
+// Additional debug
+console.log('📋 Script loaded in lokale.html');
 </script>
 {% endblock %}

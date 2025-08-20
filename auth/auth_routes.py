@@ -35,6 +35,10 @@ def login():
             if next_page and next_page.startswith('/'):
                 return redirect(next_page)
             
+            # Redirect agents to their dedicated dashboard
+            if user.get('role') == 'agent':
+                return redirect(url_for('main.agent_dashboard'))
+            
             return redirect(url_for('main.dashboard'))
         else:
             # Login failed
@@ -108,9 +112,17 @@ def register():
         )
         
         if success:
-            flash(f'Konto zostało utworzone! Możesz się teraz zalogować jako: {username}', 'success')
-            logger.info(f"✅ New agent account created: {username} (email: {email})")
-            return redirect(url_for('auth.login'))
+            # Auto-login the new agent and redirect to agent dashboard
+            new_user = auth.get_user(username)
+            if new_user:
+                auth.login_user(new_user)
+                flash(f'Konto zostało utworzone i zostałeś automatycznie zalogowany!', 'success')
+                logger.info(f"✅ New agent account created and logged in: {username} (email: {email})")
+                return redirect(url_for('main.agent_dashboard'))
+            else:
+                flash(f'Konto zostało utworzone! Możesz się teraz zalogować jako: {username}', 'success')
+                logger.info(f"✅ New agent account created: {username} (email: {email})")
+                return redirect(url_for('auth.login'))
         else:
             flash('Błąd podczas tworzenia konta. Spróbuj ponownie.', 'danger')
     

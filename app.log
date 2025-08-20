@@ -1,35 +1,208 @@
-/Users/mafinus/Library/Python/3.9/lib/python/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
-  warnings.warn(
-⚠️ HEIC support not available - install pillow-heif
-2025-08-03 10:29:21,089 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
-2025-08-03 10:29:22,241 - services.google_sheets_reader - INFO - ✅ Połączono z Google Sheets dla odczytu kosztów
-2025-08-03 10:29:22,243 - services.monthly_balance_calculator - INFO - ✅ Załadowano 0 bilansów miesięcznych
-2025-08-03 10:29:22,324 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
-2025-08-03 10:29:22,993 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
-2025-08-03 10:29:22,994 - __main__ - INFO - ✅ Google Drive initialized successfully
-⚠️ UWAGA: Brak OPENAI_API_KEY w .env file!
-🔧 Ustaw w pliku .env: OPENAI_API_KEY=sk-proj-...
-🎯 SystemMemory: Inicjalizacja z plikiem ./system_memory.json
-✅ SystemMemory: Załadowano 15 kategorii
+2025-08-17 21:07:58,596 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-17 21:07:58,840 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-08-17 21:07:59,412 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-08-17 21:07:59,413 - __main__ - INFO - ✅ Google Drive initialized successfully
 🎯 Settings: Próba załadowania SystemMemory...
 ✅ Settings: SystemMemory załadowany - 15 kategorii
 
 ================================================================================
-🚀 FAKTURNIK v1.2 - Modular Architecture Edition
+🚀 FAKTURNIK v1.45 - Clean Architecture Edition
 ================================================================================
-📊 v1.2 MODULAR FEATURES:
-   🧩 Blueprint architecture (main + manage)
-   🧹 Clean separation of concerns
-   ✅ All previous fixes maintained
-   🔧 Upload, podgląd, duplikaty, proformy - działają
-   📧 SendGrid/Saldeo email integration
-   🧠 Inteligentna pamięć kontrahentów
-   🎯 Gotowe do dalszego rozwoju (auth, agenci)
+🎯 KLUCZOWE MODUŁY:
+   📤 Upload faktur (działający)
+   📁 Dropzone (działający)
+   📊 Tabela zaawansowana (działająca)
+   🤖 Baza AI (działająca)
+   🔐 System autoryzacji (działający)
+   💰 Bilanse (jeśli działają)
+   🏢 Lokale (jeśli działają)
 ================================================================================
-🌐 http://localhost:5007 (v1.2 Modular)
-✅ MODULAR SYSTEM READY!
+🌐 http://localhost:5032 (v1.45 Clean)
+✅ CLEAN SYSTEM READY!
 
  * Serving Flask app 'app'
  * Debug mode: on
-Address already in use
-Port 5007 is in use by another program. Either identify and stop that program, or start the server with a different port.
+2025-08-17 21:07:59,456 - werkzeug - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5032
+ * Running on http://134.122.80.166:5032
+2025-08-17 21:07:59,456 - werkzeug - INFO - [33mPress CTRL+C to quit[0m
+2025-08-17 21:07:59,459 - werkzeug - INFO -  * Restarting with stat
+2025-08-17 21:08:03,650 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-17 21:08:03,776 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-08-17 21:08:04,298 - services.google_drive - INFO - ✅ Google Drive OK! Folder: Faktury kosztowe Artyz
+2025-08-17 21:08:04,298 - __main__ - INFO - ✅ Google Drive initialized successfully
+2025-08-17 21:08:04,315 - werkzeug - WARNING -  * Debugger is active!
+2025-08-17 21:08:04,317 - werkzeug - INFO -  * Debugger PIN: 447-717-899
+2025-08-17 21:08:04,335 - blueprints.editor - INFO - 🎯 Unified Editor: source=dropzone, id=dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:04,337 - blueprints.editor - INFO - 🔍 DEBUG: TYP_DOKUMENTU_OPTIONS = ['Faktura', 'Paragon', 'Faktura zaliczkowa', 'Nota obciążeniowa', 'Proforma', 'Korekta', 'Rachunek kadrowy']
+2025-08-17 21:08:04,337 - blueprints.editor - INFO - 🔍 TEMPLATE: Using editor_corrected_side.html
+2025-08-17 21:08:04,395 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:04] "GET /editor?source=dropzone&id=dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa HTTP/1.0" 200 -
+2025-08-17 21:08:05,675 - blueprints.editor - INFO - 🎯 Unified Editor: source=dropzone, id=dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:05,675 - blueprints.editor - INFO - 🔍 DEBUG: TYP_DOKUMENTU_OPTIONS = ['Faktura', 'Paragon', 'Faktura zaliczkowa', 'Nota obciążeniowa', 'Proforma', 'Korekta', 'Rachunek kadrowy']
+2025-08-17 21:08:05,675 - blueprints.editor - INFO - 🔍 TEMPLATE: Using editor_corrected_side.html
+2025-08-17 21:08:05,679 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:05] "GET /editor?source=dropzone&id=dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa HTTP/1.0" 200 -
+2025-08-17 21:08:05,830 - blueprints.editor - INFO - 📊 Loading editor data: source=dropzone, id=dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:05,831 - blueprints.editor - INFO - 🔍 Loading dropzone data for item_id: dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:05,831 - blueprints.editor - INFO - 🔍 Extracted file_id: 1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:05,831 - blueprints.editor - INFO - 🔍 Looking for temp file: /tmp/dropzone_data_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa.json
+2025-08-17 21:08:05,831 - blueprints.editor - INFO - ✅ Loaded temp data for 1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:05,831 - blueprints.editor - INFO - 🎯 MAPPING: AI typ 'Faktura' → dropdown 'Faktura'
+2025-08-17 21:08:05,831 - blueprints.editor - INFO - 🔍 SERENA: Found preview file with extension .pdf: /tmp/dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa.pdf
+2025-08-17 21:08:05,831 - blueprints.editor - INFO - ✅ Returning dropzone data with kontrahent: Przedsiębiorstwo Usługowo-Handlowe WAGRA
+2025-08-17 21:08:05,833 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:05] "GET /api/editor-data?source=dropzone&id=dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa HTTP/1.0" 200 -
+2025-08-17 21:08:05,892 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:05] "[36mGET /static/favicon.svg HTTP/1.0[0m" 304 -
+2025-08-17 21:08:07,970 - blueprints.editor - INFO - 📊 Loading editor data: source=dropzone, id=dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:07,970 - blueprints.editor - INFO - 🔍 Loading dropzone data for item_id: dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:07,970 - blueprints.editor - INFO - 🔍 Extracted file_id: 1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:07,970 - blueprints.editor - INFO - 🔍 Looking for temp file: /tmp/dropzone_data_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa.json
+2025-08-17 21:08:07,971 - blueprints.editor - INFO - ✅ Loaded temp data for 1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa
+2025-08-17 21:08:07,971 - blueprints.editor - INFO - 🎯 MAPPING: AI typ 'Faktura' → dropdown 'Faktura'
+2025-08-17 21:08:07,971 - blueprints.editor - INFO - 🔍 SERENA: Found preview file with extension .pdf: /tmp/dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa.pdf
+2025-08-17 21:08:07,971 - blueprints.editor - INFO - ✅ Returning dropzone data with kontrahent: Przedsiębiorstwo Usługowo-Handlowe WAGRA
+2025-08-17 21:08:07,972 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:07] "GET /api/editor-data?source=dropzone&id=dropzone_1bSl9zLw039XPCmp-HKIIWbb1sPTL1xqa HTTP/1.0" 200 -
+2025-08-17 21:08:12,014 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:12] "GET /dropzone HTTP/1.0" 200 -
+2025-08-17 21:08:12,294 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-08-17 21:08:12,296 - blueprints.editor - INFO - 📋 V2: Getting processing files (page 1, limit 10)...
+2025-08-17 21:08:12,433 - googleapiclient.discovery_cache - INFO - file_cache is only supported with oauth2client<4.0.0
+2025-08-17 21:08:13,095 - blueprints.editor - INFO - 📊 V2: Returning processing files result: 6 files
+2025-08-17 21:08:13,099 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:13] "GET /api/dropzone-processing-files HTTP/1.0" 200 -
+2025-08-17 21:08:15,570 - blueprints.editor - INFO - 🎯 Unified Editor: source=dropzone, id=dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:15,571 - blueprints.editor - INFO - 🔍 DEBUG: TYP_DOKUMENTU_OPTIONS = ['Faktura', 'Paragon', 'Faktura zaliczkowa', 'Nota obciążeniowa', 'Proforma', 'Korekta', 'Rachunek kadrowy']
+2025-08-17 21:08:15,571 - blueprints.editor - INFO - 🔍 TEMPLATE: Using editor_corrected_side.html
+2025-08-17 21:08:15,573 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:15] "GET /editor?source=dropzone&id=dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb HTTP/1.0" 200 -
+2025-08-17 21:08:15,730 - blueprints.editor - INFO - 📊 Loading editor data: source=dropzone, id=dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:15,731 - blueprints.editor - INFO - 🔍 Loading dropzone data for item_id: dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:15,731 - blueprints.editor - INFO - 🔍 Extracted file_id: 1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:15,731 - blueprints.editor - INFO - 🔍 Looking for temp file: /tmp/dropzone_data_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb.json
+2025-08-17 21:08:15,731 - blueprints.editor - INFO - ✅ Loaded temp data for 1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:15,731 - blueprints.editor - INFO - 🎯 MAPPING: AI typ 'Faktura' → dropdown 'Faktura'
+2025-08-17 21:08:15,731 - blueprints.editor - INFO - 🔍 SERENA: Found preview file with extension .pdf: /tmp/dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb.pdf
+2025-08-17 21:08:15,731 - blueprints.editor - INFO - ✅ Returning dropzone data with kontrahent: AB Bechcicki sp. z o.o.
+2025-08-17 21:08:15,732 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:15] "GET /api/editor-data?source=dropzone&id=dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb HTTP/1.0" 200 -
+2025-08-17 21:08:16,730 - blueprints.editor - INFO - 📊 Loading editor data: source=dropzone, id=dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:16,730 - blueprints.editor - INFO - 🔍 Loading dropzone data for item_id: dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:16,730 - blueprints.editor - INFO - 🔍 Extracted file_id: 1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:16,730 - blueprints.editor - INFO - 🔍 Looking for temp file: /tmp/dropzone_data_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb.json
+2025-08-17 21:08:16,731 - blueprints.editor - INFO - ✅ Loaded temp data for 1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb
+2025-08-17 21:08:16,731 - blueprints.editor - INFO - 🎯 MAPPING: AI typ 'Faktura' → dropdown 'Faktura'
+2025-08-17 21:08:16,731 - blueprints.editor - INFO - 🔍 SERENA: Found preview file with extension .pdf: /tmp/dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb.pdf
+2025-08-17 21:08:16,731 - blueprints.editor - INFO - ✅ Returning dropzone data with kontrahent: AB Bechcicki sp. z o.o.
+2025-08-17 21:08:16,732 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:16] "GET /api/editor-data?source=dropzone&id=dropzone_1FZ1ttqD-P2WzpcaYQal5VO4XCyvrlmYb HTTP/1.0" 200 -
+2025-08-17 21:08:16,855 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:08:16] "GET /api/dropzone-stats HTTP/1.0" 200 -
+2025-08-17 21:09:11,865 - services.system_database_service - ERROR - Error getting agents: no such column: bu.location
+2025-08-17 21:09:11,874 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:11] "GET /ajenci HTTP/1.0" 200 -
+2025-08-17 21:09:11,964 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:11] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.0[0m" 304 -
+2025-08-17 21:09:12,017 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:12] "[36mGET /static/css/agent-manager.css?v=2.0 HTTP/1.0[0m" 304 -
+2025-08-17 21:09:12,040 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:12] "[36mGET /static/css/sidebar.css?v=1.0.4 HTTP/1.0[0m" 304 -
+2025-08-17 21:09:12,058 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:12] "[36mGET /static/logo_artyz_white.svg HTTP/1.0[0m" 304 -
+2025-08-17 21:09:12,062 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:12] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.0[0m" 304 -
+2025-08-17 21:09:12,067 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:12] "[36mGET /static/js/agent-manager.js?v=2.1 HTTP/1.0[0m" 304 -
+2025-08-17 21:09:12,095 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:12] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.0[0m" 304 -
+2025-08-17 21:09:12,121 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-14T17:53:48.260241', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-17 21:09:12,123 - services.system_database_service - ERROR - Error getting agents: no such column: bu.location
+2025-08-17 21:09:12,125 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:12] "GET /api/ajenci HTTP/1.0" 200 -
+2025-08-17 21:09:13,147 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-14T17:53:48.260241', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-17 21:09:13,151 - services.system_database_service - ERROR - Error getting agents: no such column: bu.location
+2025-08-17 21:09:13,154 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:13] "GET /api/ajenci HTTP/1.0" 200 -
+2025-08-17 21:09:20,955 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-14T17:53:48.260241', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-17 21:09:20,958 - services.system_database_service - ERROR - Error getting agents: no such column: bu.location
+2025-08-17 21:09:20,960 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:20] "GET /api/ajenci?force_reload=true HTTP/1.0" 200 -
+2025-08-17 21:09:22,906 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-14T17:53:48.260241', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-17 21:09:22,908 - services.system_database_service - ERROR - Error getting agents: no such column: bu.location
+2025-08-17 21:09:22,909 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:22] "GET /api/ajenci?force_reload=true HTTP/1.0" 200 -
+2025-08-17 21:09:23,668 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-14T17:53:48.260241', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-17 21:09:23,670 - services.system_database_service - ERROR - Error getting agents: no such column: bu.location
+2025-08-17 21:09:23,671 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:23] "GET /api/ajenci?force_reload=true HTTP/1.0" 200 -
+2025-08-17 21:09:24,138 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-14T17:53:48.260241', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-17 21:09:24,142 - services.system_database_service - ERROR - Error getting agents: no such column: bu.location
+2025-08-17 21:09:24,144 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:24] "GET /api/ajenci?force_reload=true HTTP/1.0" 200 -
+2025-08-17 21:09:32,030 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:32] "GET /lokale HTTP/1.0" 200 -
+2025-08-17 21:09:32,119 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:32] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.0[0m" 304 -
+2025-08-17 21:09:32,195 - blueprints.lokale_clean - ERROR - Error getting locations: no such column: name
+2025-08-17 21:09:32,197 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:32] "[35m[1mGET /api/locations/clean HTTP/1.0[0m" 500 -
+2025-08-17 21:09:36,421 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:36] "GET /lokale HTTP/1.0" 200 -
+2025-08-17 21:09:36,539 - blueprints.lokale_clean - ERROR - Error getting locations: no such column: name
+2025-08-17 21:09:36,541 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:36] "[35m[1mGET /api/locations/clean HTTP/1.0[0m" 500 -
+2025-08-17 21:09:36,590 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:09:36] "[36mGET /static/favicon.svg HTTP/1.0[0m" 304 -
+2025-08-17 21:10:00,491 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:00] "[32mHEAD / HTTP/1.0[0m" 302 -
+2025-08-17 21:10:10,762 - blueprints.dropzone_api - INFO - 🔍 PREVIEW: Getting extension for dropzone file 1DxuuU-1...
+2025-08-17 21:10:10,763 - blueprints.dropzone_api - INFO - ✅ PREVIEW: Found file with extension .jpg
+2025-08-17 21:10:10,764 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:10] "GET /api/dropzone/preview-extension/1DxuuU-1FLWP5-rtUxZUqrhLMnhgR63ji HTTP/1.0" 200 -
+2025-08-17 21:10:11,596 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:11] "GET /lokale HTTP/1.0" 200 -
+2025-08-17 21:10:11,677 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:11] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.0[0m" 304 -
+2025-08-17 21:10:11,726 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:11] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.0[0m" 304 -
+2025-08-17 21:10:11,760 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:11] "[36mGET /static/logo_artyz_white.svg HTTP/1.0[0m" 304 -
+2025-08-17 21:10:11,774 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:11] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.0[0m" 304 -
+2025-08-17 21:10:11,806 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:11] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.0[0m" 304 -
+2025-08-17 21:10:11,823 - blueprints.lokale_clean - ERROR - Error getting locations: no such column: name
+2025-08-17 21:10:11,825 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:11] "[35m[1mGET /api/locations/clean HTTP/1.0[0m" 500 -
+2025-08-17 21:10:11,857 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:11] "[36mGET /static/favicon.svg HTTP/1.0[0m" 304 -
+2025-08-17 21:10:15,059 - blueprints.main - INFO - 🔍 Preview request dla: dropzone_1DxuuU-1FLWP5-rtUxZUqrhLMnhgR63ji.jpg
+2025-08-17 21:10:15,059 - blueprints.main - INFO - 🔍 Sprawdzam dropzone path: /tmp/dropzone_1DxuuU-1FLWP5-rtUxZUqrhLMnhgR63ji.jpg
+2025-08-17 21:10:15,059 - blueprints.main - INFO - ✅ Znaleziono dropzone preview: /tmp/dropzone_1DxuuU-1FLWP5-rtUxZUqrhLMnhgR63ji.jpg
+2025-08-17 21:10:15,059 - blueprints.main - INFO - 🔍 Preview: dropzone_1DxuuU-1FLWP5-rtUxZUqrhLMnhgR63ji.jpg -> detected: image/jpeg, extension: .jpg, final: image/jpeg
+2025-08-17 21:10:15,060 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:15] "HEAD /preview/dropzone_1DxuuU-1FLWP5-rtUxZUqrhLMnhgR63ji.jpg HTTP/1.0" 200 -
+2025-08-17 21:10:16,477 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:16] "GET /dropzone HTTP/1.0" 200 -
+2025-08-17 21:10:16,618 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:16] "[36mGET /static/js/timezone-fix.js?v=1.0.0 HTTP/1.0[0m" 304 -
+2025-08-17 21:10:16,666 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:16] "[36mGET /static/js/elegant-save-modal.js?v=1.0.0 HTTP/1.0[0m" 304 -
+2025-08-17 21:10:16,684 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:16] "[36mGET /static/js/enhanced-save-integration.js?v=1.0.0 HTTP/1.0[0m" 304 -
+2025-08-17 21:10:16,735 - blueprints.editor - INFO - 📋 V2: Getting processing files (page 1, limit 10)...
+2025-08-17 21:10:17,528 - blueprints.editor - INFO - 📊 V2: Returning processing files result: 6 files
+2025-08-17 21:10:17,530 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:17] "GET /api/dropzone-processing-files HTTP/1.0" 200 -
+2025-08-17 21:10:22,294 - blueprints.editor - INFO - 🎯 Unified Editor: source=dropzone, id=dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:22,295 - blueprints.editor - INFO - 🔍 DEBUG: TYP_DOKUMENTU_OPTIONS = ['Faktura', 'Paragon', 'Faktura zaliczkowa', 'Nota obciążeniowa', 'Proforma', 'Korekta', 'Rachunek kadrowy']
+2025-08-17 21:10:22,296 - blueprints.editor - INFO - 🔍 TEMPLATE: Using editor_corrected_side.html
+2025-08-17 21:10:22,300 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:22] "GET /editor?source=dropzone&id=dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_ HTTP/1.0" 200 -
+2025-08-17 21:10:22,425 - blueprints.editor - INFO - 📊 Loading editor data: source=dropzone, id=dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:22,426 - blueprints.editor - INFO - 🔍 Loading dropzone data for item_id: dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:22,427 - blueprints.editor - INFO - 🔍 Extracted file_id: 17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:22,427 - blueprints.editor - INFO - 🔍 Looking for temp file: /tmp/dropzone_data_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_.json
+2025-08-17 21:10:22,427 - blueprints.editor - INFO - ✅ Loaded temp data for 17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:22,427 - blueprints.editor - INFO - 🎯 MAPPING: AI typ 'Paragon' → dropdown 'Paragon'
+2025-08-17 21:10:22,427 - blueprints.editor - INFO - 🔍 SERENA: Found preview file with extension .pdf: /tmp/dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_.pdf
+2025-08-17 21:10:22,428 - blueprints.editor - INFO - ✅ Returning dropzone data with kontrahent: JAN-BUD
+2025-08-17 21:10:22,430 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:22] "GET /api/editor-data?source=dropzone&id=dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_ HTTP/1.0" 200 -
+2025-08-17 21:10:24,148 - blueprints.editor - INFO - 📊 Loading editor data: source=dropzone, id=dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:24,148 - blueprints.editor - INFO - 🔍 Loading dropzone data for item_id: dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:24,148 - blueprints.editor - INFO - 🔍 Extracted file_id: 17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:24,148 - blueprints.editor - INFO - 🔍 Looking for temp file: /tmp/dropzone_data_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_.json
+2025-08-17 21:10:24,149 - blueprints.editor - INFO - ✅ Loaded temp data for 17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_
+2025-08-17 21:10:24,149 - blueprints.editor - INFO - 🎯 MAPPING: AI typ 'Paragon' → dropdown 'Paragon'
+2025-08-17 21:10:24,149 - blueprints.editor - INFO - 🔍 SERENA: Found preview file with extension .pdf: /tmp/dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_.pdf
+2025-08-17 21:10:24,149 - blueprints.editor - INFO - ✅ Returning dropzone data with kontrahent: JAN-BUD
+2025-08-17 21:10:24,150 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:24] "GET /api/editor-data?source=dropzone&id=dropzone_17a0Dluyk5x4Wuby1bNA9bLsijoHKIrF_ HTTP/1.0" 200 -
+2025-08-17 21:10:27,679 - blueprints.editor - INFO - 📋 V2: Getting processing files (page 1, limit 10)...
+2025-08-17 21:10:28,616 - blueprints.editor - INFO - 📊 V2: Returning processing files result: 10 files
+2025-08-17 21:10:28,619 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:28] "GET /api/dropzone-processing-files HTTP/1.0" 200 -
+2025-08-17 21:10:34,079 - blueprints.dropzone_api - INFO - 🔍 PREVIEW: Getting extension for dropzone file 1E5JJE5X...
+2025-08-17 21:10:34,079 - blueprints.dropzone_api - WARNING - ⚠️ PREVIEW: No preview file found for 1E5JJE5XJh_A6xJXZbu8ufqU1dGZSLOAt
+2025-08-17 21:10:34,080 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:34] "[33mGET /api/dropzone/preview-extension/1E5JJE5XJh_A6xJXZbu8ufqU1dGZSLOAt HTTP/1.0[0m" 404 -
+2025-08-17 21:10:55,171 - blueprints.main - INFO - 🔍 Preview request dla: dropzone_fallback_1E5JJE5XJh_A6xJXZbu8ufqU1dGZSLOAt.pdf
+2025-08-17 21:10:55,172 - blueprints.main - INFO - 🔍 Sprawdzam dropzone path: /tmp/dropzone_fallback_1E5JJE5XJh_A6xJXZbu8ufqU1dGZSLOAt.pdf
+2025-08-17 21:10:55,172 - blueprints.main - INFO - ✅ Znaleziono dropzone preview: /tmp/dropzone_fallback_1E5JJE5XJh_A6xJXZbu8ufqU1dGZSLOAt.pdf
+2025-08-17 21:10:55,172 - blueprints.main - INFO - 🔍 Preview: dropzone_fallback_1E5JJE5XJh_A6xJXZbu8ufqU1dGZSLOAt.pdf -> detected: image/jpeg, extension: .pdf, final: image/jpeg
+2025-08-17 21:10:55,174 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:10:55] "HEAD /preview/dropzone_fallback_1E5JJE5XJh_A6xJXZbu8ufqU1dGZSLOAt.pdf HTTP/1.0" 200 -
+2025-08-17 21:11:28,128 - services.drive_service - ERROR - Error counting files in folder 1gfY8K_t7ZSgmIJWahhXa5j2hTty3-HQD: The read operation timed out
+2025-08-17 21:11:31,372 - werkzeug - INFO - 127.0.0.1 - - [17/Aug/2025 21:11:31] "GET /api/dropzone-stats HTTP/1.0" 200 -
+2025-08-17 21:11:40,616 - werkzeug - INFO -  * Detected change in '/opt/faktury-app/blueprints/dropzone_api.py', reloading
+🎯 Settings: Próba załadowania SystemMemory...
+✅ Settings: SystemMemory załadowany - 15 kategorii
+
+================================================================================
+🚀 FAKTURNIK v1.45 - Clean Architecture Edition
+================================================================================
+🎯 KLUCZOWE MODUŁY:
+   📤 Upload faktur (działający)
+   📁 Dropzone (działający)
+   📊 Tabela zaawansowana (działająca)
+   🤖 Baza AI (działająca)
+   🔐 System autoryzacji (działający)
+   💰 Bilanse (jeśli działają)
+   🏢 Lokale (jeśli działają)
+================================================================================
+🌐 http://localhost:5032 (v1.45 Clean)
+✅ CLEAN SYSTEM READY!
+
+🗃️ SystemDatabaseService initialized
+2025-08-17 21:11:43,164 - werkzeug - INFO -  * Restarting with stat

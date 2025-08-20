@@ -1,20 +1,280 @@
 {% extends "base.html" %}
+<!-- 🔄 Cache bust: v1.46.06 - przycisk manualCheck naprawiony (2025-08-20 13:05) -->
 
 {% block title %}Dropzone Dashboard{% endblock %}
 {% block header_title %}🔄 Dropzone Dashboard{% endblock %}
 
 {% block header_actions %}
-<button class="manual-check-btn" onclick="manualCheck()" id="manualCheckBtn" style="background: #007bff; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin-left: 10px;">
-    🔄 Sprawdź nowe faktury
-</button>
+<!-- 🚀 SERENA: Enhanced Upload Options -->
+<div class="header-actions">
+    <button class="google-btn success" onclick="showFastProcessUpload()">
+        <i class="fas fa-bolt"></i> Fast Process
+    </button>
+    <button class="google-btn primary" onclick="showInboxUpload()">
+        <i class="fas fa-inbox"></i> Add to Inbox
+    </button>
+    <button class="google-btn secondary" onclick="manualCheck()" id="manualCheckBtn">
+        <i class="fas fa-sync"></i> Sprawdź nowe
+    </button>
+</div>
 {% endblock %}
 
 {% block extra_css %}
 <style>
     .dashboard-container {
         max-width: 1200px;
-        margin: 20px auto;
+        margin: 70px auto 20px auto; /* Przybliżony do uploadu */
         padding: 20px;
+    }
+
+    /* ✅ PERFECT PATTERN: Summary cards - bardzo blada zieleń */
+    .summary-card-primary {
+        background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+        border-left: 4px solid #AFD117;
+    }
+    
+    .summary-card-success {
+        background: linear-gradient(135deg, rgba(175, 209, 23, 0.12) 0%, rgba(175, 209, 23, 0.06) 100%);
+        border-left: 4px solid #AFD117;
+    }
+    
+    .summary-card-info {
+        background: linear-gradient(135deg, rgba(175, 209, 23, 0.08) 0%, rgba(175, 209, 23, 0.04) 100%);
+        border-left: 4px solid #AFD117;
+    }
+    
+    .summary-card-warning {
+        background: linear-gradient(135deg, rgba(175, 209, 23, 0.15) 0%, rgba(175, 209, 23, 0.08) 100%);
+        border-left: 4px solid #AFD117;
+    }
+
+    .summary-card-content {
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 15px;
+        font-size: 14px;
+        color: #495057;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .summary-card-content:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .summary-card-number {
+        font-size: 18px;
+        font-weight: bold;
+    }
+
+    .summary-card-primary .summary-card-number { color: #AFD117; }
+    .summary-card-success .summary-card-number { color: #28a745; }
+    .summary-card-info .summary-card-number { color: #17a2b8; }
+    .summary-card-warning .summary-card-number { color: #dc3545; }
+    
+    /* 📊 SERENA: Stats Counter Panel */
+    .stats-counter-panel {
+        background: rgba(0,0,0,0.5);
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .counter-content {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        max-width: 500px;
+        width: 90%;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    
+    .counter-details {
+        margin: 15px 0;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border-left: 4px solid #AFD117;
+    }
+    
+    .counter-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .counter-item:last-child {
+        border-bottom: none;
+    }
+    
+    .counter-label {
+        font-weight: 500;
+        color: #495057;
+    }
+    
+    .counter-value {
+        font-weight: bold;
+        color: #AFD117;
+        font-size: 18px;
+    }
+    
+    .close-counter-btn {
+        background: #dc3545;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        margin-top: 15px;
+        width: 100%;
+    }
+    
+    .close-counter-btn:hover {
+        background: #c82333;
+    }
+
+    /* 🚀 SERENA: Drag & Drop Upload Areas */
+    .upload-areas-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+        margin-bottom: 30px;
+    }
+    
+    .upload-area {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border: 3px dashed #dee2e6;
+        border-radius: 12px;
+        padding: 15px 20px; /* Reduced vertical padding for flatter look */
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+        min-height: 70px; /* Reduced height for flatter areas */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .upload-area:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .fast-process-area {
+        border-color: #28a745;
+        background: linear-gradient(135deg, #e8f5e8 0%, #f0fff0 100%);
+    }
+    
+    .fast-process-area:hover {
+        border-color: #1e7e34;
+        background: linear-gradient(135deg, #d4edda 0%, #e8f5e8 100%);
+        box-shadow: 0 8px 25px rgba(40, 167, 69, 0.25);
+    }
+    
+    .inbox-area {
+        border-color: #AFD117;
+        background: linear-gradient(135deg, #f8fbf0 0%, #f5f8ed 100%);
+    }
+    
+    .inbox-area:hover {
+        border-color: #95b515;
+        background: linear-gradient(135deg, #f0f7e6 0%, #e6f0d6 100%);
+        box-shadow: 0 8px 25px rgba(175, 209, 23, 0.25);
+    }
+    
+    .upload-area.drag-over {
+        border-style: solid;
+        border-width: 3px;
+        transform: scale(1.02);
+    }
+    
+    .upload-icon {
+        font-size: 28px;
+        margin-bottom: 8px;
+        opacity: 0.8;
+    }
+    
+    .upload-title {
+        font-size: 16px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 6px;
+    }
+    
+    .upload-description {
+        font-size: 12px;
+        color: #666;
+        margin-bottom: 8px;
+        line-height: 1.3;
+    }
+    
+    .upload-hint {
+        font-size: 11px;
+        color: #999;
+        margin-bottom: 6px;
+        font-style: italic;
+    }
+    
+    .file-types {
+        font-size: 10px;
+        color: #aaa;
+        font-weight: 500;
+        letter-spacing: 1px;
+    }
+
+    /* 📊 SERENA: Table styling adjustments */
+    .pending-invoices table {
+        font-size: 13px;
+    }
+    
+    .pending-invoices table th {
+        font-size: 12px;
+        font-weight: 600;
+        color: #495057;
+        background: #f8f9fa;
+        border-bottom: 2px solid #AFD117;
+    }
+    
+    .pending-invoices table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #eee;
+        vertical-align: middle;
+    }
+    
+    .pending-invoices table tr:hover {
+        background: #f8f9fa;
+    }
+
+    @media (max-width: 768px) {
+        .upload-areas-container {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        
+        .compact-stats-row {
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        /* Summary cards are responsive by default with Bootstrap grid */
+        
+        .pending-invoices table {
+            font-size: 12px;
+        }
     }
     
     .stats-row {
@@ -48,6 +308,7 @@
         border-radius: 8px;
         padding: 20px;
         box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-top: -80px; /* Optymalnie przybliż tabelę do summary cards */
     }
     
     
@@ -67,55 +328,934 @@
         color: white;
         text-decoration: none;
     }
+    
+    .edit-btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+    }
+    
+    .duplicate-btn {
+        background: #dc3545;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+    }
+    
+    .duplicate-btn:hover {
+        background: #c82333;
+    }
+    
+    .duplicate-btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+    
+    /* SERENA: Duplicate Number Detection Styles */
+    .duplicate-number-detected {
+        background: #fff3cd !important;
+        border-left: 4px solid #ffc107 !important;
+    }
+    
+    .duplicate-number-warning {
+        color: #dc3545 !important;
+        font-weight: bold !important;
+    }
+    
+    .duplicate-number-text {
+        color: #dc3545 !important;
+        font-size: 11px !important;
+    }
+    
+    /* Duplicate Comparison Row Styles */
+    .duplicate-comparison-row {
+        background: #f8f9fa !important;
+        border-top: 2px solid #AFD117 !important;
+    }
+    
+    .comparison-content {
+        padding: 20px !important;
+    }
+    
+    .comparison-container {
+        max-width: 100%;
+        margin: 0 auto;
+    }
+    
+    .comparison-header {
+        text-align: center;
+        margin-bottom: 20px;
+        padding: 10px;
+        background: linear-gradient(135deg, #fff3e0 0%, #f3e5f5 100%);
+        border-radius: 8px;
+        border-left: 4px solid #AFD117;
+    }
+    
+    .comparison-header h4 {
+        margin: 0;
+        color: #333;
+        font-size: 16px;
+    }
+    
+    .comparison-panels {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .panel {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 15px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .panel.new-invoice {
+        border-left: 4px solid #007bff;
+    }
+    
+    .panel.existing-invoice {
+        border-left: 4px solid #28a745;
+    }
+    
+    .panel h5 {
+        margin: 0 0 15px 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .invoice-details p {
+        margin: 8px 0;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+    
+    .invoice-details strong {
+        color: #555;
+        min-width: 90px;
+        display: inline-block;
+    }
+    
+    .comparison-actions {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        padding-top: 15px;
+        border-top: 1px solid #eee;
+    }
+    
+    .comparison-actions .btn {
+        padding: 8px 16px;
+        font-size: 13px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 500;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .comparison-actions .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .comparison-actions .btn-primary {
+        background: #AFD117;
+        color: white;
+    }
+    
+    .comparison-actions .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .comparison-actions .btn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+    
+    /* Enhanced Comparison Styles */
+    .comparison-container-enhanced {
+        max-width: 100%;
+        margin: 0;
+    }
+    
+    .comparison-header-enhanced {
+        background: linear-gradient(135deg, #e8f5e8 0%, #f0f9ff 50%, #fff3e0 100%);
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 20px;
+        border-left: 4px solid #AFD117;
+    }
+    
+    .comparison-header-enhanced h4 {
+        margin: 0 0 5px 0;
+        color: #333;
+        font-size: 18px;
+        font-weight: 600;
+    }
+    
+    .confidence-description {
+        margin: 0;
+        color: #666;
+        font-size: 14px;
+    }
+    
+    .comparison-layout {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 25px;
+        align-items: start;
+    }
+    
+    /* PDF Preview Styles */
+    .pdf-preview-section {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .preview-header {
+        background: #f8f9fa;
+        padding: 15px;
+        border-bottom: 1px solid #ddd;
+    }
+    
+    .preview-header h5 {
+        margin: 0 0 5px 0;
+        font-size: 16px;
+        color: #333;
+    }
+    
+    .filename-display {
+        color: #666;
+        font-size: 12px;
+        word-break: break-all;
+    }
+    
+    .pdf-container {
+        background: #f8f9fa;
+        position: relative;
+    }
+    
+    /* Context7 Preview System Styles */
+    .image-preview-container {
+        padding: 10px;
+        text-align: center;
+        background: white;
+        border-radius: 8px;
+    }
+    
+    .image-preview-container img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .pdf-preview-container {
+        background: white;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    
+    .pdf-toolbar {
+        background: #f8f9fa !important;
+        border-bottom: 1px solid #ddd !important;
+        padding: 10px !important;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    
+    .pdf-toolbar button {
+        background: #AFD117 !important;
+        border: none !important;
+        color: white !important;
+        padding: 6px 12px !important;
+        border-radius: 4px !important;
+        cursor: pointer;
+        font-size: 12px;
+        transition: background 0.2s;
+    }
+    
+    .pdf-toolbar button:hover {
+        background: #95b515 !important;
+    }
+    
+    .pdf-fallback {
+        padding: 20px;
+        text-align: center;
+        color: #666;
+        background: #f8f9fa;
+    }
+
+    /* Text Layer for PDF Text Selection */
+    .textLayer {
+        position: absolute !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        pointer-events: none !important;
+        z-index: 2 !important;
+    }
+
+    .textLayer.textModeActive {
+        pointer-events: auto !important;
+    }
+
+    .textLayer span {
+        color: transparent !important;
+        position: absolute !important;
+        white-space: pre !important;
+        cursor: text !important;
+        transform-origin: 0 0 !important;
+    }
+
+    /* PDF Container positioning for text layer */
+    .pdf-preview-container {
+        position: relative !important;
+    }
+
+    .pdf-canvas-container {
+        position: relative !important;
+        display: inline-block !important;
+    }
+
+    /* Cursor overrides for text selection */
+    .pdf-preview-container.text-mode-active canvas,
+    .pdf-preview-container.text-mode-active .textLayer,
+    .pdf-preview-container.text-mode-active .textLayer span {
+        cursor: text !important;
+    }
+
+    .pdf-preview-container.text-mode-active * {
+        cursor: text !important;
+    }
+
+    /* Force text cursor in text mode */
+    .text-mode-active,
+    .text-mode-active *,
+    .text-mode-active canvas,
+    .text-mode-active .textLayer,
+    .text-mode-active .textLayer span {
+        cursor: text !important;
+    }
+    
+    .pdf-fallback a {
+        color: #AFD117 !important;
+        font-weight: 500;
+    }
+    
+    .preview-error {
+        padding: 20px;
+        text-align: center;
+        color: #666;
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 4px;
+    }
+    
+    .preview-error a {
+        color: #AFD117 !important;
+        font-weight: 500;
+    }
+    
+    .pdf-error {
+        background: #f8f9fa;
+        border: 2px dashed #ddd;
+    }
+    
+    /* Data Comparison Styles */
+    .data-comparison-section {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .invoice-comparison-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+    }
+    
+    .invoice-card {
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .new-invoice-card {
+        border-left: 4px solid #007bff;
+    }
+    
+    .existing-invoice-card {
+        border-left: 4px solid #28a745;
+    }
+    
+    .card-header {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 15px;
+        border-bottom: 1px solid #ddd;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .card-header h5 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .source-badge {
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    
+    .source-badge.processing {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .source-badge.saved {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .invoice-data-grid {
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    
+    .data-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .data-item:last-child {
+        border-bottom: none;
+    }
+    
+    .data-item .label {
+        font-size: 13px;
+        font-weight: 500;
+        color: #555;
+        min-width: 100px;
+    }
+    
+    .data-item .value {
+        font-size: 13px;
+        color: #333;
+        font-weight: 400;
+        text-align: right;
+        flex: 1;
+    }
+    
+    .data-item .value.highlight {
+        font-weight: 600;
+        color: #2563eb;
+    }
+    
+    .data-item .value.amount {
+        color: #059669;
+        font-weight: 600;
+        font-family: 'Monaco', 'Consolas', monospace;
+    }
+    
+    .data-item .value.status-processing {
+        color: #d97706;
+        font-weight: 500;
+    }
+    
+    .data-item .value.status-payment {
+        color: #dc2626;
+        font-weight: 500;
+    }
+    
+    /* Enhanced Actions */
+    .enhanced-actions {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 2px solid #f0f0f0;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .action-group {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    
+    .primary-actions .btn {
+        padding: 12px 24px;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .secondary-actions .btn {
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 500;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+    }
+    
+    .btn-large {
+        min-width: 160px;
+    }
+    
+    .btn-success {
+        background: #059669;
+        color: white;
+    }
+    
+    .btn-success:hover {
+        background: #047857;
+        transform: translateY(-1px);
+    }
+    
+    .btn-danger {
+        background: #dc2626;
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background: #b91c1c;
+        transform: translateY(-1px);
+    }
+    
+    .btn-info {
+        background: #0284c7;
+        color: white;
+    }
+    
+    .btn-info:hover {
+        background: #0369a1;
+    }
+    
+    .btn-secondary {
+        background: #6b7280;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #4b5563;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 1200px) {
+        .comparison-layout {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        
+        .pdf-preview-section iframe {
+            height: 300px;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .invoice-comparison-grid {
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        
+        .action-group {
+            flex-direction: column;
+        }
+        
+        .action-group .btn {
+            width: 100%;
+            justify-content: center;
+        }
+        
+        .comparison-panels {
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+        
+        .comparison-actions {
+            flex-direction: column;
+        }
+        
+        .comparison-actions .btn {
+            width: 100%;
+        }
+    }
+    
+    /* Status-specific styling */
+    .status-awaiting {
+        color: #f39c12;
+        font-weight: bold;
+    }
+    
+    .status-completed {
+        color: #27ae60;
+        font-weight: bold;
+    }
+    
+    .status-error {
+        color: #e74c3c;
+        font-weight: bold;
+    }
+    
+    .status-missing {
+        color: #95a5a6;
+        font-weight: bold;
+    }
+    
+    .status-unknown {
+        color: #7f8c8d;
+        font-weight: bold;
+    }
+    
+    /* Row styling based on status */
+    .row-awaiting {
+        background-color: #fef9e7;
+        border-left: 4px solid #f39c12;
+    }
+    
+    .row-completed {
+        background-color: #eafaf1;
+        border-left: 4px solid #27ae60;
+    }
+    
+    .row-error {
+        background-color: #fdf2f2;
+        border-left: 4px solid #e74c3c;
+    }
+    
+    .row-missing {
+        background-color: #f8f9fa;
+        border-left: 4px solid #95a5a6;
+    }
+    
+    /* Duplicate warning styles */
+    .row-duplicate-high {
+        background-color: #fef2f2;
+        border-left: 4px solid #dc2626;
+    }
+    
+    .row-duplicate-medium {
+        background-color: #fef3c7;
+        border-left: 4px solid #f59e0b;
+    }
+    
+    .duplicate-badge {
+        display: inline-block;
+        padding: 2px 6px;
+        background-color: #dc2626;
+        color: white;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: bold;
+        margin-left: 8px;
+    }
+    
+    .duplicate-badge-medium {
+        background-color: #f59e0b;
+    }
+    
+    .duplicate-badge-low {
+        background-color: #eab308;
+    }
+    
+    .simple-count-container {
+        margin: 10px 0;
+        padding: 10px;
+        text-align: center;
+        color: #666;
+        font-size: 14px;
+        background: #f8f9fa;
+        border-radius: 4px;
+        border: 1px solid #e9ecef;
+    }
+    
+    
+    .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.8);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 8px;
+    }
+    
+    .loading-spinner {
+        color: #AFD117;
+        font-size: 18px;
+    }
+    
+    /* Workflow Diagram */
+    .workflow-diagram {
+        background: white;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    
+    .workflow-steps {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin: 20px 0;
+    }
+    
+    .workflow-step {
+        display: flex;
+        align-items: center;
+        padding: 12px 20px;
+        border-radius: 25px;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+        min-width: 120px;
+        justify-content: center;
+    }
+    
+    .workflow-step:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .workflow-step.active {
+        border-color: #AFD117;
+        box-shadow: 0 0 10px rgba(175, 209, 23, 0.3);
+    }
+    
+    .step-inbox { background: #e3f2fd; color: #1565c0; }
+    .step-processing { background: #fff3e0; color: #ef6c00; }
+    .step-editing { background: #f3e5f5; color: #7b1fa2; }
+    .step-completed { background: #e8f5e8; color: #2e7d32; }
+    .step-error { background: #ffebee; color: #c62828; }
+    
+    .workflow-arrow {
+        font-size: 18px;
+        color: #666;
+        margin: 0 5px;
+    }
+    
+    /* Filter Controls */
+    .filter-controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    
+    .filter-btn {
+        padding: 8px 16px;
+        border: 2px solid #ddd;
+        background: white;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 14px;
+        font-weight: 500;
+    }
+    
+    .filter-btn:hover {
+        border-color: #AFD117;
+        background: #f8fbf0;
+    }
+    
+    .filter-btn.active {
+        background: #AFD117;
+        color: white;
+        border-color: #AFD117;
+    }
+    
+    /* State repair dialog */
+    .repair-dialog {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .repair-dialog-content {
+        background: white;
+        border-radius: 8px;
+        padding: 30px;
+        max-width: 500px;
+        width: 90%;
+        max-height: 80vh;
+        overflow-y: auto;
+    }
+    
+    .repair-result {
+        background: #f8f9fa;
+        border-radius: 4px;
+        padding: 15px;
+        margin-top: 15px;
+        max-height: 200px;
+        overflow-y: auto;
+        font-family: monospace;
+        font-size: 12px;
+    }
+    
+    /* Ensure modals appear on top */
+    .modal {
+        z-index: 1055 !important;
+    }
+    
+    .modal-backdrop {
+        z-index: 1054 !important;
+    }
 </style>
+{% endblock %}
+
+{% block extra_scripts %}
+<!-- Multipage Management Integration -->
+<script src="/static/js/multipage-manager.js?v=20250812"></script>
 {% endblock %}
 
 {% block content %}
 <div class="dashboard-container">
-    <!-- Statistics Row -->
-    <div class="stats-row">
-        <div class="stat-card">
-            <div class="stat-number" id="inboxCount">-</div>
-            <div class="stat-label">W inbox</div>
+    <!-- ✅ PERFECT PATTERN: Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card summary-card-primary summary-card-content" onclick="showStatsCounter('inbox')" data-state="inbox">
+                <span>Inbox: <span class="summary-card-number" id="workflowInboxCount">0</span></span>
+            </div>
         </div>
-        <div class="stat-card">
-            <div class="stat-number" id="processingCount">-</div>
-            <div class="stat-label">Czeka na edycję</div>
+        <div class="col-md-4">
+            <div class="card summary-card-info summary-card-content" onclick="showStatsCounter('processing')" data-state="processing">
+                <span>W tabeli: <span class="summary-card-number" id="workflowProcessingCount">0</span></span>
+            </div>
         </div>
-        <div class="stat-card">
-            <div class="stat-number" id="errorsCount">-</div>
-            <div class="stat-label">Błędy</div>
+        <div class="col-md-4">
+            <div class="card summary-card-warning summary-card-content" onclick="showStatsCounter('error')" data-state="error">
+                <span>Błędy: <span class="summary-card-number" id="workflowErrorCount">0</span></span>
+            </div>
         </div>
-        <div class="stat-card">
-            <div class="stat-number" id="processedCount">-</div>
-            <div class="stat-label">Backup (processed)</div>
+    </div>
+    
+    <!-- 📊 SERENA: Stats Counter Display -->
+    <div id="statsCounterPanel" class="stats-counter-panel" style="display: none;">
+        <div class="counter-content">
+            <h4 id="counterTitle">📊 Licznik statistyk</h4>
+            <div id="counterDetails" class="counter-details">
+                <!-- Dynamic content will be loaded here -->
+            </div>
+            <button onclick="hideStatsCounter()" class="close-counter-btn">❌ Zamknij</button>
+        </div>
+    </div>
+
+    <!-- 🚀 SERENA: Drag & Drop Upload Areas - SWAPPED + REDUCED HEIGHT -->
+    <div class="upload-areas-container">
+        <!-- INBOX po lewej -->
+        <div class="upload-area inbox-area" 
+             ondrop="handleDrop(event, 'inbox')" 
+             ondragover="handleDragOver(event)"
+             ondragenter="handleDragEnter(event)" 
+             ondragleave="handleDragLeave(event)"
+             onclick="showInboxUpload()">
+            <div class="upload-icon">📥</div>
+            <div class="upload-title">Add to Inbox</div>
+            <div class="upload-description">Kolejka automatycznego przetwarzania</div>
+            <div class="upload-hint">Kliknij lub przeciągnij pliki tutaj</div>
+            <div class="file-types">PDF • JPG • PNG • HEIC • 📱 Camera</div>
+        </div>
+        
+        <!-- FAST PROCESS po prawej -->
+        <div class="upload-area fast-process-area" 
+             ondrop="handleDrop(event, 'fast')" 
+             ondragover="handleDragOver(event)"
+             ondragenter="handleDragEnter(event)" 
+             ondragleave="handleDragLeave(event)"
+             onclick="showFastProcessUpload()">
+            <div class="upload-icon">⚡</div>
+            <div class="upload-title">Fast Process</div>
+            <div class="upload-description">Natychmiastowe przetwarzanie</div>
+            <div class="upload-hint">Kliknij lub przeciągnij pliki tutaj</div>
+            <div class="file-types">PDF • JPG • PNG • HEIC</div>
         </div>
     </div>
     
     
-    <!-- Results Area -->
+    <!-- 📋 SERENA: Clean Invoice Table -->
     <div class="pending-invoices">
-        <h3>📋 Ostatnie przetwarzanie</h3>
-        <div id="resultsArea">
-            <p style="color: #666; text-align: center; padding: 20px;">
-                Kliknij "Sprawdź nowe faktury" aby przetworzyć pliki z inbox
-            </p>
+        
+            <!-- Count info teraz w summary cards -->
+            
+            <div id="resultsArea">
+                <p style="color: #666; text-align: center; padding: 20px;">
+                    Kliknij "Sprawdź nowe faktury" aby przetworzyć pliki z inbox
+                </p>
+            </div>
+            
+            
+            <!-- Loading overlay -->
+            <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+                <div class="loading-spinner">🔄 Ładowanie...</div>
+            </div>
         </div>
     </div>
     
-    <!-- Instrukcje -->
-    <div class="pending-invoices" style="margin-top: 20px;">
-        <h3>📖 Jak to działa</h3>
-        <ul style="margin: 15px 0; color: #666;">
-            <li><strong>Automatyczne:</strong> System sprawdza inbox co 15 minut</li>
-            <li><strong>Ręczne:</strong> Kliknij przycisk aby natychmiast sprawdzić nowe faktury</li>
-            <li><strong>Edycja:</strong> Po przetworzeniu kliknij "Edytuj" aby poprawić dane faktury</li>
-            <li><strong>Zapis:</strong> Po zapisie plik zostanie przeniesiony do głównego folderu z odpowiednią nazwą</li>
-        </ul>
-    </div>
+    
 </div>
 
 <script>
+// Global loading state
+let isLoading = false;
+let currentStateFilter = ''; // Current state filter
+let currentPage = 1; // Current pagination page
+
 // Load dashboard data on page load  
 document.addEventListener('DOMContentLoaded', function() {
     loadDashboardData();
@@ -129,10 +1269,19 @@ async function loadDashboardData() {
         const stats = await statsResponse.json();
         
         if (stats.success) {
-            document.getElementById('inboxCount').textContent = stats.stats.inbox || 0;
-            document.getElementById('processingCount').textContent = stats.stats.processing || 0;
-            document.getElementById('errorsCount').textContent = stats.stats.errors || 0;
-            document.getElementById('processedCount').textContent = stats.stats.processed || 0;
+            // Statistics now displayed in workflow diagram only
+            
+            // Update workflow diagram counts - only existing elements
+            const inboxEl = document.getElementById('workflowInboxCount');
+            const processingEl = document.getElementById('workflowProcessingCount');
+            const errorEl = document.getElementById('workflowErrorCount');
+            
+            if (inboxEl) inboxEl.textContent = stats.stats.inbox || 0;
+            if (processingEl) processingEl.textContent = stats.stats.processing || 0;
+            if (errorEl) errorEl.textContent = stats.stats.errors || 0;
+            
+            // Highlight active workflow steps based on counts
+            updateWorkflowHighlights(stats.stats);
         }
         
     } catch (error) {
@@ -140,37 +1289,203 @@ async function loadDashboardData() {
     }
 }
 
-async function loadProcessingInvoices() {
+function updateWorkflowHighlights(stats) {
+    // Remove all active classes
+    document.querySelectorAll('.workflow-step').forEach(step => {
+        step.classList.remove('active');
+    });
+    
+    // Highlight steps that have files
+    if (stats.inbox > 0) {
+        document.querySelector('[data-state="inbox"]').classList.add('active');
+    }
+    if (stats.processing > 0) {
+        document.querySelector('[data-state="processing"]').classList.add('active');
+    }
+    if (stats.editing > 0) {
+        document.querySelector('[data-state="editing"]').classList.add('active');
+    }
+    if (stats.completed > 0) {
+        document.querySelector('[data-state="completed"]').classList.add('active');
+    }
+    if (stats.errors > 0) {
+        document.querySelector('[data-state="error"]').classList.add('active');
+    }
+}
+
+async function loadProcessingInvoices(showLoading = true) {
+    if (isLoading) return;
+    
+    isLoading = true;
+    
     try {
-        const response = await fetch('/api/dropzone-processing-files');
-        console.log("Loading processing invoices...");
+        if (showLoading) {
+            showLoadingState();
+        }
+        
+        const url = `/api/dropzone-processing-files${currentStateFilter ? `?state=${currentStateFilter}` : ''}`;
+        const response = await fetch(url);
         const result = await response.json();
         
-        console.log("API response:", result);
+        console.log('📊 Dropzone API response:', result); // DEBUG
+        
         const resultsArea = document.getElementById('resultsArea');
         
-        if (result.success && result.files && result.files.length > 0) {
-            let html = '<h4>✅ Faktury czekające na edycję (' + result.files.length + ')</h4>';
-            html += '<table style="width: 100%; border-collapse: collapse; margin-top: 15px;">';
-            html += '<tr style="background: #f8f9fa;"><th style="padding: 12px; text-align: left;">Plik</th><th style="padding: 12px; text-align: left;">Kontrahent</th><th style="padding: 12px; text-align: left;">Status</th><th style="padding: 12px; text-align: left;">Akcje</th></tr>';
+        if (result.success && result.files) {
+            const fileCount = result.files.length;
             
-            result.files.forEach(file => {
-                const action = file.status === 'ready' && file.editor_url
-                    ? `<a href="${file.editor_url}" class="edit-btn">Edytuj</a>`
-                    : '<span style="color: #999;">Przetwarzanie...</span>';
-                
-                const status = file.status === 'ready' ? '✅ Gotowe' : '⏳ Oczekuje';
-                
-                html += `<tr style="border-bottom: 1px solid #eee;">
-                    <td style="padding: 12px;">${file.filename}</td>
-                    <td style="padding: 12px;">${file.kontrahent}</td>
-                    <td style="padding: 12px;">${status}</td>
-                    <td style="padding: 12px;">${action}</td>
-                </tr>`;
-            });
+            // Update simple count info
+            updateSimpleCount(fileCount);
             
-            html += '</table>';
-            resultsArea.innerHTML = html;
+            if (result.files && result.files.length > 0) {
+                let html = '<table style="width: 100%; border-collapse: collapse; margin-top: 15px;">';
+                html += '<tr style="background: #f8f9fa;"><th style="padding: 12px; text-align: left;">Plik</th><th style="padding: 12px; text-align: left;">Kontrahent</th><th style="padding: 12px; text-align: left;">Numer Faktury</th><th style="padding: 12px; text-align: left;">Kwota</th><th style="padding: 12px; text-align: left;">Status</th><th style="padding: 12px; text-align: left;">Akcje</th></tr>';
+                
+                result.files.forEach(file => {
+                    // Determine action based on new status system AND duplicate detection
+                    let action = '';
+                    
+                    // 🔧 CONTEXT7 DEBUG: Log duplicate detection for WAKON invoices
+                    if (file.kontrahent && file.kontrahent.includes('WAKON')) {
+                        console.log('🔍 WAKON DEBUG:', {
+                            filename: file.filename,
+                            has_duplicates: file.has_duplicates,
+                            duplicate_confidence: file.duplicate_confidence,
+                            will_show_duplicate_btn: file.has_duplicates && file.duplicate_confidence >= 0.75
+                        });
+                    }
+                    
+                    // 🔧 SERENA: SIMPLIFIED - Always show duplicate button for any high-confidence suggestion
+                    console.log(`🔍 SERENA BUTTON LOGIC for ${file.filename}:`, {
+                        has_duplicates: file.has_duplicates,
+                        duplicate_confidence: file.duplicate_confidence,
+                        is_duplicate_number: file.is_duplicate_number,
+                        can_edit: file.can_edit,
+                        editor_url: file.editor_url
+                    });
+                    
+                    if (file.has_duplicates && file.duplicate_confidence >= 0.75) {
+                        // Show duplicate button for any high-confidence duplicate suggestion
+                        const fileId = file.file_id || '';
+                        const filename = (file.filename || '').replace(/'/g, "\\'");
+                        action = `<button class="duplicate-btn" onclick="markAsDuplicate('${fileId}', '${filename}')" data-file-id="${fileId}">🔄 Duplikat</button>`;
+                        
+                        console.log(`✅ SHOWING DUPLICATE BUTTON for ${filename} (confidence: ${file.duplicate_confidence})`);
+                        
+                        if (file.is_duplicate_number) {
+                            console.log('✅ EXACT DUPLICATE detected (same invoice number):', filename);
+                        } else {
+                            console.log('⚠️ SIMILAR INVOICE detected (different number but high similarity):', filename);
+                        }
+                    } else if (file.can_edit && file.editor_url) {
+                        // 🔍 SERENA: Check for multipage documents and show appropriate button
+                        if (file.is_multipage && file.total_pages > 1) {
+                            action = `<button class="edit-btn" onclick="handleMultipageEdit('${file.file_id}', '${filename}', ${file.total_pages})">📄 Wielostronicowy (${file.total_pages})</button>`;
+                            console.log(`✅ SHOWING MULTIPAGE BUTTON for ${filename} (${file.total_pages} pages)`);
+                        } else {
+                            action = `<a href="${file.editor_url}" class="edit-btn">Edytuj</a>`;
+                            console.log(`✅ SHOWING EDIT BUTTON for ${file.filename} (no high confidence duplicates)`);
+                        }
+                    } else if (file.status === 'completed') {
+                        action = '<span style="color: #27ae60; font-weight: bold;">Zakończone</span>';
+                    } else if (file.status === 'error') {
+                        action = '<span style="color: #e74c3c;">Błąd</span>';
+                    } else if (file.status_display === '🔄 Trwa przetwarzanie...' || file.status_display === '⚠️ Sprawdź przetwarzanie') {
+                        // Show refresh button for files that have been processing for a long time
+                        const fileId = file.file_id || '';
+                        const filename = (file.filename || '').replace(/'/g, "\\'");
+                        action = `<button class="edit-btn" onclick="refreshWorkflow('${fileId}', '${filename}')" data-file-id="${fileId}" style="background: #17a2b8; color: white;">🔄 Spróbuj ponownie</button>`;
+                        console.log(`✅ SHOWING REFRESH BUTTON for ${filename} (long processing time)`);
+                    } else {
+                        action = '<span style="color: #999;">Niedostępne</span>';
+                    }
+                    
+                    // Use new status_display field with proper CSS class
+                    let statusDisplay = file.status_display || '❓ Status nieznany';
+                    let statusClass = 'status-unknown';
+                    let rowClass = '';
+                    
+                    // Check for duplicates and modify status/styling
+                    if (file.has_duplicates && file.duplicate_confidence > 0) {
+                        const confidence = file.duplicate_confidence;
+                        let duplicateBadge = '';
+                        
+                        if (confidence >= 0.9) {
+                            rowClass = 'row-duplicate-high';
+                            duplicateBadge = `<span class="duplicate-badge">Duplikat ${Math.round(confidence * 100)}%</span>`;
+                        } else if (confidence >= 0.7) {
+                            rowClass = 'row-duplicate-medium';
+                            duplicateBadge = `<span class="duplicate-badge duplicate-badge-medium">Podobny ${Math.round(confidence * 100)}%</span>`;
+                        } else {
+                            duplicateBadge = `<span class="duplicate-badge duplicate-badge-low">Sprawdź ${Math.round(confidence * 100)}%</span>`;
+                        }
+                        
+                        statusDisplay += duplicateBadge;
+                    } else {
+                        // Original status logic
+                        switch (file.status) {
+                            case 'awaiting_edit':
+                                statusClass = 'status-awaiting';
+                                rowClass = 'row-awaiting';
+                                break;
+                            case 'completed':
+                                statusClass = 'status-completed';
+                                rowClass = 'row-completed';
+                                break;
+                            case 'error':
+                                statusClass = 'status-error';
+                                rowClass = 'row-error';
+                                break;
+                            case 'missing':
+                                statusClass = 'status-missing';
+                                rowClass = 'row-missing';
+                                break;
+                            default:
+                                statusClass = 'status-unknown';
+                                rowClass = '';
+                        }
+                    }
+                    
+                    const kwota = file.kwota_brutto > 0 ? `${file.kwota_brutto.toFixed(2)} zł` : '-';
+                    
+                    // Add duplicate count info to kontrahent cell if duplicates found
+                    let kontrahentDisplay = file.kontrahent;
+                    if (file.has_duplicates && file.duplicate_count > 0) {
+                        kontrahentDisplay += ` <small style="color: #dc2626; font-weight: bold;">(${file.duplicate_count} podobnych)</small>`;
+                    }
+                    
+                    // 🆕 SERENA: Extract invoice number for duplicate detection
+                    const numerFaktury = file.numer_faktury || file.ai_data?.numer_faktury || 'Brak';
+                    
+                    // 🔍 SERENA: Check for invoice number duplicates (stored in file data from backend)
+                    const isDuplicateNumber = file.is_duplicate_number || false;
+                    let numerFakturyDisplay = numerFaktury;
+                    
+                    if (isDuplicateNumber && numerFaktury !== 'Brak') {
+                        numerFakturyDisplay = `<span class="duplicate-number-warning">⚠️ ${numerFaktury}</span>
+                                             <br><small class="duplicate-number-text">Duplikat wykryty!</small>`;
+                        // Update row class to highlight duplicates
+                        if (!rowClass.includes('duplicate-')) {
+                            rowClass += ' duplicate-number-detected';
+                        }
+                    }
+                    
+                    html += `<tr class="${rowClass}" data-file-id="${file.file_id}" data-invoice-number="${numerFaktury}" style="border-bottom: 1px solid #eee;">
+                        <td style="padding: 12px; max-width: 200px; overflow: hidden; text-overflow: ellipsis;">${file.filename}</td>
+                        <td style="padding: 12px;">${kontrahentDisplay}</td>
+                        <td style="padding: 12px;">${numerFakturyDisplay}</td>
+                        <td style="padding: 12px;">${kwota}</td>
+                        <td style="padding: 12px;" class="${statusClass}">${statusDisplay}</td>
+                        <td style="padding: 12px;">${action}</td>
+                    </tr>`;
+                });
+                
+                html += '</table>';
+                resultsArea.innerHTML = html;
+                
+            } else {
+                resultsArea.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">📭 Brak faktur do edycji</p>';
+            }
         } else {
             resultsArea.innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">📭 Brak faktur do edycji</p>';
         }
@@ -178,7 +1493,521 @@ async function loadProcessingInvoices() {
     } catch (error) {
         console.error('Error loading processing invoices:', error);
         document.getElementById('resultsArea').innerHTML = '<p style="text-align: center; color: #dc3545;">❌ Błąd ładowania faktur</p>';
+        // hidePaginationControls(); // USUNIĘTE w v1.45.16 - paginacja już nie istnieje
+    } finally {
+        isLoading = false;
+        hideLoadingState();
     }
+}
+
+function filterByState(state) {
+    // Update global filter
+    currentStateFilter = state;
+    currentPage = 1; // Reset to first page
+    
+    // Update filter button states
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.getAttribute('data-filter') === state) {
+            btn.classList.add('active');
+        }
+    });
+    
+    // Update workflow step states
+    document.querySelectorAll('.workflow-step').forEach(step => {
+        step.classList.remove('active');
+        if (step.getAttribute('data-state') === state && state !== '') {
+            step.classList.add('active');
+        }
+    });
+    
+    // Reload data
+    loadProcessingInvoices(1);
+}
+
+function showRepairDialog() {
+    document.getElementById('repairDialog').style.display = 'flex';
+}
+
+function hideRepairDialog() {
+    document.getElementById('repairDialog').style.display = 'none';
+    document.getElementById('repairResult').style.display = 'none';
+}
+
+async function runStateRepair() {
+    const dryRun = document.getElementById('repairDryRun').checked;
+    const resultDiv = document.getElementById('repairResult');
+    
+    try {
+        resultDiv.style.display = 'block';
+        resultDiv.innerHTML = '🔄 Uruchamianie naprawy...';
+        
+        const response = await fetch('/api/dropzone-state-repair', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                dry_run: dryRun
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            const repairResult = result.repair_result;
+            let html = `<strong>${dryRun ? 'Analiza' : 'Naprawa'} zakończona</strong>\n\n`;
+            html += `Znaleziono problemów: ${repairResult.repairs_needed}\n`;
+            html += `Tryb: ${repairResult.dry_run ? 'Tylko analiza' : 'Naprawa aktywna'}\n\n`;
+            
+            if (repairResult.repairs && repairResult.repairs.length > 0) {
+                html += 'Szczegóły:\n';
+                repairResult.repairs.forEach((repair, i) => {
+                    html += `${i + 1}. ${repair.filename} (${repair.file_id})\n`;
+                    repair.repairs.forEach(issue => {
+                        html += `   - ${issue}\n`;
+                    });
+                });
+            } else {
+                html += 'Brak problemów do naprawy! ✅';
+            }
+            
+            resultDiv.textContent = html;
+            
+            // Refresh data if repairs were made
+            if (!dryRun && repairResult.repairs_needed > 0) {
+                setTimeout(() => {
+                    loadDashboardData();
+                    loadProcessingInvoices(currentPage);
+                }, 2000);
+            }
+        } else {
+            resultDiv.textContent = `Błąd: ${result.error}`;
+        }
+        
+    } catch (error) {
+        resultDiv.textContent = `Błąd połączenia: ${error.message}`;
+    }
+}
+
+function updateSimpleCount(count) {
+    // Aktualizuj licznik w summary card "W tabeli" 
+    const processingEl = document.getElementById('workflowProcessingCount');
+    if (processingEl) {
+        processingEl.textContent = count || 0;
+    }
+}
+
+function showLoadingState() {
+    document.getElementById('loadingOverlay').style.display = 'flex';
+}
+
+function hideLoadingState() {
+    document.getElementById('loadingOverlay').style.display = 'none';
+}
+
+async function markAsDuplicate(fileId, filename) {
+    // Debug logging
+    console.log('🔍 markAsDuplicate called with:', { fileId, filename });
+    console.log('🔍 showConfirmModal function available:', typeof showConfirmModal === 'function');
+    
+    // Check if fileId is valid
+    if (!fileId || fileId === 'undefined') {
+        console.error('❌ Invalid fileId provided:', fileId);
+        console.log('🔍 About to call showErrorModal...');
+        showErrorModal('Błąd duplikatu', 'Nie można znaleźć ID pliku. Odśwież stronę i spróbuj ponownie.');
+        return;
+    }
+    
+    // 🔧 SERENA RESTORE: Show comparison modal with preview (the "super!" functionality)
+    console.log('🔍 About to call toggleDuplicateComparison...');
+    toggleDuplicateComparison(fileId, filename);
+}
+
+async function confirmMarkAsDuplicate(fileId, filename) {
+    console.log('🚀 CONFIRM DUPLICATE: Starting confirmation process');
+    console.log('   📋 fileId:', fileId);
+    console.log('   📄 filename:', filename);
+    
+    try {
+        console.log('📡 CONFIRM DUPLICATE: Calling API /api/dropzone/mark-duplicate');
+        
+        // Call API to mark as duplicate and move file
+        const response = await fetch('/api/dropzone/mark-duplicate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                file_id: fileId,
+                filename: filename
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            console.log(`✅ Plik ${filename} oznaczony jako duplikat`);
+            
+            // 🎯 SERENA FIX: Show simple success alert to user
+            alert(`✅ Sukces!\n\nPlik "${filename}" został oznaczony jako duplikat i przeniesiony do folderu processed.`);
+            
+            // Hide comparison row and refresh the files list
+            const comparisonRow = document.getElementById(`duplicate-comparison-${fileId}`);
+            if (comparisonRow) {
+                comparisonRow.remove();
+            }
+            loadProcessingInvoices(currentPage);
+        } else {
+            showErrorModal('Błąd duplikatu', `Błąd podczas oznaczania duplikatu: ${result.error}`);
+        }
+    } catch (error) {
+        console.error('❌ Błąd wywołania API:', error);
+        showErrorModal('Błąd systemu', `Błąd: ${error.message}`);
+    }
+}
+
+async function refreshWorkflow(fileId, filename) {
+    console.log('🔄 REFRESH WORKFLOW: Starting refresh for file:', { fileId, filename });
+    
+    try {
+        // Show confirmation to user
+        const confirmRefresh = confirm(`🔄 Odśwież workflow\n\nCzy na pewno chcesz odświeżyć workflow dla pliku "${filename}"?\n\nPlik zostanie przeniesiony z powrotem do folderu INBOX i przetworzony ponownie.`);
+        
+        if (!confirmRefresh) {
+            console.log('❌ REFRESH: User cancelled refresh');
+            return;
+        }
+        
+        console.log('📡 REFRESH: Calling API /api/dropzone/refresh-workflow');
+        
+        // Call API to refresh workflow
+        const response = await fetch(`/api/dropzone/refresh-workflow/${fileId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            console.log(`✅ Workflow odświeżony dla pliku ${filename}`);
+            
+            // Show success message
+            alert(`✅ Sukces!\n\nPlik "${filename}" został przeniesiony do ponownego przetworzenia.\n\nPliki cache zostały wyczyszczone: ${result.cleared_files?.length || 0}\n\nPlik zostanie przetworzony ponownie przez system automatycznie.`);
+            
+            // Refresh the files list
+            loadProcessingInvoices(currentPage);
+        } else {
+            console.error('❌ REFRESH: API error:', result.error);
+            alert(`❌ Błąd podczas odświeżania workflow:\n\n${result.error}\n\nSpróbuj ponownie lub skontaktuj się z administratorem.`);
+        }
+        
+    } catch (error) {
+        console.error('❌ REFRESH: Network error:', error);
+        alert(`❌ Błąd systemu podczas odświeżania workflow:\n\n${error.message}\n\nSprawdź połączenie internetowe i spróbuj ponownie.`);
+    }
+}
+
+async function toggleDuplicateComparison(fileId, filename) {
+    const existingRow = document.getElementById(`duplicate-comparison-${fileId}`);
+    
+    // If comparison row already exists, toggle it
+    if (existingRow) {
+        existingRow.style.display = existingRow.style.display === 'none' ? '' : 'none';
+        return;
+    }
+    
+    try {
+        // Fetch duplicate details from API
+        const response = await fetch(`/api/dropzone/duplicate-details/${fileId}`);
+        const result = await response.json();
+        
+        if (!result.success) {
+            // Show detailed error message with debug info and fallback options
+            let errorMessage = `Nie można załadować szczegółów duplikatu: ${result.error || 'Unknown error'}`;
+            
+            // Add debug information if available
+            if (result.debug_info) {
+                console.log('🔍 Duplicate details API debug info:', result.debug_info);
+                
+                if (result.debug_info.possible_causes) {
+                    errorMessage += '\n\nMożliwe przyczyny:\n• ' + result.debug_info.possible_causes.join('\n• ');
+                }
+                
+                if (result.fallback_suggestion) {
+                    errorMessage += '\n\nSugestia: ' + result.fallback_suggestion;
+                }
+            }
+            
+            // Show error modal with options
+            showErrorModalWithFallback(
+                'Błąd ładowania duplikatu', 
+                errorMessage,
+                fileId,
+                filename
+            );
+            return;
+        }
+        
+        // ✅ SERENA FIX: Handle case when no duplicates found (success but no duplicates)
+        if (result.success && !result.has_duplicates) {
+            console.log('✅ No duplicates found for unique invoice - redirecting to editor');
+            editInstead(fileId);
+            return;
+        }
+        
+        const { current_invoice, existing_invoice } = result;
+        
+        // 🔧 SAFETY CHECK: Ensure existing_invoice exists (it won't exist for unique invoices)
+        if (!existing_invoice) {
+            console.error('Brak existing_invoice w rezultacie - prawdopodobnie faktura jest unikalna');
+            console.log('Przekierowuję do edytora...');
+            editInstead(fileId);
+            return;
+        }
+        
+        // Find the main row for this file
+        const mainRow = document.querySelector(`tr[data-file-id="${fileId}"]`);
+        if (!mainRow) {
+            console.error('Nie znaleziono głównego wiersza dla pliku:', fileId);
+            return;
+        }
+        
+        // Create comparison row
+        const comparisonRow = document.createElement('tr');
+        comparisonRow.id = `duplicate-comparison-${fileId}`;
+        comparisonRow.className = 'duplicate-comparison-row';
+        
+        comparisonRow.innerHTML = `
+            <td colspan="6" class="comparison-content">
+                <div class="comparison-container-enhanced">
+                    <div class="comparison-header-enhanced">
+                        <div class="confidence-info">
+                            <h4>🔍 Duplikat wykryty z ${Math.round(result.confidence * 100)}% pewnością</h4>
+                            <p class="confidence-description">Porównanie faktury z processing z podobną w systemie</p>
+                        </div>
+                    </div>
+                    
+                    <div class="comparison-layout">
+                        <!-- PDF Preview Section -->
+                        <div class="pdf-preview-section">
+                            <div class="preview-header">
+                                <h5>📄 Podgląd Nowej Faktury</h5>
+                                <small class="filename-display">${filename}</small>
+                            </div>
+                            <div class="pdf-container">
+                                <!-- New Context7-Compatible Preview System -->
+                                <div class="preview-loading" style="padding: 20px; text-align: center; color: #666;">
+                                    🔄 Ładowanie podglądu...<br>
+                                    <small>Wykrywanie formatu pliku</small>
+                                </div>
+                                
+                                <!-- Image Preview Container -->
+                                <div id="image-preview-${fileId}" class="image-preview-container" style="display: none; text-align: center;">
+                                    <img id="preview-image-${fileId}" 
+                                         style="max-width: 100%; max-height: 400px; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
+                                         alt="Podgląd faktury" />
+                                </div>
+                                
+                                <!-- PDF Preview Container -->
+                                <div id="pdf-preview-${fileId}" class="pdf-preview-container" style="display: none;">
+                                    <div class="pdf-toolbar" style="background: #f8f9fa; padding: 10px; border: 1px solid #ddd; border-bottom: none; border-radius: 4px 4px 0 0;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                                            <span style="color: #666; font-size: 14px;">📄 Dokument PDF</span>
+                                            <div>
+                                                <button id="textModeBtn-${fileId}" onclick="toggleTextMode('${fileId}')" style="margin-right: 10px; padding: 5px 10px; background: #6c757d; border: none; border-radius: 3px; color: white; cursor: pointer;" title="Przełącz między trybem przeciągania a zaznaczania tekstu">
+                                                    🖱️ PRZECIĄGNIJ
+                                                </button>
+                                                <button onclick="openPdfInNewTab('${fileId}')" style="padding: 5px 10px; background: #AFD117; border: none; border-radius: 3px; color: white; cursor: pointer;">
+                                                    🔗 Otwórz w nowej karcie
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="pdf-canvas-container">
+                                        <canvas id="pdf-canvas-${fileId}" 
+                                                style="width: 100%; max-height: 400px; border: 1px solid #ddd; border-top: none; border-radius: 0 0 4px 4px; background: white;">
+                                        </canvas>
+                                        <div id="textLayer-${fileId}" class="textLayer" style="display: none;"></div>
+                                    </div>
+                                    <div class="pdf-fallback" style="display: none; padding: 20px; text-align: center; border: 1px solid #ddd; border-top: none; border-radius: 0 0 4px 4px; background: #f8f9fa;">
+                                        <p>🔗 <a href="#" id="pdf-direct-link-${fileId}" target="_blank" style="color: #AFD117;">Otwórz plik PDF w przeglądarce</a></p>
+                                        <small style="color: #666;">Podgląd PDF wymaga nowoczesnej przeglądarki</small>
+                                    </div>
+                                </div>
+                                
+                                <!-- Error State -->
+                                <div id="preview-error-${fileId}" class="preview-error" style="display: none; padding: 20px; text-align: center; color: #666;">
+                                    📄 Podgląd niedostępny<br>
+                                    <small>Plik może być jeszcze przetwarzany</small><br>
+                                    <a href="#" id="error-direct-link-${fileId}" class="direct-preview-link" style="color: #AFD117; text-decoration: underline; margin-top: 10px; display: inline-block;" target="_blank">
+                                        🔗 Spróbuj otworzyć plik bezpośrednio
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Comparison Data Section -->
+                        <div class="data-comparison-section">
+                            <div class="invoice-comparison-grid">
+                                <!-- New Invoice Data -->
+                                <div class="invoice-card new-invoice-card">
+                                    <div class="card-header">
+                                        <h5>📄 Nowa Faktura (Processing)</h5>
+                                        <span class="source-badge processing">DROPZONE</span>
+                                    </div>
+                                    <div class="invoice-data-grid">
+                                        <div class="data-item">
+                                            <span class="label">Kontrahent:</span>
+                                            <span class="value highlight">${current_invoice.kontrahent || '⚠️ Nie rozpoznano'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Nr faktury:</span>
+                                            <span class="value">${current_invoice.numer_faktury || '⚠️ Nie rozpoznano'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Kwota netto:</span>
+                                            <span class="value amount">${current_invoice.kwota_netto ? `${current_invoice.kwota_netto.toFixed(2)} zł` : '⚠️ Brak'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Kwota brutto:</span>
+                                            <span class="value amount highlight">${current_invoice.kwota_brutto ? `${current_invoice.kwota_brutto.toFixed(2)} zł` : '⚠️ Brak'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Data wystawienia:</span>
+                                            <span class="value">${current_invoice.data_wystawienia || '⚠️ Nie rozpoznano'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Status przetwarzania:</span>
+                                            <span class="value status-processing">🔄 Oczekuje na decyzję</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Existing Invoice Data -->
+                                <div class="invoice-card existing-invoice-card">
+                                    <div class="card-header">
+                                        <h5>💾 Podobna Faktura w Systemie</h5>
+                                        <span class="source-badge saved">LP: ${existing_invoice.lp || '-'}</span>
+                                    </div>
+                                    <div class="invoice-data-grid">
+                                        <div class="data-item">
+                                            <span class="label">Kontrahent:</span>
+                                            <span class="value highlight">${existing_invoice.kontrahent || '-'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Nr faktury:</span>
+                                            <span class="value">${existing_invoice.numer_faktury || '-'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Kwota netto:</span>
+                                            <span class="value amount">${existing_invoice.kwota_netto ? `${existing_invoice.kwota_netto.toFixed(2)} zł` : '-'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Kwota brutto:</span>
+                                            <span class="value amount highlight">${existing_invoice.kwota_brutto ? `${existing_invoice.kwota_brutto.toFixed(2)} zł` : '-'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Data wystawienia:</span>
+                                            <span class="value">${existing_invoice.data_wystawienia || '-'}</span>
+                                        </div>
+                                        <div class="data-item">
+                                            <span class="label">Status płatności:</span>
+                                            <span class="value status-payment">${existing_invoice.status_platnosci || 'Nieopłacona'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Action Buttons -->
+                            <div class="enhanced-actions">
+                                <div class="action-group primary-actions">
+                                    <button class="btn btn-success btn-large" onclick="editInstead('${fileId}')" title="Otwórz edytor aby poprawić/dodać fakturę">
+                                        ✏️ Edytuj Fakturę
+                                    </button>
+                                    <button class="btn btn-danger btn-large" onclick="confirmMarkAsDuplicate('${fileId}', '${filename}')" title="Oznacz jako duplikat i przenieś do processed">
+                                        🔄 Potwierdź Duplikat
+                                    </button>
+                                </div>
+                                <div class="action-group secondary-actions">
+                                    <button class="btn btn-info" onclick="showExistingInvoiceDetails('${existing_invoice.lp}')" title="Zobacz szczegóły istniejącej faktury">
+                                        👁️ Szczegóły LP: ${existing_invoice.lp}
+                                    </button>
+                                    <button class="btn btn-secondary" onclick="toggleDuplicateComparison('${fileId}')" title="Zamknij porównanie">
+                                        ❌ Zamknij
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </td>
+        `;
+        
+        // Insert comparison row right after the main row
+        mainRow.insertAdjacentElement('afterend', comparisonRow);
+        
+        // 🚀 SERENA FIX: Load dynamic preview after HTML is added to DOM
+        console.log('🔍 Loading dynamic preview for fileId:', fileId);
+        await loadDropzonePreview(fileId);
+        
+    } catch (error) {
+        console.error('❌ Błąd ładowania szczegółów duplikatu:', error);
+        
+        // Enhanced error handling with detailed information
+        let errorDetails = {
+            fileId: fileId,
+            filename: filename,
+            error: error.message,
+            stack: error.stack
+        };
+        console.error('🔍 Detailed error info:', errorDetails);
+        
+        // Show enhanced error modal instead of simple confirm
+        showErrorModalWithFallback(
+            'Błąd połączenia z API', 
+            `Błąd sieciowy podczas ładowania szczegółów duplikatu:\n\n${error.message}\n\nSprawdź połączenie sieciowe i spróbuj ponownie.`,
+            fileId,
+            filename
+        );
+    }
+}
+
+function editInstead(fileId) {
+    console.log('🔄 editInstead called for fileId:', fileId);
+    
+    // First try to find the edit button in the main row
+    const mainRow = document.querySelector(`tr[data-file-id="${fileId}"]`);
+    if (!mainRow) {
+        console.error('❌ Nie znaleziono głównego wiersza dla pliku:', fileId);
+        return;
+    }
+    
+    const editLink = mainRow.querySelector('a.edit-btn');
+    if (editLink) {
+        console.log('✅ Znaleziono link edycji, przekierowuję:', editLink.href);
+        window.location.href = editLink.href;
+        return;
+    }
+    
+    // Fallback: construct editor URL directly
+    // Pattern from workflow_service.py line 404: f"/editor?source=dropzone&id=dropzone_{file_info['id']}"
+    const editorUrl = `/editor?source=dropzone&id=dropzone_${fileId}`;
+    console.log('⚡ Fallback: konstruuję URL edytora bezpośrednio:', editorUrl);
+    window.location.href = editorUrl;
+}
+
+function showExistingInvoiceDetails(lp) {
+    if (!lp || lp === '-') {
+        showErrorModal('Błąd faktury', 'Brak numeru LP dla istniejącej faktury');
+        return;
+    }
+    
+    // Open invoice details in new tab
+    const detailsUrl = `/tabela?search=${encodeURIComponent(lp)}`;
+    window.open(detailsUrl, '_blank');
 }
 
 async function manualCheck() {
@@ -187,7 +2016,17 @@ async function manualCheck() {
     
     btn.disabled = true;
     btn.textContent = '🔄 Sprawdzam...';
-    resultsArea.innerHTML = '<p style="text-align: center; color: #666;">Przetwarzanie...</p>';
+    // showLoadingState(); // USUNIĘTE v1.46.09 - nie blokuje interfejsu
+    
+    // 🎯 v1.46.09: Show non-blocking progress message
+    resultsArea.innerHTML = `
+        <div style="background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 4px; padding: 15px; margin: 15px 0; text-align: center;">
+            <h4 style="color: #0c5460; margin: 0 0 10px 0;">🚀 Inicjuję przetwarzanie</h4>
+            <p style="color: #0c5460; margin: 0;">Sprawdzam inbox i inicjuję przetwarzanie nowych faktur...</p>
+            <div class="spinner-border spinner-border-sm mt-2" style="color: #0c5460;" role="status"></div>
+        </div>
+    `;
+    // hidePaginationControls(); // USUNIĘTE w v1.45.16 - paginacja już nie istnieje
     
     try {
         const response = await fetch('/api/check-dropzone-simple', {
@@ -198,34 +2037,25 @@ async function manualCheck() {
         
         if (result.success) {
             if (result.processed_count > 0) {
-                // Show results
-                let html = `<h4>✅ Przetworzono ${result.processed_count} faktur</h4>`;
-                html += '<table style="width: 100%; border-collapse: collapse; margin-top: 15px;">';
-                html += '<tr style="background: #f8f9fa;"><th style="padding: 12px; text-align: left;">Plik</th><th style="padding: 12px; text-align: left;">Kontrahent</th><th style="padding: 12px; text-align: left;">Status</th><th style="padding: 12px; text-align: left;">Akcje</th></tr>';
-                
-                result.files.forEach(file => {
-                    const kontrahent = file.invoice_data?.kontrahent || 'Brak danych';
-                    const status = file.success ? '✅ Gotowe' : '❌ Błąd';
-                    const action = file.success && file.editor_url 
-                        ? `<a href="${file.editor_url}" class="edit-btn">Edytuj</a>`
-                        : '-';
-                    
-                    html += `<tr style="border-bottom: 1px solid #eee;">
-                        <td style="padding: 12px;">${file.filename}</td>
-                        <td style="padding: 12px;">${kontrahent}</td>
-                        <td style="padding: 12px;">${status}</td>
-                        <td style="padding: 12px;">${action}</td>
-                    </tr>`;
-                });
-                
-                html += '</table>';
+                // Show processing results temporarily
+                let html = `<div style="background: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px; padding: 15px; margin: 15px 0;">`;
+                html += `<h4 style="color: #155724; margin: 0 0 10px 0;">✅ Przetworzono ${result.processed_count} faktur</h4>`;
+                html += `<p style="color: #155724; margin: 0;">Faktury zostały przetworzone i są gotowe do edycji. Lista zostanie automatycznie odświeżona.</p>`;
+                html += `</div>`;
                 resultsArea.innerHTML = html;
                 
-                // Reload stats and processing invoices
-                loadDashboardData();
-                loadProcessingInvoices();
+                // Wait 2 seconds then reload the paginated list
+                setTimeout(() => {
+                    loadDashboardData();
+                    loadProcessingInvoices();  // Reload files
+                }, 2000);
             } else {
                 resultsArea.innerHTML = '<p style="text-align: center; color: #666;">📭 Brak nowych faktur do przetworzenia</p>';
+                
+                // Still reload to refresh the list
+                setTimeout(() => {
+                    loadProcessingInvoices(currentPage);
+                }, 1000);
             }
         } else {
             resultsArea.innerHTML = `<p style="text-align: center; color: #dc3545;">❌ Błąd: ${result.error || 'Unknown error'}</p>`;
@@ -233,11 +2063,1143 @@ async function manualCheck() {
         
     } catch (error) {
         console.error('Manual check error:', error);
-        resultsArea.innerHTML = '<p style="text-align: center; color: #dc3545;">❌ Błąd połączenia</p>';
+        
+        // 🎯 v1.46.08: Better UX for timeout/connection errors
+        if (error.message.includes('504') || error.message.includes('timeout')) {
+            // This is likely a timeout - processing is happening in background
+            let html = `<div style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px; padding: 15px; margin: 15px 0;">`;
+            html += `<h4 style="color: #856404; margin: 0 0 10px 0;">⏳ Przetwarzanie w tle</h4>`;
+            html += `<p style="color: #856404; margin: 0 0 10px 0;">Proces został zainicjowany i trwa w tle. To może potrwać 1-2 minuty.</p>`;
+            html += `<p style="color: #856404; margin: 0; font-weight: bold;">💡 Odśwież stronę za chwilę, aby zobaczyć przetworzone faktury.</p>`;
+            html += `</div>`;
+            resultsArea.innerHTML = html;
+            
+            // Auto-refresh after 60 seconds
+            setTimeout(() => {
+                loadProcessingInvoices();
+            }, 60000);
+        } else {
+            resultsArea.innerHTML = '<p style="text-align: center; color: #dc3545;">❌ Błąd połączenia</p>';
+        }
     } finally {
         btn.disabled = false;
         btn.textContent = '🔄 Sprawdź nowe faktury';
+        // hideLoadingState(); // USUNIĘTE v1.46.09 - nie używamy blokującego overlay
     }
 }
+
+// 📊 Context7: Confirmation Modal Function
+function showConfirmModal(title, message, confirmCallback) {
+    const modalHtml = `
+        <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-warning text-dark">
+                        <h5 class="modal-title">
+                            <i class="fas fa-question-circle"></i> ${title}
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>${message}</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                        <button type="button" class="btn btn-primary" id="confirmButton">Potwierdź</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal
+    const existingModal = document.getElementById('confirmModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add to body and show
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Add click handler for confirm button
+    document.getElementById('confirmButton').onclick = function() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('confirmModal'));
+        if (modal) {
+            modal.hide();
+        }
+        if (confirmCallback) confirmCallback();
+    };
+    
+    // Create and show the modal using Bootstrap 5 API
+    try {
+        console.log('🔍 Attempting to create Bootstrap modal...');
+        console.log('🔍 Bootstrap object available:', typeof bootstrap !== 'undefined');
+        console.log('🔍 Modal element found:', document.getElementById('confirmModal') !== null);
+        
+        const modal = new bootstrap.Modal(document.getElementById('confirmModal'));
+        console.log('🔍 Modal instance created:', modal);
+        
+        modal.show();
+        console.log('✅ Confirmation modal shown successfully');
+    } catch (error) {
+        console.error('❌ Failed to show confirmation modal:', error);
+        console.error('❌ Error details:', error.message);
+        console.error('❌ Bootstrap available:', typeof bootstrap !== 'undefined');
+    }
+}
+
+// 📊 Context7: Error Modal Function
+function showErrorModal(title, message) {
+    const modalHtml = `
+        <div class="modal fade" id="errorModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">
+                            <i class="fas fa-exclamation-triangle"></i> ${title}
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>${message}</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal
+    const existingModal = document.getElementById('errorModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add to body and show
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Create and show the modal using Bootstrap 5 API
+    try {
+        console.log('🔍 Attempting to create Bootstrap error modal...');
+        const modal = new bootstrap.Modal(document.getElementById('errorModal'));
+        modal.show();
+        console.log('✅ Error modal shown successfully');
+    } catch (error) {
+        console.error('❌ Failed to show error modal:', error);
+        console.error('❌ Error details:', error.message);
+    }
+}
+
+// Enhanced Error Modal with Fallback Options for Duplicate Issues
+function showErrorModalWithFallback(title, message, fileId, filename) {
+    const modalHtml = `
+        <div class="modal fade" id="errorFallbackModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-warning text-dark">
+                        <h5 class="modal-title">
+                            <i class="fas fa-exclamation-triangle"></i> ${title}
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <h6><i class="fas fa-info-circle"></i> Szczegóły problemu</h6>
+                            <pre style="white-space: pre-wrap; font-size: 12px;">${message}</pre>
+                        </div>
+                        
+                        <p><strong>Co możesz zrobić:</strong></p>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary" id="retryDuplicateCheck">
+                                <i class="fas fa-redo"></i> Spróbuj ponownie
+                            </button>
+                            <button type="button" class="btn btn-success" id="proceedToEdit">
+                                <i class="fas fa-edit"></i> Przejdź do edycji faktury
+                            </button>
+                            <button type="button" class="btn btn-danger" id="confirmDuplicateAnyway">
+                                <i class="fas fa-check"></i> Oznacz jako duplikat mimo błędu
+                            </button>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal
+    const existingModal = document.getElementById('errorFallbackModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add to body and show
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Add click handlers for action buttons
+    document.getElementById('retryDuplicateCheck').onclick = function() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('errorFallbackModal'));
+        if (modal) modal.hide();
+        
+        // Retry the duplicate comparison
+        console.log('🔄 Retrying duplicate check for', fileId);
+        toggleDuplicateComparison(fileId, filename);
+    };
+    
+    document.getElementById('proceedToEdit').onclick = function() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('errorFallbackModal'));
+        if (modal) modal.hide();
+        
+        // Go to edit instead
+        editInstead(fileId);
+    };
+    
+    document.getElementById('confirmDuplicateAnyway').onclick = function() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('errorFallbackModal'));
+        if (modal) modal.hide();
+        
+        // Show final confirmation
+        showConfirmModal(
+            'Potwierdź duplikat', 
+            `Czy na pewno chcesz oznaczyć plik "${filename}" jako duplikat?\n\nUWAGA: Szczegółowe porównanie nie było możliwe.`,
+            () => confirmMarkAsDuplicate(fileId, filename)
+        );
+    };
+    
+    // Create and show the modal using Bootstrap 5 API
+    try {
+        console.log('🔍 Attempting to create Bootstrap fallback modal...');
+        const modal = new bootstrap.Modal(document.getElementById('errorFallbackModal'));
+        modal.show();
+        console.log('✅ Fallback modal shown successfully');
+    } catch (error) {
+        console.error('❌ Failed to show fallback modal:', error);
+        console.error('❌ Error details:', error.message);
+        
+        // Ultimate fallback - use basic confirm
+        if (confirm(`${title}\n\n${message}\n\nCzy kontynuować i oznaczyć jako duplikat?`)) {
+            confirmMarkAsDuplicate(fileId, filename);
+        }
+    }
+}
+
+// 🧪 Test function for debugging modal
+function testModal() {
+    console.log('🧪 Testing modal functionality...');
+    showConfirmModal(
+        'Test Modal', 
+        'This is a test to verify the modal is working correctly.',
+        () => console.log('✅ Test modal confirmed!')
+    );
+}
+
+// Add test function to window for console access
+window.testModal = testModal;
+
+// 📊 SERENA: Stats Counter Functions
+function showStatsCounter(type) {
+    console.log(`📊 COUNTER: Showing counter for ${type}`);
+    
+    const panel = document.getElementById('statsCounterPanel');
+    const title = document.getElementById('counterTitle');
+    const details = document.getElementById('counterDetails');
+    
+    // Get current stats
+    const inboxCount = document.getElementById('workflowInboxCount').textContent || '0';
+    const processingCount = document.getElementById('workflowProcessingCount').textContent || '0';
+    const errorCount = document.getElementById('workflowErrorCount').textContent || '0';
+    const tableCount = document.getElementById('tableInvoiceCount').textContent || '0';
+    
+    // Set title and content based on type
+    let titleText, detailsHtml;
+    
+    switch(type) {
+        case 'inbox':
+            titleText = '📥 Inbox - Szczegóły';
+            detailsHtml = `
+                <div class="counter-item">
+                    <span class="counter-label">Pliki w inbox:</span>
+                    <span class="counter-value">${inboxCount}</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-label">Oczekują na przetwarzanie:</span>
+                    <span class="counter-value">${inboxCount}</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-label">Status:</span>
+                    <span class="counter-value">${parseInt(inboxCount) > 0 ? 'Aktywny' : 'Pusty'}</span>
+                </div>
+            `;
+            break;
+            
+        case 'processing':
+            titleText = '⚙️ Przetwarzanie - Szczegóły';
+            detailsHtml = `
+                <div class="counter-item">
+                    <span class="counter-label">W trakcie przetwarzania:</span>
+                    <span class="counter-value">${processingCount}</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-label">Gotowe do edycji:</span>
+                    <span class="counter-value">${processingCount}</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-label">Status:</span>
+                    <span class="counter-value">${parseInt(processingCount) > 0 ? 'W trakcie' : 'Bezczynny'}</span>
+                </div>
+            `;
+            break;
+            
+        case 'error':
+            titleText = '❌ Błędy - Szczegóły';
+            detailsHtml = `
+                <div class="counter-item">
+                    <span class="counter-label">Pliki z błędami:</span>
+                    <span class="counter-value" style="color: #dc3545;">${errorCount}</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-label">Wymagają interwencji:</span>
+                    <span class="counter-value" style="color: #dc3545;">${errorCount}</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-label">Status:</span>
+                    <span class="counter-value">${parseInt(errorCount) > 0 ? 'Uwaga!' : 'OK'}</span>
+                </div>
+            `;
+            break;
+            
+        case 'table':
+            const total = parseInt(inboxCount) + parseInt(processingCount) + parseInt(errorCount);
+            titleText = '📋 W tabeli - Faktury gotowe do edycji';
+            detailsHtml = `
+                <div class="counter-item">
+                    <span class="counter-label">📥 Inbox:</span>
+                    <span class="counter-value">${inboxCount}</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-label">⚙️ Przetwarzanie:</span>
+                    <span class="counter-value">${processingCount}</span>
+                </div>
+                <div class="counter-item">
+                    <span class="counter-label">❌ Błędy:</span>
+                    <span class="counter-value" style="color: #dc3545;">${errorCount}</span>
+                </div>
+                <div class="counter-item" style="border-top: 2px solid #AFD117; margin-top: 10px; padding-top: 15px;">
+                    <span class="counter-label"><strong>RAZEM AKTYWNYCH:</strong></span>
+                    <span class="counter-value" style="font-size: 22px;">${total}</span>
+                </div>
+            `;
+            break;
+    }
+    
+    title.textContent = titleText;
+    details.innerHTML = detailsHtml;
+    panel.style.display = 'flex';
+}
+
+function hideStatsCounter() {
+    document.getElementById('statsCounterPanel').style.display = 'none';
+}
+
+// 🚀 SERENA: Drag & Drop Functionality
+function handleDragOver(event) {
+    event.preventDefault();
+    event.stopPropagation();
+}
+
+function handleDragEnter(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.target.classList.add('drag-over');
+}
+
+function handleDragLeave(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    // Only remove if we're actually leaving the drop zone
+    if (!event.target.contains(event.relatedTarget)) {
+        event.target.classList.remove('drag-over');
+    }
+}
+
+function handleDrop(event, workflow) {
+    event.preventDefault();
+    event.stopPropagation();
+    event.target.classList.remove('drag-over');
+    
+    const files = Array.from(event.dataTransfer.files);
+    if (files.length === 0) return;
+    
+    console.log(`🎯 DRAG DROP: ${files.length} files dropped for ${workflow} workflow`);
+    
+    // Filter accepted file types
+    const acceptedTypes = ['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/heic'];
+    const validFiles = files.filter(file => {
+        return acceptedTypes.includes(file.type) || 
+               file.name.toLowerCase().endsWith('.pdf') ||
+               file.name.toLowerCase().endsWith('.jpg') ||
+               file.name.toLowerCase().endsWith('.jpeg') ||
+               file.name.toLowerCase().endsWith('.png') ||
+               file.name.toLowerCase().endsWith('.heic');
+    });
+    
+    if (validFiles.length === 0) {
+        alert('Dozwolone formaty: PDF, JPG, PNG, HEIC');
+        return;
+    }
+    
+    if (validFiles.length !== files.length) {
+        alert(`Zaakceptowano ${validFiles.length} z ${files.length} plików (tylko PDF, JPG, PNG, HEIC)`);
+    }
+    
+    // Process based on workflow
+    if (workflow === 'fast') {
+        processFastUploadFiles(validFiles);
+        showProcessingModal('Fast Process', `Przetwarzanie ${validFiles.length} plików...`);
+    } else if (workflow === 'inbox') {
+        processInboxUploadFiles(validFiles);
+        showProcessingModal('Add to Inbox', `Dodawanie ${validFiles.length} plików do kolejki...`);
+    }
+}
+
+// 🚀 SERENA: Fast Process Upload Implementation
+function showFastProcessUpload() {
+    console.log('⚡ FAST PROCESS: Starting fast process upload workflow');
+    
+    // Create file input element for immediate upload
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.multiple = true;
+    fileInput.accept = '.pdf,.jpg,.jpeg,.png,.heic';
+    fileInput.style.display = 'none';
+    
+    fileInput.onchange = function(event) {
+        const files = Array.from(event.target.files);
+        if (files.length === 0) return;
+        
+        console.log(`⚡ FAST PROCESS: Processing ${files.length} files immediately`);
+        
+        // Show processing modal
+        showProcessingModal('Fast Process', `Przetwarzanie ${files.length} plików...`);
+        
+        // Process files immediately (like old upload workflow)
+        processFastUploadFiles(files);
+    };
+    
+    // Trigger file selection
+    document.body.appendChild(fileInput);
+    fileInput.click();
+    document.body.removeChild(fileInput);
+}
+
+// 📥 SERENA: Add to Inbox Upload Implementation  
+function showInboxUpload() {
+    console.log('📥 INBOX: Starting inbox upload workflow');
+    
+    // Create file input element for inbox upload (with camera support)
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.multiple = true;
+    fileInput.accept = 'image/*,.pdf';  // 📱 Optimized for mobile camera
+    fileInput.capture = 'environment';  // 📱 Rear camera for documents  
+    fileInput.style.display = 'none';
+    
+    fileInput.onchange = function(event) {
+        const files = Array.from(event.target.files);
+        if (files.length === 0) return;
+        
+        console.log(`📥 INBOX: Adding ${files.length} files to inbox queue`);
+        
+        // 📱 Log mobile camera usage
+        const isMobileCamera = files.some(file => file.type.startsWith('image/') && file.size > 500000); // Large images likely from camera
+        if (isMobileCamera) {
+            console.log('📱 MOBILE CAMERA: Detected camera photos, optimizing for invoice processing');
+        }
+        
+        // Show processing modal
+        showProcessingModal('Add to Inbox', `Dodawanie ${files.length} plików do kolejki...`);
+        
+        // Process files through inbox workflow (standard dropzone)
+        processInboxUploadFiles(files);
+    };
+    
+    // Trigger file selection
+    document.body.appendChild(fileInput);
+    fileInput.click();
+    document.body.removeChild(fileInput);
+}
+
+// 🚀 Fast Process File Handler
+async function processFastUploadFiles(files) {
+    try {
+        // 🚀 SERENA FIX: Better progress with longer delays
+        await new Promise(resolve => setTimeout(resolve, 500));
+        updateProcessingProgress(25, 'Przygotowanie plików...');
+        console.log('📊 Progress: 25% - Przygotowanie plików');
+        
+        const formData = new FormData();
+        
+        // Add files to form data
+        files.forEach((file, index) => {
+            formData.append('files[]', file);
+        });
+        
+        // Add fast process flag
+        formData.append('workflow', 'fast_process');
+        formData.append('source', 'dropzone_fast');
+        
+        // 🚀 SERENA FIX: Longer delay for better UX
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        updateProcessingProgress(50, 'Wysyłanie plików...');
+        console.log('📊 Progress: 50% - Wysyłanie plików');
+        console.log('⚡ FAST PROCESS: Sending files to fast processing endpoint');
+        
+        const response = await fetch('/api/fast-process-upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        // 🚀 SERENA FIX: Show progress during actual processing
+        await new Promise(resolve => setTimeout(resolve, 800));
+        updateProcessingProgress(75, 'Przetwarzanie przez AI...');
+        console.log('📊 Progress: 75% - Przetwarzanie przez AI');
+        
+        const result = await response.json();
+        
+        // 🚀 SERENA FIX: Final progress with longer delay
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        updateProcessingProgress(100, 'Zakończono!');
+        console.log('📊 Progress: 100% - Zakończono');
+        
+        // 🚀 SERENA FIX: Keep modal visible for a moment before hiding
+        await new Promise(resolve => setTimeout(resolve, 800));
+        hideProcessingModal();
+        
+        if (result.success) {
+            console.log(`✅ FAST PROCESS: Successfully processed ${result.processed_count} files`);
+            console.log('Full result:', result);
+            
+            // 🔧 SERENA FIX: Show success in console only, no annoying alert
+            console.log(`✅ FAST PROCESS SUCCESS: Przetworzono ${result.processed_count} plików, gotowe do edycji: ${result.ready_for_edit || 0}, błędy: ${result.errors || 0}`);
+            
+            // 🚀 SERENA FIX: Automatic redirect to editor if files are ready
+            if (result.ready_for_edit > 0 && result.first_edit_url) {
+                console.log('✏️ Auto-redirecting to first edit URL:', result.first_edit_url);
+                setTimeout(() => {
+                    window.location.href = result.first_edit_url;
+                }, 1000); // 1 sekunda opóźnienia dla lepszego UX
+            } else {
+                // Refresh dashboard only if no redirect
+                console.log('📊 No files ready for edit - refreshing dashboard');
+                loadDashboardData();
+                loadProcessingInvoices(1);
+            }
+            
+        } else {
+            console.error('❌ FAST PROCESS: Error:', result.error);
+            showErrorModal('Błąd Fast Process', `Błąd podczas szybkiego przetwarzania: ${result.error}`);
+        }
+        
+    } catch (error) {
+        console.error('❌ FAST PROCESS: Network error:', error);
+        hideProcessingModal();
+        showErrorModal('Błąd połączenia', `Błąd sieci podczas Fast Process: ${error.message}`);
+    }
+}
+
+// 📥 Inbox Upload File Handler  
+async function processInboxUploadFiles(files) {
+    try {
+        // Initialize progress
+        updateProcessingProgress(10, 'Przygotowanie plików...');
+        
+        const formData = new FormData();
+        
+        // Add files to form data
+        files.forEach((file, index) => {
+            formData.append('files[]', file);
+        });
+        
+        // Add inbox workflow flag
+        formData.append('workflow', 'inbox');
+        formData.append('source', 'dropzone_inbox');
+        
+        updateProcessingProgress(30, 'Przesyłanie do Google Drive...');
+        console.log('📥 INBOX: Sending files to inbox upload endpoint');
+        
+        const response = await fetch('/api/inbox-upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        updateProcessingProgress(90, 'Finalizowanie...');
+        const result = await response.json();
+        updateProcessingProgress(100, 'Zakończono!');
+        
+        hideProcessingModal();
+        
+        if (result.success) {
+            console.log(`✅ INBOX: Successfully uploaded ${result.uploaded_count} files to inbox`);
+            
+            const message = `✅ Pliki dodane do Inbox!\n\nPrzesłano: ${result.uploaded_count} plików\nLokalizacja: Google Drive Inbox\n\nPliki będą automatycznie przetworzone przez system.`;
+            alert(message);
+            
+            // Refresh dashboard to show updated stats
+            loadDashboardData();
+            
+        } else {
+            console.error('❌ INBOX: Error:', result.error);
+            showErrorModal('Błąd dodawania do Inbox', `Błąd podczas przesyłania do inbox: ${result.error}`);
+        }
+        
+    } catch (error) {
+        console.error('❌ INBOX: Network error:', error);
+        hideProcessingModal();
+        showErrorModal('Błąd połączenia', `Błąd sieci podczas przesyłania do inbox: ${error.message}`);
+    }
+}
+
+// 🔄 Processing Modal Helper Functions
+function showProcessingModal(title, message) {
+    const modalHtml = `
+        <div class="modal fade" id="processingModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+            <div class="modal-dialog" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-info text-white">
+                        <h5 class="modal-title">
+                            <i class="fas fa-spinner fa-spin"></i> ${title}
+                        </h5>
+                    </div>
+                    <div class="modal-body text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-3" id="processingMessage">${message}</p>
+                        
+                        <!-- Progress Bar -->
+                        <div class="mt-3" id="processingProgressContainer" style="display: none;">
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                                     id="processingProgressBar" 
+                                     role="progressbar" 
+                                     style="width: 0%">
+                                    <span id="processingProgressText">0%</span>
+                                </div>
+                            </div>
+                            <small class="text-muted mt-2 d-block" id="processingStageInfo">Przygotowanie...</small>
+                        </div>
+                        
+                        <p><small class="text-muted">Proszę czekać, nie zamykaj tej strony...</small></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal
+    const existingModal = document.getElementById('processingModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add to body and show
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    try {
+        const modal = new bootstrap.Modal(document.getElementById('processingModal'));
+        modal.show();
+        console.log('✅ Processing modal shown');
+    } catch (error) {
+        console.error('❌ Failed to show processing modal:', error);
+    }
+}
+
+function hideProcessingModal() {
+    try {
+        const modalElement = document.getElementById('processingModal');
+        if (modalElement) {
+            const modal = bootstrap.Modal.getInstance(modalElement);
+            if (modal) {
+                modal.hide();
+            }
+            modalElement.remove();
+        }
+        console.log('✅ Processing modal hidden');
+    } catch (error) {
+        console.error('❌ Failed to hide processing modal:', error);
+    }
+}
+
+// Progress bar helper functions
+function updateProcessingProgress(percentage, stage = '') {
+    console.log(`🔧 Progress update: ${percentage}% - "${stage}"`);
+    
+    const progressBar = document.getElementById('processingProgressBar');
+    const progressText = document.getElementById('processingProgressText');
+    const stageInfo = document.getElementById('processingStageInfo');
+    const progressContainer = document.getElementById('processingProgressContainer');
+    
+    console.log('🔍 Progress elements found:', {
+        progressBar: !!progressBar,
+        progressText: !!progressText,
+        stageInfo: !!stageInfo,
+        progressContainer: !!progressContainer
+    });
+    
+    if (progressBar && progressText) {
+        // Force show container first
+        if (progressContainer) {
+            progressContainer.style.display = 'block';
+            progressContainer.style.visibility = 'visible';
+        }
+        
+        // Update progress bar width and text
+        progressBar.style.width = percentage + '%';
+        progressBar.setAttribute('aria-valuenow', percentage);
+        progressText.textContent = Math.round(percentage) + '%';
+        
+        console.log(`✅ Progress updated: ${percentage}% visible`);
+    } else {
+        console.error('❌ Progress bar elements not found!');
+    }
+    
+    if (stageInfo && stage) {
+        stageInfo.textContent = stage;
+        console.log(`📝 Stage updated: "${stage}"`);
+    }
+}
+
+function updateProcessingMessage(message) {
+    const messageEl = document.getElementById('processingMessage');
+    if (messageEl) {
+        messageEl.textContent = message;
+    }
+}
+
+// 🔍 SERENA: Multipage Document Handling
+async function handleMultipageEdit(fileId, filename, totalPages) {
+    console.log(`🔍 MULTIPAGE: Handling multipage edit for ${filename} (${totalPages} pages)`);
+    
+    try {
+        // Show loading state
+        showLoadingState();
+        
+        // Check if we have multipage manager available
+        if (typeof window.multipageManager === 'undefined') {
+            console.error('❌ MultipageManager not available - falling back to normal edit');
+            editInstead(fileId);
+            return;
+        }
+        
+        // Create a temporary file object for multipage analysis
+        const tempFile = {
+            name: filename,
+            type: 'application/pdf',
+            size: 1024 // Dummy size, actual analysis uses the file from server
+        };
+        
+        // Set up a temporary file ID for multipage manager
+        window.currentDropzoneFileId = fileId;
+        window.currentUploadFile = tempFile;
+        
+        // Define continue function for multipage manager
+        window.continueNormalUpload = function(file) {
+            console.log('🔄 MULTIPAGE: Continuing with normal dropzone edit');
+            editInstead(fileId);
+        };
+        
+        // Try to analyze the file for multipage handling
+        const shouldShowMultipage = await window.multipageManager.checkMultipage(tempFile);
+        
+        if (!shouldShowMultipage) {
+            // If multipage interface wasn't shown, proceed with normal edit
+            console.log('📄 MULTIPAGE: No multipage interface needed, continuing with normal edit');
+            editInstead(fileId);
+        }
+        
+    } catch (error) {
+        console.error('❌ MULTIPAGE: Error handling multipage document:', error);
+        
+        // Fallback to normal edit
+        editInstead(fileId);
+    } finally {
+        hideLoadingState();
+    }
+}
+
+// 🔧 SERENA: Override multipage manager's analyzeFile for dropzone files
+if (typeof window.multipageManager !== 'undefined') {
+    const originalAnalyzeFile = window.multipageManager.analyzeFile;
+    
+    window.multipageManager.analyzeFile = async function(file) {
+        // If we're handling a dropzone file, use special endpoint
+        if (window.currentDropzoneFileId) {
+            try {
+                const response = await fetch(`/api/dropzone/multipage-analyze/${window.currentDropzoneFileId}`, {
+                    method: 'GET',
+                    credentials: 'same-origin'
+                });
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.error || 'Błąd analizy multipage');
+                }
+                
+                return result;
+                
+            } catch (error) {
+                console.error('❌ Dropzone multipage analysis failed:', error);
+                throw error;
+            }
+        } else {
+            // Use original method for regular files
+            return originalAnalyzeFile.call(this, file);
+        }
+    };
+}
+
+// 🚀 CONTEXT7 PREVIEW: Stable preview system without iframe loops
+async function loadDropzonePreview(fileId) {
+    console.log(`🚀 PREVIEW: Starting Context7 preview for fileId: ${fileId}`);
+    
+    try {
+        // Get DOM elements
+        const loading = document.querySelector(`#duplicate-comparison-${fileId} .preview-loading`);
+        const imagePreview = document.getElementById(`image-preview-${fileId}`);
+        const pdfPreview = document.getElementById(`pdf-preview-${fileId}`);
+        const errorDiv = document.getElementById(`preview-error-${fileId}`);
+        
+        if (!loading || !imagePreview || !pdfPreview || !errorDiv) {
+            console.error(`❌ PREVIEW: Missing preview elements for ${fileId}`);
+            return;
+        }
+        
+        // Hide all preview containers initially
+        hideAllPreviewContainers(fileId);
+        loading.style.display = 'block';
+        
+        // Get file info from API
+        console.log(`🌐 PREVIEW: Fetching file info for ${fileId}`);
+        const response = await fetch(`/api/dropzone/preview-extension/${fileId}`);
+        
+        if (!response.ok) {
+            throw new Error(`API call failed: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log(`📋 PREVIEW: File info received:`, result);
+        
+        if (result.success && result.preview_url && result.extension) {
+            // Determine file type and show appropriate preview
+            if (isImageFile(result.extension)) {
+                await showImagePreview(fileId, result.preview_url);
+            } else if (isPdfFile(result.extension)) {
+                await showPdfPreview(fileId, result.preview_url);
+            } else {
+                showErrorPreview(fileId, result.preview_url, 'Nieznany format pliku');
+            }
+        } else {
+            showErrorPreview(fileId, null, result.error || 'Brak pliku do podglądu');
+        }
+        
+    } catch (error) {
+        console.error(`❌ PREVIEW: Exception in loadDropzonePreview:`, error);
+        showErrorPreview(fileId, null, `Błąd: ${error.message}`);
+    }
+    
+    console.log(`✅ PREVIEW: Context7 preview complete for ${fileId}`);
+}
+
+// Helper function to hide all preview containers
+function hideAllPreviewContainers(fileId) {
+    const containers = [
+        `#duplicate-comparison-${fileId} .preview-loading`,
+        `#image-preview-${fileId}`,
+        `#pdf-preview-${fileId}`,
+        `#preview-error-${fileId}`
+    ];
+    
+    containers.forEach(selector => {
+        const element = document.querySelector(selector);
+        if (element) element.style.display = 'none';
+    });
+}
+
+// Check if file is an image
+function isImageFile(extension) {
+    const imageExtensions = ['.jpeg', '.jpg', '.png', '.heic'];
+    return imageExtensions.includes(extension.toLowerCase());
+}
+
+// Check if file is a PDF
+function isPdfFile(extension) {
+    return extension.toLowerCase() === '.pdf';
+}
+
+// Show image preview using direct img tag
+async function showImagePreview(fileId, previewUrl) {
+    console.log(`🖼️ PREVIEW: Showing image preview for ${fileId}`);
+    
+    const imagePreview = document.getElementById(`image-preview-${fileId}`);
+    const imgElement = document.getElementById(`preview-image-${fileId}`);
+    const loading = document.querySelector(`#duplicate-comparison-${fileId} .preview-loading`);
+    
+    if (!imagePreview || !imgElement || !loading) {
+        console.error(`❌ PREVIEW: Missing image elements for ${fileId}`);
+        return;
+    }
+    
+    // Set up image with error handling
+    imgElement.onload = () => {
+        console.log(`✅ PREVIEW: Image loaded successfully for ${fileId}`);
+        loading.style.display = 'none';
+        imagePreview.style.display = 'block';
+    };
+    
+    imgElement.onerror = () => {
+        console.warn(`⚠️ PREVIEW: Image load failed for ${fileId}`);
+        showErrorPreview(fileId, previewUrl, 'Nie można załadować obrazu');
+    };
+    
+    // Set image source - this triggers the load
+    imgElement.src = previewUrl;
+    
+    // Timeout fallback
+    setTimeout(() => {
+        if (loading.style.display !== 'none') {
+            console.log(`⏰ PREVIEW: Image load timeout, showing anyway`);
+            loading.style.display = 'none';
+            imagePreview.style.display = 'block';
+        }
+    }, 3000);
+}
+
+// Show PDF preview using PDF.js or fallback
+async function showPdfPreview(fileId, previewUrl) {
+    console.log(`📄 PREVIEW: Showing PDF preview for ${fileId}`);
+    
+    const pdfPreview = document.getElementById(`pdf-preview-${fileId}`);
+    const canvas = document.getElementById(`pdf-canvas-${fileId}`);
+    const fallback = pdfPreview.querySelector('.pdf-fallback');
+    const directLink = document.getElementById(`pdf-direct-link-${fileId}`);
+    const loading = document.querySelector(`#duplicate-comparison-${fileId} .preview-loading`);
+    
+    if (!pdfPreview || !canvas || !loading) {
+        console.error(`❌ PREVIEW: Missing PDF elements for ${fileId}`);
+        return;
+    }
+    
+    // Set up direct link
+    if (directLink) {
+        directLink.href = previewUrl;
+    }
+    
+    // Try to load PDF with PDF.js if available
+    if (typeof pdfjsLib !== 'undefined') {
+        try {
+            await renderPdfWithPdfJs(canvas, previewUrl);
+            loading.style.display = 'none';
+            pdfPreview.style.display = 'block';
+            console.log(`✅ PREVIEW: PDF rendered with PDF.js for ${fileId}`);
+            return;
+        } catch (error) {
+            console.warn(`⚠️ PREVIEW: PDF.js failed, using fallback:`, error);
+        }
+    }
+    
+    // Fallback: show PDF toolbar with direct link
+    console.log(`📄 PREVIEW: Using PDF fallback for ${fileId}`);
+    if (fallback) fallback.style.display = 'block';
+    canvas.style.display = 'none';
+    loading.style.display = 'none';
+    pdfPreview.style.display = 'block';
+}
+
+// Render PDF using PDF.js with text layer support
+async function renderPdfWithPdfJs(canvas, pdfUrl) {
+    console.log('🎨 RENDER: Starting PDF rendering with text layer support');
+    
+    const loadingTask = pdfjsLib.getDocument(pdfUrl);
+    const pdf = await loadingTask.promise;
+    const page = await pdf.getPage(1);
+    
+    const viewport = page.getViewport({ scale: 1.0 });
+    const context = canvas.getContext('2d');
+    
+    // Scale canvas to fit container
+    const containerWidth = canvas.parentElement.clientWidth - 20;
+    const scale = containerWidth / viewport.width;
+    const scaledViewport = page.getViewport({ scale });
+    
+    canvas.height = scaledViewport.height;
+    canvas.width = scaledViewport.width;
+    
+    const renderContext = {
+        canvasContext: context,
+        viewport: scaledViewport
+    };
+    
+    await page.render(renderContext).promise;
+    
+    // Render text layer for text selection
+    await renderTextLayer(page, scaledViewport, canvas);
+    
+    console.log('✅ RENDER: PDF and text layer rendered successfully');
+}
+
+// Render text layer for PDF text selection
+async function renderTextLayer(page, viewport, canvas) {
+    try {
+        // Extract fileId from canvas ID
+        const canvasId = canvas.id;
+        const fileId = canvasId.replace('pdf-canvas-', '');
+        const textLayerDiv = document.getElementById(`textLayer-${fileId}`);
+        
+        if (!textLayerDiv) {
+            console.log('⚠️ TEXT LAYER: Text layer div not found for', fileId);
+            return;
+        }
+        
+        const textContent = await page.getTextContent();
+        
+        // Clear existing text layer
+        textLayerDiv.innerHTML = '';
+        textLayerDiv.style.display = 'block';
+        
+        // Position text layer to match canvas
+        textLayerDiv.style.width = canvas.style.width || `${canvas.width}px`;
+        textLayerDiv.style.height = canvas.style.height || `${canvas.height}px`;
+        
+        // Create text layer using PDF.js renderTextLayer API
+        if (typeof pdfjsLib.renderTextLayer !== 'undefined') {
+            const textLayerRenderTask = pdfjsLib.renderTextLayer({
+                textContent: textContent,
+                container: textLayerDiv,
+                viewport: viewport,
+                textDivs: []
+            });
+            
+            await textLayerRenderTask.promise;
+            console.log('✅ TEXT LAYER: Rendered with renderTextLayer API');
+        } else {
+            // Fallback manual text layer creation
+            textContent.items.forEach((textItem, index) => {
+                const textElement = document.createElement('span');
+                textElement.textContent = textItem.str;
+                
+                // Transform and position the text element
+                const transform = pdfjsLib.Util.transform(viewport.transform, textItem.transform);
+                textElement.style.transform = `matrix(${transform.join(',')})`;
+                textElement.style.fontSize = `${transform[0]}px`;
+                
+                textLayerDiv.appendChild(textElement);
+            });
+            console.log('✅ TEXT LAYER: Rendered with fallback method');
+        }
+        
+    } catch (error) {
+        console.error('❌ TEXT LAYER: Failed to render text layer:', error);
+    }
+}
+
+// Toggle between drag mode and text selection mode
+function toggleTextMode(fileId) {
+    console.log('🔄 TOGGLE: Switching text mode for', fileId);
+    
+    const textModeBtn = document.getElementById(`textModeBtn-${fileId}`);
+    const pdfContainer = document.getElementById(`pdf-preview-${fileId}`);
+    const textLayer = document.getElementById(`textLayer-${fileId}`);
+    const canvas = document.getElementById(`pdf-canvas-${fileId}`);
+    
+    if (!textModeBtn || !pdfContainer || !textLayer || !canvas) {
+        console.error('❌ TOGGLE: Required elements not found for', fileId);
+        return;
+    }
+    
+    // Check current mode from button content
+    const isCurrentlyDragMode = textModeBtn.innerHTML.includes('PRZECIĄGNIJ');
+    
+    if (isCurrentlyDragMode) {
+        // Switch to TEXT mode
+        textModeBtn.innerHTML = '📝 TEXT';
+        textModeBtn.style.background = '#AFD117';
+        textModeBtn.title = 'Tryb zaznaczania tekstu - kliknij aby przełączyć na przeciąganie';
+        
+        // Enable text selection
+        textLayer.style.display = 'block';
+        textLayer.classList.add('textModeActive');
+        pdfContainer.classList.add('text-mode-active');
+        
+        console.log('✅ TOGGLE: Switched to TEXT mode for', fileId);
+    } else {
+        // Switch to DRAG mode
+        textModeBtn.innerHTML = '🖱️ PRZECIĄGNIJ';
+        textModeBtn.style.background = '#6c757d';
+        textModeBtn.title = 'Tryb przeciągania - kliknij aby przełączyć na zaznaczanie tekstu';
+        
+        // Disable text selection
+        textLayer.style.display = 'none';
+        textLayer.classList.remove('textModeActive');
+        pdfContainer.classList.remove('text-mode-active');
+        
+        console.log('✅ TOGGLE: Switched to DRAG mode for', fileId);
+    }
+}
+
+// Show error preview with fallback link
+function showErrorPreview(fileId, previewUrl, errorMessage) {
+    console.log(`❌ PREVIEW: Showing error preview for ${fileId}: ${errorMessage}`);
+    
+    const loading = document.querySelector(`#duplicate-comparison-${fileId} .preview-loading`);
+    const errorDiv = document.getElementById(`preview-error-${fileId}`);
+    const directLink = document.getElementById(`error-direct-link-${fileId}`);
+    
+    if (loading) loading.style.display = 'none';
+    
+    if (errorDiv) {
+        errorDiv.style.display = 'block';
+        
+        // Update error message if there's a specific container for it
+        const errorText = errorDiv.querySelector('small');
+        if (errorText) {
+            errorText.textContent = errorMessage;
+        }
+        
+        // Set up direct link if available
+        if (directLink && previewUrl) {
+            directLink.href = previewUrl;
+            directLink.style.display = 'inline-block';
+        } else if (directLink) {
+            directLink.style.display = 'none';
+        }
+    }
+}
+
+// Helper function to open PDF in new tab
+function openPdfInNewTab(fileId) {
+    const directLink = document.getElementById(`pdf-direct-link-${fileId}`);
+    if (directLink && directLink.href) {
+        window.open(directLink.href, '_blank');
+    }
+}
+
 </script>
+
+<!-- PDF.js for Context7 PDF Preview Support -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+// Configure PDF.js worker
+if (typeof pdfjsLib !== 'undefined') {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    console.log('✅ PDF.js loaded and configured for Context7 previews');
+} else {
+    console.warn('⚠️ PDF.js not available, PDF previews will use fallback');
+}
+</script>
+
 {% endblock %}

@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Ajenci</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.4">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <link rel="stylesheet" href="/static/css/agent-manager.css?v=2.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony - używa naturalnego body padding */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px; /* Reduced padding */
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+            margin-top: -90px; /* Jeszcze mniejszy margin - o 30px */
+        }
+
+        .header-title {
+            font-size: 16px; /* Smaller font */
+            font-weight: 600;
+            margin: 0;
+        }
+
+        /* Fix table styling */
+        .agents-container .card-title {
+            font-size: 16px; /* Smaller title */
+        }
+        
+        .agents-container th {
+            font-size: 13px; /* Smaller headers */
+            padding: 8px 12px;
+        }
+        
+        .agents-container td {
+            font-size: 13px; /* Smaller content */
+            padding: 8px 12px;
+        }
+
+        /* Szare nagłówki z zieloną linią - jak lokale - wzmocnione */
+        .agents-container .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+            font-size: 12px !important;
+            padding: 8px 12px !important;
+        }
+
+        /* Override any table-dark styles */
+        .agents-container .table-dark th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            border-color: #AFD117 !important;
+        }
+
+        /* Custom badge styles - text only, no background */
+        .room-count-badge {
+            color: #28a745; /* Dark green text */
+            font-weight: 600;
+            background: transparent !important;
+            border: none !important;
+            padding: 4px 8px;
+        }
+
+        .status-active {
+            color: #28a745; /* Green text for active */
+            font-weight: 600;
+        }
+
+        .status-inactive {
+            color: #dc3545; /* Red text for inactive */
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        /* ✅ PERFECT PATTERN: Summary cards - bardzo blada zieleń (10-15%) */
+        .summary-card-primary {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-success {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.12) 0%, rgba(175, 209, 23, 0.06) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-info {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.08) 0%, rgba(175, 209, 23, 0.04) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-warning {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.15) 0%, rgba(175, 209, 23, 0.08) 100%);
+            border-left: 4px solid #AFD117;
+        }
+
+        /* System automatycznie obsługuje responsive sidebar via body padding */
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header (jako element strony, nie fixed) -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-users"></i> Ajenci
+        </div>
+        <div class="header-actions">
+            <div class="input-group me-3" style="max-width: 250px;">
+                <span class="input-group-text bg-white">
+                    <i class="fas fa-search text-muted"></i>
+                </span>
+                <input type="text" id="headerSearchInput" class="form-control" placeholder="Szukaj ajentów...">
+                <button class="btn btn-outline-secondary" onclick="if(window.AgentManager) window.AgentManager.clearHeaderSearch()" title="Wyczyść">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <button class="google-btn" onclick="if(window.AgentManager) window.AgentManager.showAddModal()" style="background: #AFD117;">
+                <i class="fas fa-plus"></i> Dodaj ajenta
+            </button>
+            <button class="google-btn" onclick="if(window.AgentManager) window.AgentManager.refreshList()" style="background: #6563E3;">
+                <i class="fas fa-sync-alt"></i> Odśwież listę
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content (nie ma konfliktu z fixed headerem) -->
+    <main class="page-content">
+        <div class="agents-container">
+            <!-- Loading State -->
+            <div id="loadingIndicator" class="loading-state d-none">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Ładowanie...</span>
+                </div>
+                <span class="ms-2">Ładowanie ajentów...</span>
+            </div>
+            
+            <!-- Compact Summary Cards - bardzo blada zieleń, format "Ajenci: 10" wycentrowane -->
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <div class="card summary-card-primary" style="height: 50px; display: flex; align-items: center; justify-content: center; padding: 0 15px;">
+                        <span style="font-size: 14px; color: #495057;">Ajenci: <strong style="font-size: 18px; color: #AFD117;" id="totalAgentsCount">0</strong></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-success" style="height: 50px; display: flex; align-items: center; justify-content: center; padding: 0 15px;">
+                        <span style="font-size: 14px; color: #495057;">Aktywni: <strong style="font-size: 18px; color: #28a745;" id="activeAgentsCount">0</strong></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-info" style="height: 50px; display: flex; align-items: center; justify-content: center; padding: 0 15px;">
+                        <span style="font-size: 14px; color: #495057;">Firmy: <strong style="font-size: 18px; color: #17a2b8;" id="totalCompaniesCount">0</strong></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-warning" style="height: 50px; display: flex; align-items: center; justify-content: center; padding: 0 15px;">
+                        <span style="font-size: 14px; color: #495057;">Sale: <strong style="font-size: 18px; color: #ffc107;" id="totalRoomsCount">0</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agents Table -->
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="agentsTable">
+                            <thead>
+                                <tr>
+                                    <th>Ajent</th>
+                                    <th>Miasto</th>
+                                    <th>Firmy</th>
+                                    <th>Lokale</th>
+                                    <th>Sale</th>
+                                    <th>Status</th>
+                                    <th class="text-center">Akcje</th>
+                                </tr>
+                            </thead>
+                            <tbody id="agentsTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center py-4">
+                                        <i class="fas fa-spinner fa-spin"></i> Ładowanie ajentów...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Stats Cards -->
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="text-primary" id="totalAgents">0</h5>
+                            <small class="text-muted">Łącznie Ajentów</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="text-success" id="activeAgents">0</h5>
+                            <small class="text-muted">Aktywnych</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="text-info" id="totalCompanies">0</h5>
+                            <small class="text-muted">Firm</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h5 class="text-warning" id="totalRooms">0</h5>
+                            <small class="text-muted">Sal</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Agent Modal -->
+        <div class="modal fade" id="addAgentModal" tabindex="-1">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-user-plus text-primary"></i> Dodaj Nowego Ajenta
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    
+                    <div class="modal-body">
+                        <form id="addAgentForm">
+                            <!-- Personal Info -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="firstName" name="firstName" placeholder="Imię" required>
+                                        <label for="firstName">Imię *</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="lastName" name="lastName" placeholder="Nazwisko" required>
+                                        <label for="lastName">Nazwisko *</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="email" class="form-control" id="email" name="email" placeholder="Email" required>
+                                        <label for="email">Email *</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="city" name="city" placeholder="Miasto" required>
+                                        <label for="city">Miasto *</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Business Units Section -->
+                            <div class="card mt-4">
+                                <div class="card-header">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-building text-info"></i> Firmy i Lokale
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div id="businessUnitsContainer">
+                                        <!-- Business units will be added here -->
+                                    </div>
+                                    <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="window.AgentManager.addBusinessUnit()">
+                                        <i class="fas fa-plus"></i> Dodaj Firmę
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Settings -->
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <select class="form-select" id="billingMode" name="billingMode">
+                                            <option value="separate">Oddzielne faktury (jedna per firma)</option>
+                                            <option value="consolidated">Skonsolidowana faktura</option>
+                                        </select>
+                                        <label for="billingMode">Tryb Fakturowania</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check mt-3">
+                                        <input class="form-check-input" type="checkbox" id="active" name="active" checked>
+                                        <label class="form-check-label" for="active">
+                                            Aktywny ajent
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times"></i> Anuluj
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="window.AgentManager.submitAgent()">
+                            <i class="fas fa-save"></i> Zapisz Ajenta
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Agent Modal -->
+        <div class="modal fade" id="editAgentModal" tabindex="-1">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="fas fa-user-edit text-primary"></i> Edytuj Ajenta
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    
+                    <div class="modal-body">
+                        <form id="editAgentForm">
+                            <input type="hidden" id="editAgentId" name="agentId">
+                            
+                            <!-- Personal Info -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="editFirstName" name="firstName" placeholder="Imię" required>
+                                        <label for="editFirstName">Imię *</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="editLastName" name="lastName" placeholder="Nazwisko" required>
+                                        <label for="editLastName">Nazwisko *</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="email" class="form-control" id="editEmail" name="email" placeholder="Email" required>
+                                        <label for="editEmail">Email *</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <input type="text" class="form-control" id="editCity" name="city" placeholder="Miasto" required>
+                                        <label for="editCity">Miasto *</label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Business Units Section -->
+                            <div class="card mt-4">
+                                <div class="card-header">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-building text-info"></i> Firmy i Lokale
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div id="editBusinessUnitsContainer">
+                                        <!-- Business units will be loaded here -->
+                                    </div>
+                                    <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="window.AgentManager.addBusinessUnitEdit()">
+                                        <i class="fas fa-plus"></i> Dodaj Firmę
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Settings -->
+                            <div class="row mt-3">
+                                <div class="col-md-6">
+                                    <div class="form-floating">
+                                        <select class="form-select" id="editBillingMode" name="billingMode">
+                                            <option value="separate">Oddzielne faktury (jedna per firma)</option>
+                                            <option value="consolidated">Skonsolidowana faktura</option>
+                                        </select>
+                                        <label for="editBillingMode">Tryb Fakturowania</label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check mt-3">
+                                        <input class="form-check-input" type="checkbox" id="editActive" name="active">
+                                        <label class="form-check-label" for="editActive">
+                                            Aktywny ajent
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times"></i> Anuluj
+                        </button>
+                        <button type="button" class="btn btn-primary" onclick="window.AgentManager.updateAgent()">
+                            <i class="fas fa-save"></i> Zapisz Zmiany
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container position-fixed top-0 end-0 p-3">
+            <div id="successToast" class="toast text-bg-success" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body" id="successMessage">Success message</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+            
+            <div id="errorToast" class="toast text-bg-danger" role="alert">
+                <div class="d-flex">
+                    <div class="toast-body" id="errorMessage">Error message</div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script src="/static/js/agent-manager.js?v=2.1"></script>
+    <script>
+        // Debug and fallback initialization
+        window.addEventListener('load', function() {
+            console.log('🔍 NEW UI: Window loaded, checking AgentManager...');
+            
+            if (!window.AgentManager) {
+                console.log('⚠️ AgentManager not found, creating manually...');
+                window.AgentManager = new AgentManager();
+            }
+            
+            // Force load agents after 1 second
+            setTimeout(() => {
+                console.log('🔄 Force loading agents...');
+                if (window.AgentManager && window.AgentManager.loadAgents) {
+                    window.AgentManager.loadAgents();
+                }
+            }, 1000);
+        });
+
+        console.log('📋 NEW UI: Script loaded in ajenci_new_ui.html');
+        
+        // showRoomAvailability function for location dropdown
+        window.showRoomAvailability = function(lokalName, prefix) {
+            console.log('🏢 showRoomAvailability called:', lokalName, prefix);
+            
+            if (!lokalName) {
+                return;
+            }
+            
+            // Fetch location details from API
+            fetch('/api/filter-options/lokale')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.lokale) {
+                        const lokal = data.lokale.find(l => l.nazwa === lokalName);
+                        if (lokal) {
+                            // Show room availability info
+                            const info = `Sale dostępne: ${lokal.sale_total || lokal.sale || 0}`;
+                            console.log('🏢 Room info:', info);
+                            
+                            // Try to find a container to show the info
+                            const containers = [
+                                `#${prefix}RoomInfo`,
+                                '.room-availability-info',
+                                '.location-info'
+                            ];
+                            
+                            for (const selector of containers) {
+                                const container = document.querySelector(selector);
+                                if (container) {
+                                    container.innerHTML = `<small class="text-muted">${info}</small>`;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Error fetching room availability:', error);
+                });
+        };
+    </script>
+
+    <!-- Business Unit Template -->
+    <template id="businessUnitTemplate">
+        <div class="business-unit-row" style="background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; position: relative;">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="text" class="form-control company-name" required>
+                        <label>Nazwa podmiotu *</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input type="text" class="form-control csv-id" required>
+                        <label>ID CSV (przychody) *</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-8">
+                    <div class="form-floating">
+                        <select class="form-select location" required onchange="showRoomAvailability(this.value, 'business')">
+                            <option value="">Wybierz lokalizację</option>
+                            {% for lokal in lokale %}
+                            <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>
+                            {% endfor %}
+                        </select>
+                        <label>Lokalizacja *</label>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-floating">
+                        <input type="number" class="form-control room-count" step="0.5" min="0" required>
+                        <label>Liczba sal *</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Możesz podać ułamkowe wartości sal (np. 0.5 dla współdzielonej sali)
+                </small>
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="window.AgentManager.removeBusinessUnit(this)">
+                    <i class="fas fa-trash me-1"></i>Usuń
+                </button>
+            </div>
+        </div>
+    </template>
+
+</body>
+</html>

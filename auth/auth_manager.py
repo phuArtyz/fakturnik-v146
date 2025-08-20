@@ -1,25 +1,28 @@
 """
-Auth Manager - Simple authentication system for Fakturnik
-Created: 2025-07-23
+Auth Manager - Database-driven authentication system for Fakturnik v2.0
+Created: 2025-07-23, Updated: 2025-08-06
 Author: Claude
 """
 
 import json
 import os
 import logging
+import sqlite3
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import session, g, redirect, url_for, flash, request
 from werkzeug.security import generate_password_hash, check_password_hash
+import string
+import secrets
 
 logger = logging.getLogger(__name__)
 
 class AuthManager:
-    """Simple authentication manager with JSON storage"""
+    """Database-driven authentication manager with SQLite storage"""
     
     def __init__(self, app=None):
         self.app = app
-        self.users_file = 'data/users.json'
+        self.db_path = 'data/fakturnik.db'
         self._users_cache = None
         self._cache_timestamp = None
         self.cache_duration = 60  # Cache for 60 seconds
@@ -51,46 +54,110 @@ class AuthManager:
             )
     
     def _load_users(self):
-        """Load users from JSON file with caching"""
+        """Load users from database with caching"""
         # Check cache first
         if self._users_cache and self._cache_timestamp:
             if datetime.now() - self._cache_timestamp < timedelta(seconds=self.cache_duration):
                 return self._users_cache
         
-        # Load from file
-        if not os.path.exists(self.users_file):
-            logger.info(f"📁 Creating users file: {self.users_file}")
-            self._save_users({})
-            return {}
-        
+        # Load from database
         try:
-            with open(self.users_file, 'r', encoding='utf-8') as f:
-                users = json.load(f)
-                self._users_cache = users
-                self._cache_timestamp = datetime.now()
-                return users
-        except Exception as e:
-            logger.error(f"❌ Error loading users: {e}")
-            return {}
-    
-    def _save_users(self, users):
-        """Save users to JSON file"""
-        try:
-            os.makedirs(os.path.dirname(self.users_file), exist_ok=True)
-            with open(self.users_file, 'w', encoding='utf-8') as f:
-                json.dump(users, f, indent=2, ensure_ascii=False)
+            conn = sqlite3.connect(self.db_path)
+            conn.row_factory = sqlite3.Row  # Access columns by name
+            cursor = conn.cursor()
             
-            # Update cache
+            cursor.execute('''
+                SELECT username, email, password_hash, first_name, last_name, 
+                       full_name, role, permissions, active, created_at, last_login,
+                       agent_id, city, user_type
+                FROM users 
+                WHERE active = 1
+            ''')
+            
+            rows = cursor.fetchall()
+            conn.close()
+            
+            # Convert to dict format for compatibility
+            users = {}
+            for row in rows:
+                username = row['username']
+                users[username] = {
+                    'id': username,
+                    'username': row['username'],
+                    'email': row['email'],
+                    'password_hash': row['password_hash'],
+                    'first_name': row['first_name'] or '',
+                    'last_name': row['last_name'] or '',
+                    'full_name': row['full_name'] or row['username'],
+                    'role': row['role'],
+                    'permissions': json.loads(row['permissions']) if row['permissions'] else [],
+                    'active': bool(row['active']),
+                    'created_at': row['created_at'],
+                    'last_login': row['last_login'],
+                    'agent_id': row['agent_id'],
+                    'city': row['city'],
+                    'user_type': row['user_type'] or 'centrala'
+                }
+            
             self._users_cache = users
             self._cache_timestamp = datetime.now()
+            return users
             
-            logger.info(f"✅ Saved {len(users)} users")
-            return True
         except Exception as e:
-            logger.error(f"❌ Error saving users: {e}")
+            logger.error(f"❌ Error loading users from database: {e}")
+            return {}
+    
+    def _save_user(self, user_data):
+        """Save single user to database"""
+        try:
+            conn = sqlite3.connect(self.db_path)
+            cursor = conn.cursor()
+            
+            permissions_json = json.dumps(user_data.get('permissions', []))
+            
+            cursor.execute('''
+                INSERT OR REPLACE INTO users 
+                (username, email, password_hash, first_name, last_name, full_name,
+                 role, permissions, active, created_at, last_login, agent_id, city, user_type)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ''', (
+                user_data['username'],
+                user_data['email'],
+                user_data['password_hash'],
+                user_data.get('first_name', ''),
+                user_data.get('last_name', ''),
+                user_data.get('full_name', user_data['username']),
+                user_data['role'],
+                permissions_json,
+                1 if user_data.get('active', True) else 0,
+                user_data.get('created_at', datetime.now().isoformat()),
+                user_data.get('last_login'),
+                user_data.get('agent_id'),
+                user_data.get('city'),
+                user_data.get('user_type', 'centrala')
+            ))
+            
+            conn.commit()
+            conn.close()
+            
+            # Clear cache to force reload
+            self._users_cache = None
+            self._cache_timestamp = None
+            
+            logger.info(f"✅ Saved user: {user_data['username']}")
+            return True
+            
+        except Exception as e:
+            logger.error(f"❌ Error saving user: {e}")
             return False
     
-    def create_user(self, username, email, password, first_name='', last_name='', role='user', permissions=None, **kwargs):
+    def generate_random_password(self, length=8):
+        """Generate secure random password"""
+        alphabet = string.ascii_letters + string.digits
+        password = ''.join(secrets.choice(alphabet) for _ in range(length))
+        return password
+    
+    def create_user(self, username, email, password, first_name='', last_name='', role='user', permissions=None, user_type='centrala', **kwargs):
         """Create new user with full name and optional extra fields"""
         users = self._load_users()
         
@@ -112,50 +179,48 @@ class AuthManager:
             'permissions': permissions or self._get_default_permissions(role),
             'created_at': datetime.now().isoformat(),
             'last_login': None,
-            'active': True
+            'active': True,
+            'user_type': user_type
         }
         
         # Add any extra fields (like agent_id, city, etc.)
         user.update(kwargs)
         
-        users[username] = user
-        
-        if self._save_users(users):
-            logger.info(f"✅ Created user: {username} ({role})")
+        if self._save_user(user):
+            logger.info(f"✅ Created user: {username} ({role}, {user_type})")
             return True
         
         return False
     
     def _get_default_permissions(self, role):
-        """Get default permissions for role"""
+        """Get default permissions for role - 4-tier RBAC system"""
         permissions = {
             'admin': [
-                # Faktury - wszystkie uprawnienia
+                # Wszystkie uprawnienia systemu
                 'view_all_invoices', 'view_own_invoices', 'add_invoices', 
                 'edit_invoices', 'delete_invoices', 'verify_invoices',
-                # Zarządzanie
                 'manage_users', 'manage_categories', 'manage_locations',
                 'view_settings', 'manage_settings', 'export_data',
-                # Interfejs
                 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse',
-                'view_advanced_table', 'use_bulk_actions'
+                'view_advanced_table', 'use_bulk_actions', 'view_dropzone',
+                'access_admin_panel', 'manage_billing', 'view_all_reports'
             ],
-            'centrala': [
-                # Faktury - rozszerzone
+            'manager': [
+                # Zarządzanie zespołem ajentów i pełny dostęp do faktur
                 'view_all_invoices', 'add_invoices', 'edit_invoices', 'verify_invoices',
-                'export_data', 'view_advanced_table',
-                # Interfejs
-                'view_sidebar_stats', 'view_sidebar_bilanse'
+                'export_data', 'view_advanced_table', 'use_bulk_actions',
+                'view_sidebar_stats', 'view_sidebar_bilanse', 'view_dropzone',
+                'manage_team_agents', 'view_team_reports', 'manage_locations'
             ],
             'agent': [
-                # Faktury - tylko własne
+                # Dostęp do własnych lokali i faktur
                 'view_own_invoices', 'add_invoices', 'edit_own_invoices',
-                # Rozliczenia
-                'view_own_bilanse'
+                'view_own_bilanse', 'view_own_reports', 'export_own_data',
+                'view_assigned_locations', 'upload_receipts'
             ],
-            'user': [
-                # Faktury - podstawowe
-                'view_own_invoices', 'add_invoices', 'edit_own_invoices'
+            'viewer': [
+                # Tylko odczyt przypisanych faktur
+                'view_assigned_invoices', 'view_own_data', 'export_assigned_data'
             ]
         }
         return permissions.get(role, [])
@@ -179,8 +244,7 @@ class AuthManager:
         
         # Update last login
         user['last_login'] = datetime.now().isoformat()
-        users[username] = user
-        self._save_users(users)
+        self._save_user(user)
         
         logger.info(f"✅ User logged in: {username}")
         return user
@@ -213,8 +277,15 @@ class AuthManager:
             g.user = users.get(user_id)
     
     def _inject_user(self):
-        """Inject user into template context"""
-        return dict(current_user=g.get('user'))
+        """Inject user and auth helpers into template context"""
+        return dict(
+            current_user=g.get('user'),
+            user_has_permission=self.has_permission,
+            user_role=self.get_user_role(),
+            can_view_all_invoices=self.can_view_all_invoices(),
+            can_manage_users=self.can_manage_users(),
+            can_access_dropzone=self.can_access_dropzone()
+        )
     
     # Decorators
     def login_required(self, f):
@@ -293,8 +364,7 @@ class AuthManager:
             last = user.get('last_name', '')
             user['full_name'] = f"{first} {last}".strip() or username
         
-        users[username] = user
-        return self._save_users(users)
+        return self._save_user(user)
     
     def list_users(self):
         """List all users (without passwords)"""
@@ -308,3 +378,55 @@ class AuthManager:
             safe_users.append(safe_user)
         
         return safe_users
+    
+    # Convenience role-specific decorators
+    def admin_required(self, f):
+        """Decorator: require admin role"""
+        return self.role_required('admin')(f)
+    
+    def manager_required(self, f):
+        """Decorator: require manager role or higher"""
+        return self.role_required('admin', 'manager')(f)
+    
+    def agent_required(self, f):
+        """Decorator: require agent role or higher"""
+        return self.role_required('admin', 'manager', 'agent')(f)
+    
+    def viewer_required(self, f):
+        """Decorator: require any authenticated user"""
+        return self.role_required('admin', 'manager', 'agent', 'viewer')(f)
+    
+    # Permission-based helpers
+    def can_view_all_invoices(self):
+        """Check if current user can view all invoices"""
+        if not g.get('user'):
+            return False
+        permissions = g.user.get('permissions', [])
+        return 'view_all_invoices' in permissions
+    
+    def can_manage_users(self):
+        """Check if current user can manage users"""
+        if not g.get('user'):
+            return False
+        permissions = g.user.get('permissions', [])
+        return 'manage_users' in permissions
+    
+    def can_access_dropzone(self):
+        """Check if current user can access dropzone"""
+        if not g.get('user'):
+            return False
+        permissions = g.user.get('permissions', [])
+        return 'view_dropzone' in permissions
+    
+    def get_user_role(self):
+        """Get current user's role"""
+        if not g.get('user'):
+            return None
+        return g.user.get('role')
+    
+    def has_permission(self, permission):
+        """Check if current user has specific permission"""
+        if not g.get('user'):
+            return False
+        permissions = g.user.get('permissions', [])
+        return permission in permissions

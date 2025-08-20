@@ -1,0 +1,886 @@
+{% extends "ajenci/base_dashboard.html" %}
+
+{% block page_title %}Dashboard - {{ agent.firstName }} {{ agent.lastName }}{% endblock %}
+
+{% block extra_head %}
+<style>
+/* Override base template's flexbox layout with Bootstrap grid */
+.dashboard-layout {
+    display: block !important; /* Override flexbox from base */
+}
+
+/* Force business units table to use full width */
+.business-units-section {
+    width: 100% !important;
+}
+
+.business-units-section .table-responsive {
+    width: 100% !important;
+}
+
+#businessUnitsTable {
+    width: 100% !important;
+    min-width: 100% !important;
+}
+
+/* Ensure columns expand properly */
+#businessUnitsTable th,
+#businessUnitsTable td {
+    padding: 8px 12px !important;
+    white-space: normal !important;
+    word-wrap: break-word !important;
+}
+</style>
+{% endblock %}
+
+{% block page_header %}
+<div class="page-header">
+    <div class="header-title">
+        <i class="fas fa-user-tie"></i>
+        {{ agent.firstName }} {{ agent.lastName }}
+    </div>
+    <div class="header-subtitle">
+        <i class="fas fa-envelope me-2"></i>{{ agent.email }}
+        <span class="ms-4">
+            <i class="fas fa-building me-2"></i>{{ business_units|length }} {{ 'podmiot' if business_units|length == 1 else 'podmioty' if business_units|length <= 4 else 'podmiotów' }}
+        </span>
+        <span class="ms-4">
+            <i class="fas fa-calendar me-2"></i>Aktywny od {{ agent.createdAt[:10] if agent.createdAt else 'N/A' }}
+        </span>
+    </div>
+</div>
+{% endblock %}
+
+{% block main_content %}
+<!-- Two Column Layout: 65% Bilanse | 35% Podmioty+Stats -->
+<div class="row">
+    <!-- LEFT COLUMN: Bilanse (65%) -->
+    <div class="col-md-8">
+        <!-- Bilanse Section -->
+        <div class="bilanse-section">
+            <div class="d-flex justify-content-between align-items-center mb-3" style="min-height: 48px;">
+                <h3 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 1.5rem; font-weight: 600; margin: 0; line-height: 1.5;">
+                    <i class="fas fa-balance-scale me-2"></i>Bilanse okresowe
+                </h3>
+                <div style="align-self: center;">
+                    <span class="badge bg-secondary me-2" style="font-family: 'TransformaSans', sans-serif;">
+                        {{ agent.period_balances|length }} okresów
+                    </span>
+                    <button class="btn btn-outline-secondary btn-sm me-2" onclick="refreshBalances()" title="Odśwież bilanse">
+                        <i class="fas fa-sync-alt"></i> Odśwież
+                    </button>
+                    <button class="btn" style="background: linear-gradient(135deg, #AFD117 0%, #8bb300 100%); color: white; font-size: 12px; padding: 6px 12px; border: none; border-radius: 4px;" onclick="recalculateBalances()" title="Przelicz wszystkie bilanse">
+                        <i class="fas fa-calculator"></i> Przelicz bilanse
+                    </button>
+                </div>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table" style="font-size: 13px;">
+                    <thead style="background-color: #AFD117; color: white;">
+                        <tr>
+                            <th style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">Okres</th>
+                            <th style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">Bilans okresu</th>
+                            <th style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">Saldo narastająco</th>
+                            <th style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">Stan</th>
+                            <th style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">Akcje</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for balance in agent.period_balances[:5] %}
+                        <tr>
+                            <td style="font-family: 'TransformaSans', sans-serif; font-size: 13px; font-weight: 600;">
+                                {{ balance.period_display }}
+                            </td>
+                            <td style="font-family: 'TransformaSans', sans-serif; font-size: 13px; color: {{ '#28a745' if balance.period_balance >= 0 else '#dc3545' }};">
+                                {{ '{:,.2f}'.format(balance.period_balance) }}zł
+                            </td>
+                            <td style="font-family: 'TransformaSans', sans-serif; font-size: 13px; font-weight: 600; color: {{ '#28a745' if balance.cumulative_balance >= 0 else '#dc3545' }};">
+                                {{ '{:,.2f}'.format(balance.cumulative_balance) }}zł
+                            </td>
+                            <td style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                {% if balance.cumulative_balance > 0 %}
+                                    <span class="badge" style="background-color: #28a745; color: white; font-size: 11px;">Do faktury</span>
+                                {% elif balance.cumulative_balance < 0 %}
+                                    <span class="badge" style="background-color: #dc3545; color: white; font-size: 11px;">Dług</span>
+                                {% else %}
+                                    <span class="badge" style="background-color: #6c757d; color: white; font-size: 11px;">Rozliczony</span>
+                                {% endif %}
+                            </td>
+                            <td style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-secondary btn-sm" onclick="showPeriodDetails('{{ balance.period_code }}')" title="Szczegóły">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    {% if g.user.permissions and ('all' in g.user.permissions or 'edit_balances' in g.user.permissions) %}
+                                    <button class="btn btn-outline-warning btn-sm" onclick="editPeriodBalance('{{ balance.period_code }}')" title="Koryguj">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center" style="font-family: 'TransformaSans', sans-serif; color: #6c757d; font-size: 13px; padding: 2rem;">
+                                <i class="fas fa-calculator fa-2x mb-3" style="color: #dee2e6;"></i>
+                                <div>Brak bilansów</div>
+                                <div style="font-size: 12px; margin-top: 0.5rem;">Bilanse będą generowane automatycznie po dodaniu przychodów</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if agent.period_balances|length > 5 %}
+            <div class="text-center mt-2">
+                <button class="btn btn-outline-secondary btn-sm me-2" onclick="showAllBalances()" style="font-family: 'TransformaSans', sans-serif;">
+                    <i class="fas fa-list me-1"></i>Zobacz wszystkie ({{ agent.period_balances|length }})
+                </button>
+            </div>
+            {% endif %}
+            
+            {% if agent.period_balances %}
+            <div class="text-center mt-3">
+                <button class="btn btn-primary btn-sm" onclick="generateInvoiceIfNeeded()" style="background-color: #AFD117; border-color: #AFD117; font-family: 'TransformaSans', sans-serif;">
+                    <i class="fas fa-file-invoice me-1"></i>Generuj fakturę
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- RIGHT COLUMN: Podmioty + Statystyki (35%) -->
+    <div class="col-md-4">
+        <!-- Business Units Section -->
+        <div class="business-units-section mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3" style="min-height: 48px;">
+                <h3 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 1.5rem; font-weight: 600; margin: 0; line-height: 1.5;">
+                    <i class="fas fa-building me-2"></i>Podmioty
+                </h3>
+                <button class="btn btn-brand btn-sm" onclick="showAddUnitModal()" style="align-self: center;">
+                    <i class="fas fa-plus me-1"></i>Dodaj
+                </button>
+            </div>
+
+            <!-- Business Units Table -->
+            <div class="table-responsive">
+                <table class="table mb-0" id="businessUnitsTable" style="font-size: 12px; width: 100%; table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="font-family: 'TransformaSans', sans-serif; font-size: 12px; width: 25%; min-width: 60px;">ID</th>
+                            <th style="font-family: 'TransformaSans', sans-serif; font-size: 12px; width: 45%; min-width: 120px;">Nazwa</th>
+                            <th style="font-family: 'TransformaSans', sans-serif; font-size: 12px; width: 30%; min-width: 80px;">Akcje</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for unit in business_units %}
+                        <tr data-unit-id="{{ unit.id or unit.csvId }}" style="border-bottom: 1px solid #dee2e6;">
+                            <td style="font-family: 'TransformaSans', sans-serif; color: black; font-size: 11px;">
+                                <code style="font-family: 'TransformaSans', sans-serif; color: black; font-size: 11px;">{{ unit.csvId or unit.id }}</code>
+                            </td>
+                            <td style="font-family: 'TransformaSans', sans-serif; color: black; font-size: 11px; font-weight: 600;">
+                                {{ unit.name }}
+                                <div style="font-size: 10px; color: #6c757d;">{{ '{:,.0f}'.format(unit.total_recent) }}zł</div>
+                            </td>
+                            <td style="font-family: 'TransformaSans', sans-serif; font-size: 11px;">
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="viewUnit('{{ unit.id or unit.csvId }}')" title="Szczegóły" style="font-family: 'TransformaSans', sans-serif; font-size: 10px;">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="editUnit('{{ unit.id or unit.csvId }}')" title="Edytuj" style="font-family: 'TransformaSans', sans-serif; font-size: 10px;">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center" style="font-family: 'TransformaSans', sans-serif; color: #6c757d; font-size: 11px; padding: 1rem;">
+                                <i class="fas fa-building fa-2x mb-2" style="color: #dee2e6;"></i>
+                                <div>Brak podmiotów</div>
+                                <div style="font-size: 10px; margin-top: 0.5rem;">Użyj przycisku "Dodaj"</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Statystyki Section - Now separate box under Podmioty -->
+        <div class="statystyki-section">
+            <h4 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 1.5rem; margin-bottom: 1rem; font-weight: 600;">
+                <i class="fas fa-chart-line me-2"></i>Statystyki
+            </h4>
+            
+            <div class="stat-item mb-3" style="background: #f8f9fa; padding: 0.75rem; border-radius: 6px;">
+                <span class="stat-label" style="font-family: 'TransformaSans', sans-serif; font-size: 11px; color: #6c757d;">Łączny przychód (obecny okres):</span>
+                <div class="stat-value" style="font-family: 'TransformaSans', sans-serif; font-size: 14px; font-weight: 600; color: #143134;">{{ '{:,.0f}'.format(agent.total_revenue_current or 0) }}zł</div>
+                {% if agent.revenue_breakdown and agent.revenue_breakdown|length > 1 %}
+                <div style="font-size: 10px; color: #6c757d; font-style: italic; margin-top: 4px;">
+                    {% for breakdown in agent.revenue_breakdown %}
+                    <div>{{ breakdown.unit_name }} (ID {{ breakdown.csv_id }}): {{ '{:,.0f}'.format(breakdown.amount) }}zł</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="stat-item mb-3" style="background: #f8f9fa; padding: 0.75rem; border-radius: 6px;">
+                <span class="stat-label" style="font-family: 'TransformaSans', sans-serif; font-size: 11px; color: #6c757d;">Status:</span>
+                <div class="stat-value" style="font-family: 'TransformaSans', sans-serif; font-size: 12px; font-weight: 600; color: {{ '#28a745' if agent.active else '#dc3545' }};">
+                    <i class="fas fa-circle me-1" style="font-size: 8px;"></i>
+                    {{ 'Aktywny' if agent.active else 'Nieaktywny' }}
+                </div>
+            </div>
+            
+            {% if business_units|length > 1 %}
+            <div class="stat-item mb-3" style="background: #f8f9fa; padding: 0.75rem; border-radius: 6px;">
+                <span class="stat-label" style="font-family: 'TransformaSans', sans-serif; font-size: 11px; color: #6c757d;">Tryb rozliczania:</span>
+                <div class="stat-value" style="font-family: 'TransformaSans', sans-serif; font-size: 11px;">
+                    {% if agent.billing_mode == 'separate' %}
+                        <i class="fas fa-layer-group me-1"></i>Osobne bilanse
+                    {% else %}
+                        <i class="fas fa-calculator me-1"></i>Sumowany bilans
+                    {% endif %}
+                </div>
+                <div style="font-size: 9px; color: #6c757d; margin-top: 2px;">
+                    {% if agent.billing_mode == 'separate' %}
+                        Każdy podmiot oddzielnie
+                    {% else %}
+                        Wszystkie podmioty razem
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block sidebar_stats %}
+<!-- Override base template's sidebar_stats block to prevent duplicate stats -->
+{% endblock %}
+
+{% block modals %}
+<!-- Add Unit Modal - Elegant UI -->
+<div class="modal fade" id="addUnitModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="border: none; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+            <!-- Elegant Header with Gradient -->
+            <div class="modal-header" style="background: linear-gradient(135deg, #143134 0%, #1a4044 100%); color: white; border: none; padding: 1.5rem 2rem;">
+                <div class="d-flex align-items-center">
+                    <div style="background: rgba(175, 209, 23, 0.2); width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px;">
+                        <i class="fas fa-plus" style="color: #AFD117; font-size: 18px;"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title" style="font-family: 'TransformaSans', sans-serif; font-size: 16px; font-weight: 600; margin: 0;">
+                            Dodaj podmiot
+                        </h5>
+                        <div style="font-size: 12px; opacity: 0.8; margin-top: 2px;">
+                            Wprowadź dane nowego podmiotu dla {{ agent.first_name }} {{ agent.last_name }}
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" style="filter: brightness(0) invert(1);"></button>
+            </div>
+            <!-- Modal Body with Better Spacing -->
+            <div class="modal-body" style="padding: 2rem; background: #fafbfc;">
+                <form id="addUnitForm">
+                    <input type="hidden" id="agentId" value="{{ agent.id }}">
+                    
+                    <!-- Basic Information Section -->
+                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #AFD117;">
+                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                            <i class="fas fa-info-circle me-2" style="color: #AFD117;"></i>Informacje podstawowe
+                        </h6>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="unitName" name="name" required style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="unitName" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Nazwa podmiotu *</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="unitCsvId" name="csvId" required style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="unitCsvId" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">CSV ID (przychody) *</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="unitNip" name="nip" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="unitNip" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">NIP (opcjonalnie)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <!-- Spacer dla przyszłych pól -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Location Configuration Section -->
+                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #9995FA;">
+                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                            <i class="fas fa-map-marker-alt me-2" style="color: #9995FA;"></i>Lokalizacja i sale
+                        </h6>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-8">
+                                <div class="form-floating">
+                                    <select class="form-select" id="unitLocation" name="lokal" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;" onchange="showRoomAvailability(this.value, 'unit')">
+                                        <option value="">Wybierz lokalizację</option>
+                                        <!-- Opcje będą ładowane dynamicznie -->
+                                    </select>
+                                    <label for="unitLocation" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Lokalizacja</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control" id="unitRoomCount" name="roomCount" step="0.5" min="0" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="unitRoomCount" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Liczba sal</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="unitRoomInfo" class="alert" style="background: linear-gradient(45deg, #e3f2fd 0%, #f3e5f5 100%); border: 1px solid #e1bee7; border-radius: 6px; padding: 12px; margin: 0; display: none;">
+                            <div style="display: flex; align-items: center;">
+                                <i class="fas fa-info-circle" style="color: #9995FA; font-size: 14px; margin-right: 8px;"></i>
+                                <span style="font-family: 'TransformaSans', sans-serif; font-size: 11px; color: #143134;" id="unitRoomInfoText">
+                                    Wybierz lokalizację aby zobaczyć dostępne sale
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Address Section -->
+                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #F4C1E9;">
+                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                            <i class="fas fa-map me-2" style="color: #F4C1E9;"></i>Adres (opcjonalnie)
+                        </h6>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input type="text" class="form-control" id="unitUlica" name="ulica" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="unitUlica" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Ulica</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-floating mb-3">
+                                    <input type="text" class="form-control" id="unitKodPocztowy" name="kod_pocztowy" placeholder="00-000" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="unitKodPocztowy" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Kod pocztowy</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-floating mb-3">
+                                    <input type="text" class="form-control" id="unitMiasto" name="miasto" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="unitMiasto" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Miasto</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <!-- Elegant Footer -->
+            <div class="modal-footer" style="background: white; border: none; padding: 1.5rem 2rem; border-top: 1px solid #e9ecef;">
+                <button type="button" class="btn" data-bs-dismiss="modal" style="background: #6c757d; color: white; font-family: 'TransformaSans', sans-serif; font-size: 12px; padding: 8px 20px; border-radius: 6px; border: none;">
+                    <i class="fas fa-times me-2"></i>Anuluj
+                </button>
+                <button type="button" class="btn" onclick="saveUnit()" style="background: linear-gradient(135deg, #AFD117 0%, #9BC015 100%); color: white; font-family: 'TransformaSans', sans-serif; font-size: 12px; padding: 8px 20px; border-radius: 6px; border: none; box-shadow: 0 2px 8px rgba(175, 209, 23, 0.3);">
+                    <i class="fas fa-save me-2"></i>Zapisz podmiot
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Unit Modal - Elegant UI -->
+<div class="modal fade" id="editUnitModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="border: none; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+            <!-- Elegant Header with Gradient -->
+            <div class="modal-header" style="background: linear-gradient(135deg, #143134 0%, #1a4044 100%); color: white; border: none; padding: 1.5rem 2rem;">
+                <div class="d-flex align-items-center">
+                    <div style="background: rgba(175, 209, 23, 0.2); width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px;">
+                        <i class="fas fa-edit" style="color: #AFD117; font-size: 18px;"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title" style="font-family: 'TransformaSans', sans-serif; font-size: 16px; font-weight: 600; margin: 0;">
+                            Edytuj podmiot
+                        </h5>
+                        <div style="font-size: 12px; opacity: 0.8; margin-top: 2px;">
+                            Modyfikuj dane wybranego podmiotu
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" style="filter: brightness(0) invert(1);"></button>
+            </div>
+            <!-- Modal Body with Better Spacing -->
+            <div class="modal-body" style="padding: 2rem; background: #fafbfc;">
+                <form id="editUnitForm">
+                    <input type="hidden" id="editAgentId" value="{{ agent.id }}">
+                    <input type="hidden" id="editUnitId">
+                    
+                    <!-- Basic Information Section -->
+                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #AFD117;">
+                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                            <i class="fas fa-info-circle me-2" style="color: #AFD117;"></i>Informacje podstawowe
+                        </h6>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="editUnitName" required style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="editUnitName" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Nazwa podmiotu *</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="editUnitCsvId" required style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="editUnitCsvId" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">CSV ID (przychody) *</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control" id="editUnitNip" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="editUnitNip" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">NIP (opcjonalnie)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <!-- Spacer -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Location Configuration Section -->
+                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #9995FA;">
+                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                            <i class="fas fa-map-marker-alt me-2" style="color: #9995FA;"></i>Lokalizacja i sale
+                        </h6>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-8">
+                                <div class="form-floating">
+                                    <select class="form-select" id="editUnitLocation" onchange="showEditRoomAvailability()" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                        <option value="">Wybierz lokalizację...</option>
+                                    </select>
+                                    <label for="editUnitLocation" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Lokalizacja *</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control" id="editUnitRoomCount" step="0.5" min="0" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="editUnitRoomCount" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Liczba sal *</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="editRoomAvailability" class="alert" style="background: linear-gradient(45deg, #e3f2fd 0%, #f3e5f5 100%); border: 1px solid #e1bee7; border-radius: 6px; padding: 12px; margin: 0; display: none;">
+                            <div style="display: flex; align-items: center;">
+                                <i class="fas fa-info-circle" style="color: #9995FA; font-size: 14px; margin-right: 8px;"></i>
+                                <span style="font-family: 'TransformaSans', sans-serif; font-size: 11px; color: #143134;" id="editRoomAvailabilityText">
+                                    Informacje o dostępnych salach
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Address Section -->
+                    <div class="section-group" style="background: white; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #F4C1E9;">
+                        <h6 style="font-family: 'TransformaSans', sans-serif; color: #143134; font-size: 14px; font-weight: 600; margin-bottom: 1rem;">
+                            <i class="fas fa-map me-2" style="color: #F4C1E9;"></i>Adres (opcjonalnie)
+                        </h6>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input type="text" class="form-control" id="editUnitUlica" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="editUnitUlica" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Ulica</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-floating mb-3">
+                                    <input type="text" class="form-control" id="editUnitKodPocztowy" placeholder="00-000" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="editUnitKodPocztowy" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Kod pocztowy</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="form-floating mb-3">
+                                    <input type="text" class="form-control" id="editUnitMiasto" style="font-family: 'TransformaSans', sans-serif; font-size: 13px;">
+                                    <label for="editUnitMiasto" style="font-family: 'TransformaSans', sans-serif; font-size: 12px;">Miasto</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <!-- Elegant Footer -->
+            <div class="modal-footer" style="background: white; border: none; padding: 1.5rem 2rem; border-top: 1px solid #e9ecef;">
+                <button type="button" class="btn" data-bs-dismiss="modal" style="background: #6c757d; color: white; font-family: 'TransformaSans', sans-serif; font-size: 12px; padding: 8px 20px; border-radius: 6px; border: none;">
+                    <i class="fas fa-times me-2"></i>Anuluj
+                </button>
+                <button type="button" class="btn" onclick="saveEditedUnit()" style="background: linear-gradient(135deg, #AFD117 0%, #9BC015 100%); color: white; font-family: 'TransformaSans', sans-serif; font-size: 12px; padding: 8px 20px; border-radius: 6px; border: none; box-shadow: 0 2px 8px rgba(175, 209, 23, 0.3);">
+                    <i class="fas fa-save me-2"></i>Zapisz zmiany
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Modal functions
+    function showAddUnitModal() {
+        document.getElementById('addUnitForm').reset();
+        const modal = new bootstrap.Modal(document.getElementById('addUnitModal'));
+        modal.show();
+    }
+    
+    async function saveUnit() {
+        const form = document.getElementById('addUnitForm');
+        const formData = new FormData(form);
+        
+        const data = {
+            name: formData.get('name') || document.getElementById('unitName').value,
+            csvId: formData.get('csvId') || document.getElementById('unitCsvId').value,
+            lokal: formData.get('lokal') || document.getElementById('unitLocation').value,
+            roomCount: parseFloat(formData.get('roomCount') || document.getElementById('unitRoomCount').value) || 0,
+            ulica: formData.get('ulica') || document.getElementById('unitUlica').value || '',
+            kod_pocztowy: formData.get('kod_pocztowy') || document.getElementById('unitKodPocztowy').value || '',
+            miasto: formData.get('miasto') || document.getElementById('unitMiasto').value || ''
+        };
+        
+        if (!data.name || !data.csvId) {
+            alert('Proszę wypełnić wymagane pola (nazwa i CSV ID)');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/ajenci/{{ agent.id }}/business-units`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                bootstrap.Modal.getInstance(document.getElementById('addUnitModal')).hide();
+                location.reload(); // Odśwież stronę
+            } else {
+                alert('Błąd: ' + (result.error || 'Nie udało się dodać podmiotu'));
+            }
+        } catch (error) {
+            alert('Błąd sieci: ' + error.message);
+        }
+    }
+    
+    async function viewUnit(unitId) {
+        await loadUnitData(unitId);
+        
+        // Zablokuj wszystkie pola
+        const modal = document.getElementById('editUnitModal');
+        const inputs = modal.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.readOnly = true;
+            input.disabled = true;
+        });
+        
+        // Zmień tytuł i ukryj przycisk zapisu
+        modal.querySelector('.modal-title').innerHTML = '<i class="fas fa-eye me-2"></i>Szczegóły podmiotu';
+        modal.querySelector('[onclick="saveEditedUnit()"]').style.display = 'none';
+        
+        const modalInstance = new bootstrap.Modal(modal);
+        modalInstance.show();
+        
+        // Przywróć po zamknięciu
+        modal.addEventListener('hidden.bs.modal', function resetModal() {
+            inputs.forEach(input => {
+                input.readOnly = false;
+                input.disabled = false;
+            });
+            modal.querySelector('.modal-title').innerHTML = '<i class="fas fa-edit me-2"></i>Edytuj podmiot';
+            modal.querySelector('[onclick="saveEditedUnit()"]').style.display = 'inline-block';
+            modal.removeEventListener('hidden.bs.modal', resetModal);
+        });
+    }
+    
+    async function editUnit(unitId) {
+        await loadUnitData(unitId);
+        const modal = new bootstrap.Modal(document.getElementById('editUnitModal'));
+        modal.show();
+    }
+    
+    async function loadUnitData(unitId) {
+        try {
+            const response = await fetch(`/api/ajenci/{{ agent.id }}/business-units/${unitId}`, {
+                credentials: 'same-origin'
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                const unit = result.business_unit;
+                document.getElementById('editUnitId').value = unit.id;
+                document.getElementById('editUnitName').value = unit.name || '';
+                document.getElementById('editUnitCsvId').value = unit.csv_id || '';
+                document.getElementById('editUnitNip').value = unit.nip || '';
+                document.getElementById('editUnitLocation').value = unit.location_name || '';
+                document.getElementById('editUnitRoomCount').value = unit.room_count || '';
+                document.getElementById('editUnitUlica').value = unit.ulica || '';
+                document.getElementById('editUnitKodPocztowy').value = unit.kod_pocztowy || '';
+                document.getElementById('editUnitMiasto').value = unit.miasto || '';
+                
+                // Załaduj dostępne lokalizacje do selecta
+                await loadLocations('editUnitLocation');
+                // Ustaw wybraną lokalizację
+                document.getElementById('editUnitLocation').value = unit.location_name || '';
+                // Pokaż dostępne sale
+                showEditRoomAvailability();
+            } else {
+                alert('Błąd: ' + (result.error || 'Nie udało się załadować danych podmiotu'));
+            }
+        } catch (error) {
+            alert('Błąd sieci: ' + error.message);
+        }
+    }
+    
+    async function saveEditedUnit() {
+        const unitId = document.getElementById('editUnitId').value;
+        const data = {
+            name: document.getElementById('editUnitName').value,
+            csvId: document.getElementById('editUnitCsvId').value,
+            nip: document.getElementById('editUnitNip').value,
+            lokal: document.getElementById('editUnitLocation').value,
+            roomCount: parseFloat(document.getElementById('editUnitRoomCount').value) || 0,
+            ulica: document.getElementById('editUnitUlica').value,
+            kodPocztowy: document.getElementById('editUnitKodPocztowy').value,
+            miasto: document.getElementById('editUnitMiasto').value
+        };
+        
+        if (!data.name || !data.csvId) {
+            alert('Proszę wypełnić wymagane pola (nazwa i ID podmiotu)');
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/api/ajenci/{{ agent.id }}/business-units/${unitId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(data)
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                bootstrap.Modal.getInstance(document.getElementById('editUnitModal')).hide();
+                location.reload();
+            } else {
+                alert('Błąd: ' + (result.error || 'Nie udało się zaktualizować podmiotu'));
+            }
+        } catch (error) {
+            alert('Błąd sieci: ' + error.message);
+        }
+    }
+    
+    // ===== BILLING FUNCTIONS =====
+    
+    function showPeriodDetails(periodCode) {
+        // TODO: Otworzyć modal z szczegółami okresu (przychody + koszty jak w arkuszu Excel)
+        alert(`Szczegóły okresu ${periodCode} - TODO: implementacja modal z kalkulacjami`);
+    }
+    
+    function editPeriodBalance(periodCode) {
+        // TODO: Modal korygowania bilansów dla administratorów
+        alert(`Korygowanie bilansów ${periodCode} - tylko dla administratorów`);
+    }
+    
+    function generateInvoiceIfNeeded() {
+        // TODO: Generowanie faktury na podstawie dodatniego salda
+        const agent = '{{ agent.firstName }} {{ agent.lastName }}';
+        alert(`Generowanie faktury dla ${agent} - TODO: implementacja`);
+    }
+    
+    function showAllBalances() {
+        // TODO: Przekierowanie do strony z wszystkimi bilansami lub modal
+        window.location.href = `/ajenci/{{ agent_url_name }}/bilanse`;
+    }
+    
+    // ===== LOKALIZACJE FUNCTIONS =====
+    
+    async function loadLocations(selectId) {
+        try {
+            const response = await fetch('/api/filter-options/lokale', {
+                credentials: 'same-origin'
+            });
+            
+            const result = await response.json();
+            const select = document.getElementById(selectId);
+            
+            // Wyczyść opcje (oprócz pierwszej "Wybierz...")
+            select.innerHTML = '<option value="">Wybierz lokalizację...</option>';
+            
+            if (result.lokale) {
+                result.lokale.forEach(lokal => {
+                    const option = document.createElement('option');
+                    option.value = lokal.nazwa;
+                    option.textContent = `${lokal.nazwa} (${lokal.sale_male + lokal.sale_duze} sal)`;
+                    option.dataset.salesMale = lokal.sale_male;
+                    option.dataset.salesDuze = lokal.sale_duze;
+                    option.dataset.salesTotal = lokal.sale_male + lokal.sale_duze;
+                    select.appendChild(option);
+                });
+            }
+        } catch (error) {
+            console.error('Błąd ładowania lokalizacji:', error);
+        }
+    }
+    
+    function showEditRoomAvailability() {
+        const select = document.getElementById('editUnitLocation');
+        const roomDisplay = document.getElementById('editRoomAvailability');
+        
+        if (!select.value) {
+            roomDisplay.style.display = 'none';
+            return;
+        }
+        
+        const selectedOption = select.options[select.selectedIndex];
+        const salesTotal = selectedOption.dataset.salesTotal;
+        const salesMale = selectedOption.dataset.salesMale;
+        const salesDuze = selectedOption.dataset.salesDuze;
+        
+        if (salesTotal) {
+            roomDisplay.innerHTML = `<i class="fas fa-info-circle text-info me-1"></i>Dostępne sale: ${salesMale} małe + ${salesDuze} duże = ${salesTotal} łącznie`;
+            roomDisplay.style.display = 'block';
+            
+            // Ustaw maksymalną liczbę sal
+            const roomCountInput = document.getElementById('editUnitRoomCount');
+            roomCountInput.max = salesTotal;
+        } else {
+            roomDisplay.style.display = 'none';
+        }
+    }
+    
+    // ================================================================
+    // BALANCE RECALCULATION FUNCTIONS
+    // ================================================================
+    
+    async function refreshBalances() {
+        try {
+            console.log('🔄 Refreshing balances...');
+            
+            // Show loading state
+            const refreshBtn = document.querySelector('[onclick="refreshBalances()"]');
+            const originalHtml = refreshBtn.innerHTML;
+            refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Odświeżanie...';
+            refreshBtn.disabled = true;
+            
+            // Simply reload the page to get fresh data
+            window.location.reload();
+            
+        } catch (error) {
+            console.error('❌ Error refreshing balances:', error);
+            alert('Błąd odświeżania bilansów: ' + error.message);
+            
+            // Restore button state
+            const refreshBtn = document.querySelector('[onclick="refreshBalances()"]');
+            refreshBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Odśwież';
+            refreshBtn.disabled = false;
+        }
+    }
+    
+    async function recalculateBalances() {
+        try {
+            console.log('🧮 Recalculating balances...');
+            
+            // Confirm action
+            if (!confirm('Czy na pewno chcesz przeliczyć wszystkie bilanse dla tego ajenta?\n\nTo może potrwać kilka sekund.')) {
+                return;
+            }
+            
+            // Show loading state
+            const calcBtn = document.querySelector('[onclick="recalculateBalances()"]');
+            const originalHtml = calcBtn.innerHTML;
+            calcBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Przeliczanie...';
+            calcBtn.disabled = true;
+            
+            // Get agent ID from URL or page data
+            const agentId = {{ agent.id }};
+            
+            // Call recalculation API
+            const response = await fetch(`/api/ajenci/${agentId}/bilanse/generate`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    force_recalculate: true,
+                    clear_cache: true
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok && result.success) {
+                console.log('✅ Balances recalculated successfully');
+                
+                // Show success message
+                const successMsg = document.createElement('div');
+                successMsg.className = 'alert alert-success alert-dismissible fade show';
+                successMsg.innerHTML = `
+                    <strong>✅ Bilanse zostały przeliczone!</strong><br>
+                    Przeliczono ${result.periods_count || 'wszystkie'} okresów dla ajenta ${result.agent_name || ''}.
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Insert before bilanse section
+                const bilanseSection = document.querySelector('.bilanse-section');
+                bilanseSection.parentNode.insertBefore(successMsg, bilanseSection);
+                
+                // Reload page after 2 seconds to show updated data
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+                
+            } else {
+                throw new Error(result.error || 'Nieznany błąd przeliczania');
+            }
+            
+        } catch (error) {
+            console.error('❌ Error recalculating balances:', error);
+            alert('Błąd przeliczania bilansów: ' + error.message);
+            
+            // Restore button state
+            const calcBtn = document.querySelector('[onclick="recalculateBalances()"]');
+            calcBtn.innerHTML = '<i class="fas fa-calculator"></i> Przelicz bilanse';
+            calcBtn.disabled = false;
+        }
+    }
+    
+    // ================================================================
+    // INITIALIZATION
+    // ================================================================
+    
+    // Załaduj lokale gdy strona się załaduje
+    document.addEventListener('DOMContentLoaded', function() {
+        // Załaduj lokale do obu selectów
+        loadLocations('unitLocation');
+        loadLocations('editUnitLocation');
+        
+        console.log('✅ Agent Dashboard initialized with balance recalculation');
+    });
+</script>
+{% endblock %}

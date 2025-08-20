@@ -1,8 +1,9 @@
-/* Unified Sidebar Styles */
+/* Unified Sidebar Styles - Override Bootstrap */
 body {
     padding-left: 200px;
     transition: padding-left 0.3s ease;
     margin: 0;
+    box-sizing: border-box;
 }
 
 body.sidebar-collapsed {
@@ -18,7 +19,7 @@ body.sidebar-collapsed {
     background: #143134;
     z-index: 1001;
     transition: width 0.3s ease;
-    overflow: hidden;
+    overflow-y: auto;
 }
 
 .sidebar.collapsed {
@@ -79,7 +80,7 @@ body.sidebar-collapsed {
     text-decoration: none;
     transition: all 0.2s ease;
     border-left: 3px solid transparent;
-    font-size: 14px !important;
+    font-size: 14px;
 }
 
 .nav-link:hover {
@@ -147,6 +148,88 @@ body.sidebar-collapsed {
     color: #d63031;
 }
 
+/* Submenu styles */
+.nav-item.has-submenu {
+    position: relative;
+}
+
+.submenu-arrow {
+    margin-left: auto;
+    transition: transform 0.3s ease;
+    font-size: 12px !important;
+}
+
+.nav-item.has-submenu.open .submenu-arrow {
+    transform: rotate(180deg);
+}
+
+.submenu {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+    background: #0f2628;
+}
+
+.nav-item.has-submenu.open .submenu {
+    max-height: 300px;
+}
+
+.submenu-link {
+    display: flex;
+    align-items: center;
+    padding: 8px 15px 8px 40px;
+    color: #b2bec3;
+    text-decoration: none;
+    font-size: 13px;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.submenu-link:hover {
+    background: #1f4044;
+    color: #AFD117;
+    text-decoration: none;
+}
+
+.submenu-link.active {
+    background: #AFD117;
+    color: #143134;
+    font-weight: 500;
+}
+
+.submenu-link.disabled {
+    color: #6c757d;
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.submenu-link.disabled:hover {
+    background: transparent;
+    color: #6c757d;
+}
+
+.submenu-link i {
+    width: 16px;
+    margin-right: 8px;
+    font-size: 12px;
+}
+
+.coming-soon {
+    margin-left: auto;
+    font-size: 10px;
+    color: #6c757d;
+    font-style: italic;
+}
+
+/* Collapsed sidebar - hide submenu */
+.sidebar.collapsed .submenu {
+    display: none;
+}
+
+.sidebar.collapsed .submenu-arrow {
+    display: none;
+}
+
 /* Compact Header Bar */
 .compact-header {
     position: fixed;
@@ -211,16 +294,27 @@ body.sidebar-collapsed .compact-header {
     border-color: #A9C81E;
 }
 
+/* User greeting in header */
+.user-greeting {
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 8px 16px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
 /* Main content adjustment */
 .main-content {
-    margin-top: 60px;
+    margin-top: 80px;
     padding: 30px;
     min-height: 100vh;
 }
 
 /* Container adjustment for upload page */
 .container {
-    margin-top: 60px;
+    margin-top: 20px;
     padding: 20px;
 }
 

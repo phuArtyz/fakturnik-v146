@@ -6,7 +6,6 @@ from openai import OpenAI
 
 from config.settings import OPENAI_API_KEY
 from utils.text_utils import extract_bank_account_number
-from services.currency_service import detect_currency_from_text, get_exchange_rate
 
 logger = logging.getLogger(__name__)
 openai_client = OpenAI(api_key=OPENAI_API_KEY)
@@ -39,12 +38,19 @@ def generate_smart_description_with_ai(text, line_items=""):
 def analyze_invoice_with_ai(text):
     """OpenAI fallback - pełna analiza"""
     try:
-        prompt = f"""🔧 FIX: Analizujesz polską fakturę. UWAGA - wyciągnij dane SPRZEDAWCY (nie nabywcy!):
-        
-        INSTRUKCJE:
-        - kontrahent = NAZWA SPRZEDAWCY (firma która wystawia fakturę)
-        - nip = NIP SPRZEDAWCY (może być z prefiksem PL)
-        - kwoty: upewnij się że brutto > netto i brutto > vat
+        prompt = f"""🔧 FIX: Analizujesz polską fakturę. KLUCZOWE: wyciągnij kwoty z sekcji PODSUMOWANIA!
+
+        INSTRUKCJE PRIORYTETOWE:
+        1. NAJPIERW szukaj kwot w sekcjach: "RAZEM", "SUMA", "DO ZAPŁATY", "PODSUMOWANIE"
+        2. Ignoruj kwoty z pierwszych pozycji faktury - one nie pokazują całości
+        3. kontrahent = NAZWA SPRZEDAWCY (firma która wystawia fakturę, nie nabywcy!)
+        4. nip = NIP SPRZEDAWCY (może być z prefiksem PL)
+        5. kwoty: ZAWSZE brutto > netto i brutto > vat
+
+        PRIORYTET KWOT:
+        - Sekcja "RAZEM" / "DO ZAPŁATY" = najwyższa pewność
+        - Tabele z trzema kwotami (netto|vat|brutto) = wysoka pewność  
+        - Pojedyncze pozycje faktury = niska pewność (ostatnia opcja)
         - termin płatności szukaj jako "Termin płatności", "Due date"
         
         Zwróć JSON:
@@ -54,9 +60,9 @@ def analyze_invoice_with_ai(text):
             "kontrahent": "PEŁNA NAZWA SPRZEDAWCY (nie nabywcy!)",
             "nip": "10 cyfr NIP sprzedawcy (usuń PL jeśli jest)",
             "przedmiot": "krótki opis towaru/usługi z faktury (max 50 znaków)",
-            "kwota_netto": "liczba netto (mniejsza od brutto)",
-            "vat": "kwota VAT",
-            "brutto": "kwota brutto (największa)",
+            "kwota_netto": "liczba netto z SEKCJI PODSUMOWANIA (mniejsza od brutto)",
+            "vat": "kwota VAT z SEKCJI PODSUMOWANIA",
+            "brutto": "kwota brutto z SEKCJI PODSUMOWANIA (największa)",
             "numer_konta": "numer konta sprzedawcy",
             "termin_platnosci": "YYYY-MM-DD terminu płatności lub null"
         }}
@@ -83,7 +89,30 @@ def analyze_invoice_with_ai(text):
             end = result.rfind('}') + 1
             result = result[start:end]
         
-        parsed_result = json.loads(result)
+        # 🚀 SERENA FIX: Better error handling for invalid JSON from OpenAI
+        try:
+            if not result.strip():
+                logger.error("❌ Empty response from OpenAI")
+                return None
+                
+            parsed_result = json.loads(result)
+            
+            # Basic validation - ensure we have at least a kontrahent
+            if not parsed_result or not isinstance(parsed_result, dict):
+                logger.error("❌ Invalid response format from OpenAI")
+                return None
+                
+            if not parsed_result.get('kontrahent'):
+                logger.warning("⚠️ No kontrahent in OpenAI response, might be low-quality OCR")
+                # Don't fail immediately - could be a paragon with minimal data
+                
+        except json.JSONDecodeError as e:
+            logger.error(f"❌ Błąd OpenAI JSON parsing: {e}")
+            logger.error(f"❌ Raw OpenAI response: '{result[:200]}...'")
+            return None
+        except Exception as e:
+            logger.error(f"❌ Błąd OpenAI processing: {e}")
+            return None
 
 
         if 'nip' in parsed_result and parsed_result['nip']:
@@ -100,25 +129,6 @@ def analyze_invoice_with_ai(text):
                 
                 if is_our_nip:
                     logger.warning(f"🚫 ODRZUCAM OpenAI NIP - to NASZ NIP: {nip_clean}")
-                # Sprawdź czy to nie nasza firma lub rachunek kadrowy
-                kontrahent = parsed_result.get("kontrahent", "")
-                if "Artyz" in kontrahent:
-                    # Sprawdź czy to rachunek kadrowy (zawiera imię i nazwisko)
-                    import re
-                    has_person_name = bool(re.search(r"[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+\s+[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+", kontrahent))
-                    rachunek_kadrowy = "rachunek" in text.lower() and has_person_name
-                    
-                    if rachunek_kadrowy:
-                        # Wyciągnij imię i nazwisko zamiast nazwy firmy
-                        name_match = re.search(r"([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+\s+[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)", kontrahent)
-                        if name_match:
-                            parsed_result["kontrahent"] = name_match.group(1)
-                            logger.info(f"📝 Rachunek kadrowy - wyciągnięto imię: {name_match.group(1)}")
-                        else:
-                            parsed_result["kontrahent"] = "Do uzupełnienia - sprawdź imię i nazwisko"
-                    else:
-                        logger.warning(f"🚫 ODRZUCAM fakturę - to NASZA FIRMA: {kontrahent}")
-                        parsed_result["kontrahent"] = "Do uzupełnienia - nasze faktury kosztowe"
                     parsed_result["nip"] = "Do uzupełnienia"
                 else:
                     logger.info(f"✅ OpenAI NIP sprzedawcy OK: {nip_clean}")
@@ -135,27 +145,27 @@ def analyze_invoice_with_ai(text):
                 parsed_result['termin_platnosci'] = payment_due
                 logger.info(f"✅ OpenAI fallback: termin płatności {payment_due}")
         
+        # 🚀 SERENA FIX: Check if this is a paragon and auto-configure
+        from processors.invoice_processor import detect_paragon
+        is_paragon = detect_paragon(text)
+        
+        if is_paragon:
+            logger.info("🚀 SERENA: OpenAI detected paragon - setting auto-config")
+            parsed_result['typ'] = 'Paragon'  # 🚀 SERENA: Use 'Paragon' as defined in system_memory.py
+            parsed_result['is_paragon'] = True
+            parsed_result['status_platnosci'] = 'Opłacona'  # Auto-mark as paid
+            parsed_result['termin_platnosci'] = ''          # Clear payment terms
+            parsed_result['numer_konta'] = ''               # Clear bank account
+            # Set default categories for receipts
+            parsed_result['kategoria'] = parsed_result.get('kategoria', 'Koszty centrala')
+            parsed_result['typ_kosztu'] = parsed_result.get('typ_kosztu', 'Zmienny')
+            parsed_result['lokal'] = parsed_result.get('lokal', 'CENTRALA')
+        else:
+            parsed_result['is_paragon'] = False
+
         # 🆕 AUTO-SET: Dodaj data_dodania jako bieżącą datę (dla consistency z upload)
         from datetime import datetime
         parsed_result['data_dodania'] = datetime.now().strftime('%Y-%m-%d')
-        # Define amount fields for processing
-        amount_fields = ["kwota_netto", "vat", "brutto"]
-
-        # Currency detection (no auto-conversion)
-        detected_currency = detect_currency_from_text(text)
-        if detected_currency and detected_currency != "PLN":
-            logger.info(f"Detected foreign currency: {detected_currency}")
-            # Store currency info for modal decision
-            parsed_result["detected_currency"] = detected_currency
-            parsed_result["original_amounts"] = {
-                "kwota_netto": parsed_result.get("kwota_netto"),
-                "vat": parsed_result.get("vat"),
-                "brutto": parsed_result.get("brutto")
-            }
-            parsed_result["needs_currency_confirmation"] = True
-        else:
-            parsed_result["detected_currency"] = "PLN"
-            parsed_result["needs_currency_confirmation"] = False
         
         # 🆕 FALLBACK: Jeśli przedmiot jest pusty lub nieprawidłowy, użyj domyślnego
         if not parsed_result.get('przedmiot') or len(str(parsed_result.get('przedmiot', '')).strip()) < 3:

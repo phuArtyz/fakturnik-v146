@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Admin Bilanse</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+            margin-top: 20px; /* Bezpieczny margin */
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* ✅ PERFECT PATTERN: Summary cards - bardzo blada zieleń */
+        .summary-card-primary {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-success {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.12) 0%, rgba(175, 209, 23, 0.06) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-info {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.08) 0%, rgba(175, 209, 23, 0.04) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-warning {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.15) 0%, rgba(175, 209, 23, 0.08) 100%);
+            border-left: 4px solid #AFD117;
+        }
+
+        .summary-card-content {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 15px;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .summary-card-number {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .summary-card-primary .summary-card-number { color: #AFD117; }
+        .summary-card-success .summary-card-number { color: #28a745; }
+        .summary-card-info .summary-card-number { color: #17a2b8; }
+        .summary-card-warning .summary-card-number { color: #ffc107; }
+
+        /* Table styling */
+        .table th {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+        
+        .table td {
+            font-size: 13px;
+            padding: 8px 12px;
+        }
+
+        /* ✅ PERFECT PATTERN: Szare nagłówki z zieloną linią */
+        .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+        }
+        
+        /* Backward compatibility for table-dark class */
+        .table-dark th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        .google-btn.secondary {
+            background: #6c757d;
+            border-color: #6c757d;
+        }
+
+        .google-btn.info {
+            background: #007bff;
+            border-color: #007bff;
+        }
+
+        .google-btn.success {
+            background: #28a745;
+            border-color: #28a745;
+        }
+
+        /* Status indicator styles */
+        #statusIndicator {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        /* Agents table styling */
+        .agents-table-container {
+            background: #ffffff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .agents-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .agents-table-container {
+            overflow-x: auto;
+        }
+
+        .agents-table th {
+            background: #f8f9fa;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #2d3436;
+            border-bottom: 2px solid #e9ecef;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .agents-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .agents-table tr:hover {
+            background: #f8f9fa;
+            cursor: pointer;
+        }
+
+        .agents-table tr.clickable:hover {
+            background: #e3f2fd;
+        }
+
+        .amount {
+            font-weight: 600;
+            text-align: right;
+        }
+
+        .amount.positive {
+            color: #28a745;
+        }
+
+        .amount.negative {
+            color: #dc3545;
+        }
+
+        .amount.zero {
+            color: #6c757d;
+        }
+
+        .action-btn {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 6px 8px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #495057;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            background: #AFD117;
+            color: white;
+            border-color: #AFD117;
+            transform: translateY(-1px);
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #AFD117;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 20px;
+            opacity: 0.3;
+        }
+
+        /* Period input styling */
+        .period-input {
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            width: 130px;
+            background: white;
+        }
+
+        /* Modal styling */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 1000px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-calculator"></i> Admin: Bilanse Miesięczne
+        </div>
+        <div class="header-actions">
+            <!-- Quick Period Buttons -->
+            <div style="display: flex; gap: 3px;">
+                <button class="google-btn secondary" onclick="loadPreviousPeriod()" style="padding: 6px 8px; font-size: 12px;" title="Poprzedni okres">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button class="google-btn success" onclick="loadCurrentPeriod()" style="padding: 6px 10px; font-size: 12px;" title="Aktualny okres">
+                    <i class="fas fa-calendar-day"></i> Aktualny
+                </button>
+                <button class="google-btn secondary" onclick="loadNextPeriod()" style="padding: 6px 8px; font-size: 12px;" title="Następny okres">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+            
+            <!-- Period Input -->
+            <div style="position: relative;">
+                <input type="text" id="periodInput" class="period-input" placeholder="15.06.25-14.07.25" value="">
+                <button onclick="togglePeriodDropdown()" style="position: absolute; right: 2px; top: 50%; transform: translateY(-50%); border: none; background: none; padding: 0 8px; cursor: pointer;">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div id="periodDropdown" style="display: none; position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; max-height: 200px; overflow-y: auto;">
+                </div>
+            </div>
+            
+            <button class="google-btn" onclick="calculateAllBalances()">
+                <i class="fas fa-calculator"></i> Oblicz
+            </button>
+            
+            <button class="google-btn info" onclick="recalculateBalances()" title="Przelicz ponownie">
+                <i class="fas fa-redo"></i>
+            </button>
+            
+            <button class="google-btn secondary" onclick="checkBillingStatus()" title="Sprawdź status">
+                <i class="fas fa-info-circle"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content -->
+    <main class="page-content">
+        <!-- ✅ PERFECT PATTERN: Summary Cards -->
+        <div class="row mb-3">
+            <div class="col-md-2">
+                <div class="card summary-card-primary summary-card-content">
+                    <span>Ajenci: <span class="summary-card-number" id="totalAgents">-</span></span>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card summary-card-success summary-card-content">
+                    <span>Przychody: <span class="summary-card-number" id="totalRevenues">-</span></span>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card summary-card-info summary-card-content">
+                    <span>Koszty: <span class="summary-card-number" id="totalCosts">-</span></span>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card summary-card-warning summary-card-content">
+                    <span>Bilans: <span class="summary-card-number" id="totalBalance">-</span></span>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card summary-card-primary summary-card-content">
+                    <span>Faktury: <span class="summary-card-number" id="totalInvoices">-</span></span>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card summary-card-warning summary-card-content">
+                    <span>Status: <span class="summary-card-number" id="statusIndicator" style="font-size: 12px;">🔄</span></span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- OLD Dropzone Style Summary Cards (REPLACED ABOVE) -->
+        <div class="summary-cards" style="display: none;">
+            <!-- OLD CARDS MOVED TO PERFECT PATTERN ABOVE -->
+        </div>
+        
+        <!-- Agents Table -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-users"></i> Bilanse Ajentów
+                </h5>
+            </div>
+            
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Ajent</th>
+                                <th>Miasto</th>
+                                <th style="text-align: right;">Obecny miesiąc</th>
+                                <th style="text-align: right;">Saldo narastające</th>
+                                <th style="text-align: center;">Faktura</th>
+                                <th style="text-align: center;">STAN</th>
+                                <th style="text-align: center;">Akcje</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agentsTableBody">
+                            <tr>
+                                <td colspan="7" class="empty-state">
+                                    <i class="fas fa-calculator"></i><br>
+                                    Wprowadź okres i kliknij "Oblicz bilanse"
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Agent Details Modal -->
+    <div id="agentDetailsModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Szczegóły ajenta</h3>
+                <button class="modal-close" onclick="closeAgentDetailsModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="agentDetailsBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Period Details Modal -->
+    <div id="periodDetailsModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 900px;">
+            <div class="modal-header">
+                <h3 id="periodModalTitle">Szczegóły okresu</h3>
+                <button class="modal-close" onclick="closePeriodDetailsModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="periodDetailsBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Correction Modal -->
+    <div id="manualCorrectionModal" class="modal" style="display: none;">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h3 id="correctionModalTitle">Korekta ręczna bilansów</h3>
+                <button class="modal-close" onclick="closeManualCorrectionModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="correctionModalBody">
+                <!-- Content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script>
+        // Smart period management functions will be loaded on DOMContentLoaded below
+
+        function calculateAllBalances() {
+            const period = document.getElementById('periodInput').value.trim();
+            
+            if (!period) {
+                alert('Wprowadź okres rozliczeniowy');
+                return;
+            }
+            
+            showLoading('Obliczanie bilansów wszystkich ajentów...');
+            
+            fetch(`/api/admin/bilanse/calculate-all/${period}`)
+                .then(response => response.json())
+                .then(data => {
+                    hideLoading();
+                    
+                    if (data.success) {
+                        displayBillingResults(data);
+                        updateStatusBar(data.summary);
+                    } else {
+                        alert(`Błąd: ${data.error}`);
+                    }
+                })
+                .catch(error => {
+                    hideLoading();
+                    alert(`Błąd połączenia: ${error.message}`);
+                });
+        }
+
+        function recalculateBalances() {
+            const period = document.getElementById('periodInput').value.trim();
+            
+            if (!period) {
+                alert('Wprowadź okres rozliczeniowy');
+                return;
+            }
+            
+            if (!confirm(`Czy na pewno chcesz przeliczyć bilanse za okres ${period}?`)) {
+                return;
+            }
+            
+            showLoading('Przeliczanie bilansów...');
+            
+            fetch('/api/admin/bilanse/recalculate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    period: period,
+                    agent_ids: [] // Empty = wszyscy ajenci
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                
+                if (data.success) {
+                    alert(`Przeliczono ${data.recalculated_count} ajentów. Błędów: ${data.errors_count}`);
+                    calculateAllBalances(); // Odśwież wyniki
+                } else {
+                    alert(`Błąd: ${data.error}`);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                alert(`Błąd połączenia: ${error.message}`);
+            });
+        }
+
+        function checkBillingStatus() {
+            const period = document.getElementById('periodInput').value.trim() || '15.06.25-14.07.25';
+            
+            fetch(`/api/admin/bilanse/status/${period}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayStatusInfo(data.status);
+                    }
+                })
+                .catch(error => {
+                    console.error('Błąd sprawdzania statusu:', error);
+                });
+        }
+
+        function displayBillingResults(data) {
+            const tableBody = document.getElementById('agentsTableBody');
+            const agents = data.agents || [];
+            
+            if (agents.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="empty-state">
+                            <i class="fas fa-calculator"></i><br>
+                            Brak danych bilansowych<br>
+                            <small>Sprawdź czy przychody zostały wgrane za okres ${data.period}</small>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tableBody.innerHTML = agents.map(agent => {
+                const balanceClass = agent.monthly_balance > 0 ? 'positive' : 
+                                   agent.monthly_balance < 0 ? 'negative' : 'zero';
+                
+                // Mock cumulative balance (previous + current) 
+                const cumulative_balance = agent.monthly_balance * 1.2; // Mock - will be from real cumulative data
+                const cumulativeClass = cumulative_balance > 0 ? 'positive' : cumulative_balance < 0 ? 'negative' : 'zero';
+                
+                // Determine invoice status
+                let invoiceStatus = '';
+                let invoiceClass = '';
+                if (agent.invoices_to_generate > 0) {
+                    invoiceStatus = `${formatCurrency(cumulative_balance)} - Do wystawienia`;
+                    invoiceClass = 'invoice-pending';
+                } else {
+                    invoiceStatus = cumulative_balance > 0 ? 'Brak należności' : 'Saldo ujemne';
+                    invoiceClass = cumulative_balance > 0 ? 'invoice-none' : 'invoice-negative';
+                }
+                
+                // STAN indicator
+                let stanStatus = '';
+                let stanClass = '';
+                if (cumulative_balance > 0) {
+                    stanStatus = formatCurrency(cumulative_balance);
+                    stanClass = 'positive';
+                } else if (cumulative_balance < 0) {
+                    stanStatus = formatCurrency(Math.abs(cumulative_balance));
+                    stanClass = 'negative';
+                } else {
+                    stanStatus = '0,00 zł';
+                    stanClass = 'zero';
+                }
+                
+                return `
+                    <tr class="clickable" onclick="showAgentDetails(${agent.agent_id}, '${data.period}')">
+                        <td>
+                            <strong>${agent.agent_name}</strong><br>
+                            <small style="color: #666;">${agent.business_units_count} firm${agent.business_units_count > 1 ? 'y' : 'a'} • ${agent.total_rooms || 0} sal</small>
+                        </td>
+                        <td>${agent.city}</td>
+                        <td class="amount ${balanceClass}">
+                            ${formatCurrency(agent.monthly_balance)}
+                        </td>
+                        <td class="amount ${cumulativeClass}">
+                            ${formatCurrency(cumulative_balance)}
+                        </td>
+                        <td style="text-align: center; font-size: 12px;" class="${invoiceClass}">
+                            ${invoiceStatus}
+                        </td>
+                        <td style="text-align: center;" class="${stanClass}">
+                            <strong>${stanStatus}</strong>
+                        </td>
+                        <td style="text-align: center;">
+                            <div style="display: flex; gap: 3px; justify-content: center;">
+                                <button class="action-btn" onclick="event.stopPropagation(); showAgentHistory(${agent.agent_id})" title="Historia bilansów">
+                                    <i class="fas fa-chart-line"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); showCurrentPeriod(${agent.agent_id})" title="Aktualny okres">
+                                    <i class="fas fa-calendar"></i>
+                                </button>
+                                <button class="action-btn" onclick="event.stopPropagation(); showManualCorrection(${agent.agent_id})" title="Korekta ręczna">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateStatusBar(summary) {
+            document.getElementById('totalAgents').textContent = summary.agents_processed || 0;
+            document.getElementById('totalRevenues').textContent = formatCurrency(summary.total_revenues || 0).replace('zł', '').trim();
+            document.getElementById('totalCosts').textContent = formatCurrency(summary.total_costs || 0).replace('zł', '').trim();
+            document.getElementById('totalBalance').textContent = formatCurrency(summary.total_balance || 0).replace('zł', '').trim();
+            document.getElementById('totalInvoices').textContent = summary.total_invoices || 0;
+        }
+
+        function displayStatusInfo(status) {
+            const statusIndicator = document.getElementById('statusIndicator');
+            
+            if (status.ready_for_billing) {
+                statusIndicator.innerHTML = '🟢';
+                statusIndicator.style.color = '#28a745';
+                statusIndicator.title = 'Gotowe do fakturowania';
+            } else if (status.revenues_uploaded) {
+                statusIndicator.innerHTML = '🟡';
+                statusIndicator.style.color = '#ffc107';
+                statusIndicator.title = 'Sprawdź faktury kosztowe';
+            } else {
+                statusIndicator.innerHTML = '🔴';
+                statusIndicator.style.color = '#dc3545';
+                statusIndicator.title = 'Brak przychodów';
+            }
+        }
+
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('pl-PL', {
+                style: 'currency',
+                currency: 'PLN'
+            }).format(amount);
+        }
+
+        function showLoading(message) {
+            const container = document.getElementById('agentsTableBody');
+            container.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align: center; padding: 40px;">
+                        <span class="spinner"></span>${message}
+                    </td>
+                </tr>
+            `;
+        }
+
+        function hideLoading() {
+            // Loading będzie zastąpiony przez displayBillingResults
+        }
+
+        // === SMART PERIOD MANAGEMENT ===
+
+        function getCurrentBillingPeriod() {
+            const today = new Date();
+            let month = today.getMonth(); // 0-based (0=January)
+            let year = today.getFullYear();
+            
+            // If before 15th - we're still in previous period
+            if (today.getDate() < 15) {
+                month--;
+                if (month < 0) {
+                    month = 11;
+                    year--;
+                }
+            }
+            
+            // Calculate end month
+            const startMonth = month;
+            let endMonth = month + 1;
+            let endYear = year;
+            
+            if (endMonth > 11) {
+                endMonth = 0;
+                endYear++;
+            }
+            
+            // Format as DD.MM.YY
+            const startDate = `15.${String(startMonth + 1).padStart(2, '0')}.${String(year).slice(-2)}`;
+            const endDate = `14.${String(endMonth + 1).padStart(2, '0')}.${String(endYear).slice(-2)}`;
+            
+            return `${startDate}-${endDate}`;
+        }
+
+        function getPeriodOffset(baseDate, monthsOffset) {
+            const date = new Date(baseDate);
+            date.setMonth(date.getMonth() + monthsOffset);
+            
+            let month = date.getMonth();
+            let year = date.getFullYear();
+            
+            // Same logic as getCurrentBillingPeriod but with offset date
+            if (baseDate.getDate() < 15) {
+                month--;
+                if (month < 0) {
+                    month = 11;
+                    year--;
+                }
+            }
+            
+            const startMonth = month;
+            let endMonth = month + 1;
+            let endYear = year;
+            
+            if (endMonth > 11) {
+                endMonth = 0;
+                endYear++;
+            }
+            
+            const startDate = `15.${String(startMonth + 1).padStart(2, '0')}.${String(year).slice(-2)}`;
+            const endDate = `14.${String(endMonth + 1).padStart(2, '0')}.${String(endYear).slice(-2)}`;
+            
+            return `${startDate}-${endDate}`;
+        }
+
+        function generatePeriodOptions() {
+            const periods = [];
+            const today = new Date();
+            
+            for (let i = -6; i <= 5; i++) {
+                const period = getPeriodOffset(today, i);
+                const label = i === 0 ? 'Aktualny' : i === -1 ? 'Poprzedni' : i === 1 ? 'Następny' : period;
+                periods.push({
+                    value: period,
+                    label: label,
+                    isCurrent: i === 0
+                });
+            }
+            
+            return periods;
+        }
+
+        function loadCurrentPeriod() {
+            const period = getCurrentBillingPeriod();
+            document.getElementById('periodInput').value = period;
+            calculateAllBalances();
+        }
+
+        function loadPreviousPeriod() {
+            const period = getPeriodOffset(new Date(), -1);
+            document.getElementById('periodInput').value = period;
+            calculateAllBalances();
+        }
+
+        function loadNextPeriod() {
+            const period = getPeriodOffset(new Date(), 1);
+            document.getElementById('periodInput').value = period;
+            calculateAllBalances();
+        }
+
+        function togglePeriodDropdown() {
+            const dropdown = document.getElementById('periodDropdown');
+            const isVisible = dropdown.style.display !== 'none';
+            
+            if (isVisible) {
+                dropdown.style.display = 'none';
+            } else {
+                // Generate dropdown options
+                const periods = generatePeriodOptions();
+                dropdown.innerHTML = periods.map(period => `
+                    <div onclick="selectPeriod('${period.value}')" 
+                         style="padding: 8px 12px; cursor: pointer; ${period.isCurrent ? 'background: #e8f5e8; font-weight: bold;' : ''}"
+                         onmouseover="this.style.background='#f0f0f0'" 
+                         onmouseout="this.style.background='${period.isCurrent ? '#e8f5e8' : 'white'}'">
+                        ${period.label} ${period.label !== period.value ? `(${period.value})` : ''}
+                    </div>
+                `).join('');
+                dropdown.style.display = 'block';
+            }
+        }
+
+        function selectPeriod(period) {
+            document.getElementById('periodInput').value = period;
+            document.getElementById('periodDropdown').style.display = 'none';
+            calculateAllBalances();
+        }
+
+        // Placeholder functions for missing functionality
+        function showAgentDetails(agentId, period) {
+            alert(`Pokazywanie szczegółów ajenta ${agentId} za okres ${period}`);
+        }
+
+        function closeAgentDetailsModal() {
+            document.getElementById('agentDetailsModal').style.display = 'none';
+        }
+
+        function showAgentHistory(agentId) {
+            alert(`Historia bilansów ajenta ${agentId}`);
+        }
+
+        function showCurrentPeriod(agentId) {
+            alert(`Aktualny okres ajenta ${agentId}`);
+        }
+
+        function showManualCorrection(agentId) {
+            alert(`Korekta ręczna dla ajenta ${agentId}`);
+        }
+
+        function closePeriodDetailsModal() {
+            document.getElementById('periodDetailsModal').style.display = 'none';
+        }
+
+        function closeManualCorrectionModal() {
+            document.getElementById('manualCorrectionModal').style.display = 'none';
+        }
+
+        // Load current period on page load (without auto-calculating)
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set current period as default
+            const currentPeriod = getCurrentBillingPeriod();
+            document.getElementById('periodInput').value = currentPeriod;
+            
+            // Auto-load status on page load
+            checkBillingStatus();
+            
+            // ❌ REMOVED: Auto-calculate - logika nie jest jeszcze zaimplementowana
+            // calculateAllBalances();
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const dropdown = document.getElementById('periodDropdown');
+            const input = document.getElementById('periodInput');
+            
+            if (!input.contains(event.target) && !dropdown.contains(event.target)) {
+                dropdown.style.display = 'none';
+            }
+        });
+
+        console.log('📋 NEW UI: Script loaded in bilanse_dashboard_new_ui.html');
+    </script>
+</body>
+</html>

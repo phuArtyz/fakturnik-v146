@@ -58,7 +58,7 @@ const columnConfigs = {
     },
     google_sheets: {
         name: '📊 Google Sheets',
-        columns: ['lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury', 'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto', 'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 'typ_kosztu', 'kategoria', 'lokal', 'numer_konta', 'nip', 'drive_link', 'currency', 'exchange_rate', 'dodane_przez', 'actions'],
+        columns: ['lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury', 'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto', 'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 'typ_kosztu', 'kategoria', 'lokal', 'numer_konta', 'nip', 'drive_link', 'currency', 'exchange_rate', 'dodane_przez', 'ocr_text', 'actions'],
         columnNames: {
             lp: 'LP', typ: 'Typ dokumentu', data_dodania: 'Data dodania', data_wystawienia: 'Data wystawienia', 
             numer_faktury: 'Numer faktury', kontrahent: 'Kontrahent', przedmiot: 'Przedmiot faktury',
@@ -66,19 +66,22 @@ const columnConfigs = {
             weryfikacja: 'Weryfikacja', status_platnosci: 'Status płatności', 
             potwierdzenie: 'Potwierdzenie', termin_platnosci: 'Termin płatności', typ_kosztu: 'Typ kosztu', kategoria: 'Kategoria', lokal: 'Lokalizacja',
             numer_konta: 'Numer konta', nip: 'NIP', drive_link: 'Google Drive',
-            currency: 'Waluta', exchange_rate: 'Kurs waluty', dodane_przez: 'Dodał', actions: 'Akcje'
+            currency: 'Waluta', exchange_rate: 'Kurs waluty', dodane_przez: 'Dodał', ocr_text: 'OCR', actions: 'Akcje'
         }
     }
 };
 
-let currentView = 'detailed'; // Start with detailed view by default
+let currentView = 'google_sheets'; // Start with full google_sheets view (24 columns) by default
+let userColumnPreferences = {}; // Track user's column visibility choices
 
 // ===== FIELD OPTIONS LOADING =====
 async function loadFieldOptions() {
     try {
         console.log('🔄 Loading field options...');
         
-        const response = await fetch('/api/field-options-all');
+        const response = await fetch('/api/field-options-all', {
+            credentials: 'same-origin'
+        });
         const data = await response.json();
         
         if (data.categories) {
@@ -130,6 +133,20 @@ async function loadData(filterOptions = {}) {
             if (searchInput && searchInput.value.trim()) {
                 params.set('search', searchInput.value.trim());
                 console.log('🔍 Added search term:', searchInput.value.trim());
+            }
+        }
+        
+        // 🔧 FIX: Add user filtering context
+        if (window.currentUser) {
+            params.set('include_user_context', 'true');
+            
+            // For users with limited permissions, request only their own data
+            if (window.currentUser.role !== 'admin' && 
+                !window.currentUser.permissions.includes('view_all_invoices')) {
+                params.set('user_filter', 'own_only');
+                console.log('🔒 User filtering: own_only for', window.currentUser.username);
+            } else {
+                console.log('🔓 Admin view: all invoices for', window.currentUser.username);
             }
         }
         
@@ -186,9 +203,23 @@ async function loadData(filterOptions = {}) {
 
 // Export loadData to global scope for table-filters.js
 window.loadData = loadData;
+window.loadRealData = loadData; // Alias for table-filters.js compatibility
 
 // ===== TABLE RENDERING =====
 function renderTable() {
+    console.log('📋 Rendering table with current view:', currentView);
+    
+    // 🔧 FIX: Use current view configuration but respect user preferences
+    const config = columnConfigs[currentView] || columnConfigs['detailed']; // fallback
+    let visibleColumns = config.columns;
+    
+    // Apply user column preferences if they exist
+    if (userColumnPreferences[currentView]) {
+        visibleColumns = userColumnPreferences[currentView];
+        console.log('📋 Using user preferences for', currentView, ':', visibleColumns);
+    }
+    
+    console.log('📋 Visible columns for', currentView, ':', visibleColumns);
     console.log('🔍 Looking for table elements...');
     
     // Debug: check what exists
@@ -219,9 +250,6 @@ function renderTable() {
         return;
     }
     
-    const config = columnConfigs[currentView];
-    const visibleColumns = config.columns;
-    
     // Render header if needed
     renderTableHeader(visibleColumns, config.columnNames);
     
@@ -232,6 +260,9 @@ function renderTable() {
         visibleColumns.forEach(column => {
             const cell = document.createElement('td');
             const value = invoice[column];
+            
+            // Add CSS class for column identification
+            cell.className = `col-${column}`;
             
             // Add data attributes and classes for editable fields
             if (window.TableUtils && window.TableUtils.EDITABLE_FIELDS[column]) {
@@ -262,6 +293,9 @@ function renderTable() {
     
     console.log(`✅ Rendered ${filteredData.length} rows in ${currentView} view`);
     
+    // Apply column preferences to hide/show columns after rendering
+    applyColumnPreferences();
+    
     // Update filter indicators in headers
     updateFilterIndicators();
     
@@ -287,6 +321,7 @@ function renderTableHeader(columns, columnNames) {
         const th = document.createElement('th');
         th.textContent = columnNames[column] || column;
         th.setAttribute('data-column', column);
+        th.className = `col-${column}`; // Add CSS class for column identification
         
         // Add filter button if supported
         if (['kategoria', 'lokal', 'typ', 'status_platnosci', 'typ_kosztu', 'weryfikacja'].includes(column)) {
@@ -555,6 +590,19 @@ function applyColumnFilter(column, dropdown) {
 async function applyAllColumnFilters() {
     console.log('🔄 Applying column filters...');
     
+    // 🔧 SERENA FIX: Sync column filters with global TableFilters module
+    if (window.TableFilters) {
+        // Clear old filters first
+        window.TableFilters.columnFilters = {};
+        // Sync activeColumnFilters to global state
+        Object.keys(activeColumnFilters).forEach(column => {
+            if (activeColumnFilters[column] && activeColumnFilters[column].length > 0) {
+                window.TableFilters.columnFilters[column] = activeColumnFilters[column];
+            }
+        });
+        console.log('🔧 SERENA: Synced column filters to global state:', window.TableFilters.columnFilters);
+    }
+    
     // If we have edits pending or filters active, reload fresh data first
     console.log('📊 Reloading fresh data before applying filters...');
     await loadData({});
@@ -605,6 +653,14 @@ async function applyAllColumnFilters() {
     if (window.TableSummary && window.TableSummary.updateData) {
         window.TableSummary.updateData(filteredData);
     }
+    
+    // 🔧 SERENA FIX: Trigger summary recalculation after column filter changes
+    if (window.TableSummary && typeof window.TableSummary.calculateAllSummaries === 'function') {
+        setTimeout(() => {
+            console.log('🧮 SERENA: Recalculating summaries after column filter change...');
+            window.TableSummary.calculateAllSummaries();
+        }, 500);
+    }
 }
 
 // ===== EVENT HANDLERS =====
@@ -612,9 +668,48 @@ function handleViewChange() {
     const viewSelector = document.getElementById('viewSelector');
     if (viewSelector) {
         viewSelector.addEventListener('change', (e) => {
-            currentView = e.target.value;
-            renderTable();
-            console.log(`📋 View changed to: ${currentView}`);
+            const selectedValue = e.target.value;
+            console.log(`📋 View selector changed to: ${selectedValue}`);
+            
+            // Handle custom views (saved user views)
+            if (selectedValue.startsWith('custom_')) {
+                const customViewName = selectedValue.replace('custom_', '');
+                console.log(`📋 Loading custom view: ${customViewName}`);
+                
+                // Load the custom view configuration
+                if (typeof loadView === 'function') {
+                    loadView(customViewName);
+                } else {
+                    console.error('❌ loadView function not found');
+                }
+                return; // Don't update currentView for custom views
+            }
+            
+            // Handle predefined views
+            if (columnConfigs[selectedValue]) {
+                currentView = selectedValue;
+                console.log(`📋 Switched to predefined view: ${currentView}`);
+                
+                // Clear any active column filters when switching views
+                // to avoid confusion with different column sets
+                activeColumnFilters = {};
+                // 🔧 SERENA FIX: Also clear global filter state
+                if (window.TableFilters) {
+                    window.TableFilters.columnFilters = {};
+                }
+                
+                // Re-render table with new view
+                renderTable();
+                
+                // Update filter indicators
+                updateFilterIndicators();
+                
+                // Save the selected predefined view
+                localStorage.setItem('tablePreset', currentView);
+                
+            } else {
+                console.error(`❌ Unknown view: ${selectedValue}`);
+            }
         });
     }
 }
@@ -628,6 +723,10 @@ function handlePeriodFilters() {
                 
                 // Clear ALL filter states
                 activeColumnFilters = {};
+                // 🔧 SERENA FIX: Also clear global filter state
+                if (window.TableFilters) {
+                    window.TableFilters.columnFilters = {};
+                }
                 window.dateFilterStart = null;
                 window.dateFilterEnd = null;
                 
@@ -683,6 +782,10 @@ function handleClearButton() {
             
             // Clear column filters
             activeColumnFilters = {};
+            // 🔧 SERENA FIX: Also clear global filter state
+            if (window.TableFilters) {
+                window.TableFilters.columnFilters = {};
+            }
             
             // Clear date filters
             window.dateFilterStart = null;
@@ -791,6 +894,9 @@ async function initializeTable() {
     console.log('🚀 Initializing advanced table...');
     
     try {
+        // Load user column preferences first
+        loadUserColumnPreferences();
+        
         // Load field options first
         await loadFieldOptions();
         
@@ -836,6 +942,7 @@ function exportData() {
     const params = new URLSearchParams();
     params.append('columns', columns);
     params.append('format', 'csv');
+    params.append('per_page', '-1'); // 🔧 FIX: Export ALL filtered records
     
     // Add date filters if set
     if (window.dateFilterStart) {
@@ -874,9 +981,59 @@ function exportData() {
     console.log('✅ Export download triggered');
 }
 
+// ===== COLUMN PREFERENCES MANAGEMENT =====
+function loadUserColumnPreferences() {
+    const saved = localStorage.getItem('userColumnPreferences');
+    if (saved) {
+        try {
+            userColumnPreferences = JSON.parse(saved);
+            console.log('📂 Loaded user column preferences:', userColumnPreferences);
+        } catch (e) {
+            console.error('❌ Error loading column preferences:', e);
+            userColumnPreferences = {};
+        }
+    }
+}
+
+function applyColumnPreferences() {
+    // Apply user column preferences by hiding/showing columns after table render
+    if (!userColumnPreferences[currentView]) {
+        return; // No preferences saved for this view
+    }
+    
+    const userColumns = userColumnPreferences[currentView];
+    const allPossibleColumns = ['lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury', 
+                               'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto', 
+                               'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 
+                               'typ_kosztu', 'kategoria', 'lokal', 'numer_konta', 'nip', 'drive_link', 
+                               'currency', 'exchange_rate', 'dodane_przez', 'actions'];
+    
+    // Hide columns that are not in user preferences
+    allPossibleColumns.forEach(columnId => {
+        const header = document.querySelector(`#tableHead th.col-${columnId}`);
+        const cells = document.querySelectorAll(`#tableBody td.col-${columnId}`);
+        
+        if (userColumns.includes(columnId)) {
+            // Show column
+            if (header) header.style.display = '';
+            cells.forEach(cell => cell.style.display = '');
+        } else {
+            // Hide column
+            if (header) header.style.display = 'none';
+            cells.forEach(cell => cell.style.display = 'none');
+        }
+    });
+    
+    console.log('✅ Applied column preferences for', currentView, ':', userColumns);
+}
+
+// Make userColumnPreferences available globally
+window.userColumnPreferences = userColumnPreferences;
+
 // ===== GLOBAL EXPORTS =====
 // Export loadData function globally for use by filters
 window.loadData = loadData;
+window.loadRealData = loadData; // Alias for table-filters.js compatibility
 window.exportData = exportData;
 window.applyAllColumnFilters = applyAllColumnFilters;
 

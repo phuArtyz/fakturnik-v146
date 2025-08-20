@@ -45,6 +45,10 @@ def initialize_google_drive():
         logger.error(f"❌ Błąd Google Drive init: {str(e)}")
         return None
 
+def get_drive_service():
+    """Alias dla initialize_google_drive() - dla kompatybilności z workflow"""
+    return initialize_google_drive()
+
 def upload_to_google_drive(file_path, lp_number, kontrahent, kwota_brutto):
     """🔧 v1.06 FIX - Upload pliku do Google Drive z nazwą opartą na danych zatwierdzonych przez użytkownika"""
     try:
@@ -71,13 +75,18 @@ def upload_to_google_drive(file_path, lp_number, kontrahent, kwota_brutto):
         if not clean_kontrahent:
             clean_kontrahent = "NIEZNANY_KONTRAHENT"
         
-        # Format nazwy: 25-00001_KONTRAHENT_1230zl.pdf (używaj kwoty brutto)
+        # 🔧 SERENA FIX: Zachowaj oryginalne rozszerzenie pliku
+        original_extension = os.path.splitext(file_path)[1].lower()
+        # ❌ USUNIĘTO: Nie zmieniaj rozszerzenia na .pdf dla JPG/HEIC plików!
+        # Original bug: if not original_extension: original_extension = '.pdf'
+        
+        # Format nazwy: 25-00001_KONTRAHENT_1230zl.pdf (z oryginalnym rozszerzeniem)
         if isinstance(kwota_brutto, (int, float)) and kwota_brutto > 0:
             kwota_str = f"{kwota_brutto:.0f}zl"
         else:
             kwota_str = "0zl"
         
-        new_filename = f"{lp_number}_{clean_kontrahent}_{kwota_str}.pdf"
+        new_filename = f"{lp_number}_{clean_kontrahent}_{kwota_str}{original_extension}"
         logger.info(f"📝 Nowa nazwa pliku: {new_filename}")
         logger.info(f"📊 Użyte dane: LP={lp_number}, Kontrahent='{kontrahent}' -> '{clean_kontrahent}', Kwota brutto={kwota_brutto}")
         

@@ -80,6 +80,23 @@ def check_duplicates_local(kontrahent, kwota_netto, kwota_brutto, data, numer_fa
         logger.info(f"🔍 === SPRAWDZANIE DUPLIKATÓW (LOKALNA BAZA) ===")
         logger.info(f"🔍 INPUT: kontrahent='{kontrahent}', netto={kwota_netto}, brutto={kwota_brutto}, data='{data}', numer='{numer_faktury}', nip='{nip}', typ='{document_type}'")
         
+        # 🔍 SERENA DEBUG: Sprawdź które pola OCR wypełnił
+        ocr_quality = {
+            'has_nip': bool(nip and str(nip).strip()),
+            'has_numer': bool(numer_faktury and str(numer_faktury).strip()),
+            'has_brutto': bool(kwota_brutto and float(kwota_brutto) > 0),
+            'has_netto': bool(kwota_netto and float(kwota_netto) > 0),
+            'has_kontrahent': bool(kontrahent and str(kontrahent).strip())
+        }
+        logger.info(f"🔍 SERENA OCR QUALITY: {ocr_quality}")
+        
+        if not (ocr_quality['has_nip'] and ocr_quality['has_numer'] and (ocr_quality['has_brutto'] or ocr_quality['has_netto'])):
+            logger.warning(f"⚠️ SERENA: Niewystarczające dane OCR do wykrycia duplikatów!")
+            logger.warning(f"⚠️ WYMAGANE: NIP + numer_faktury + (brutto LUB netto)")
+            if not ocr_quality['has_nip']: logger.warning(f"❌ Brak NIP: '{nip}'")
+            if not ocr_quality['has_numer']: logger.warning(f"❌ Brak numeru: '{numer_faktury}'") 
+            if not (ocr_quality['has_brutto'] or ocr_quality['has_netto']): logger.warning(f"❌ Brak kwoty: brutto={kwota_brutto}, netto={kwota_netto}")
+        
         from services.database_service import get_database_service
         db_service = get_database_service()
         
@@ -161,21 +178,36 @@ def check_duplicates_local(kontrahent, kwota_netto, kwota_brutto, data, numer_fa
                     else:
                         logger.info(f"❌ NUMER NO MATCH: '{numer_faktury}' != '{row_numer_faktury}'")
                 
-                # 🔧 STRICT MATCH: Sprawdź kwotę brutto (tylko exact match)
+                # 🔧 STRICT MATCH: Sprawdź kwotę (brutto FIRST, potem netto fallback)
                 kwota_match = False
-                if kwota_brutto and abs(float(kwota_brutto) - row_brutto) < 0.01:
-                    kwota_match = True
-                    logger.info(f"✅ KWOTA BRUTTO EXACT MATCH: {kwota_brutto} == {row_brutto}")
-                else:
-                    logger.info(f"❌ KWOTA NO MATCH: brutto {kwota_brutto} != {row_brutto}")
+                kwota_type = None
                 
-                # 🔧 STRICT: DUPLIKAT = wszystkie 4 warunki muszą być spełnione (typ już sprawdzony w query)
+                # Priorytet 1: Kwota brutto
+                if kwota_brutto and row_brutto and abs(float(kwota_brutto) - row_brutto) < 0.01:
+                    kwota_match = True
+                    kwota_type = 'brutto'
+                    logger.info(f"✅ KWOTA BRUTTO EXACT MATCH: {kwota_brutto} == {row_brutto}")
+                # Priorytet 2: Kwota netto (fallback)
+                elif kwota_netto and row_netto and abs(float(kwota_netto) - row_netto) < 0.01:
+                    kwota_match = True
+                    kwota_type = 'netto'
+                    logger.info(f"✅ KWOTA NETTO EXACT MATCH: {kwota_netto} == {row_netto}")
+                else:
+                    logger.info(f"❌ KWOTA NO MATCH: brutto {kwota_brutto} != {row_brutto}, netto {kwota_netto} != {row_netto}")
+                    logger.info(f"   OCR: brutto={kwota_brutto}, netto={kwota_netto}")
+                    logger.info(f"   DB:  brutto={row_brutto}, netto={row_netto}")
+                
+                # 🔧 STRICT: DUPLIKAT = wszystkie 3 kluczowe warunki muszą być spełnione (typ już sprawdzony w query)
                 if nip_match and numer_match and kwota_match:
-                    logger.info(f"🚨 DUPLIKAT ZNALEZIONY!")
+                    logger.info(f"🚨 DUPLIKAT ZNALEZIONY! Match type: {kwota_type}")
                     logger.info(f"🚨 LP: {row_lp}, Typ: {row_typ}, Kontrahent: {row_kontrahent}")
+                    logger.info(f"🚨 NIP: {nip} == {row_nip}")
+                    logger.info(f"🚨 Numer: {numer_faktury} == {row_numer_faktury}")
+                    logger.info(f"🚨 Kwota {kwota_type}: OCR vs DB match")
                     
                     duplicates.append({
                         'lp_number': row_lp,  # upload.js expects lp_number
+                        'lp': row_lp,  # Also add standard lp field
                         'typ': row_typ,
                         'kontrahent': row_kontrahent,
                         'kwota_netto': row_netto,
@@ -183,7 +215,13 @@ def check_duplicates_local(kontrahent, kwota_netto, kwota_brutto, data, numer_fa
                         'data_wystawienia': row_data,  # upload.js expects data_wystawienia
                         'numer_faktury': row_numer_faktury,
                         'nip': row_nip,
-                        'typ_duplikatu': 'strict_match_all_4_fields'
+                        'typ_duplikatu': f'strict_exact_match_{kwota_type}',
+                        'match_details': {
+                            'nip_match': True,
+                            'numer_match': True, 
+                            'kwota_match': True,
+                            'kwota_type': kwota_type
+                        }
                     })
                     
             except (ValueError, TypeError) as e:
@@ -504,7 +542,7 @@ def detect_proforma_match_v2(kontrahent, kwota, invoice_text, invoice_date=None,
         logger.info(f"🔍 Szukam proformy dla: {kontrahent}, {kwota} PLN, data: {invoice_date}")
         
         # ETAP 1: Sprawdź cache proform w system_memory
-        from services.system_memory_wrapper import get_system_memory
+        from services.system_memory import get_system_memory
         system_memory = get_system_memory()
         
         # Sprawdź wzorce tekstowe w fakturze
@@ -903,7 +941,7 @@ def detect_existing_invoice_for_proforma_v2(proforma_number, kontrahent, kwota, 
         logger.info(f"🔍 Proforma: {proforma_number}, {kontrahent}, {kwota} PLN")
         
         # ETAP 1: Sprawdź cache proform w system_memory
-        from services.system_memory_wrapper import get_system_memory
+        from services.system_memory import get_system_memory
         system_memory = get_system_memory()
         
         # Sprawdź czy ta proforma może być już obsłużona (czy istnieje powiązana faktura w cache)
@@ -1225,11 +1263,14 @@ def save_to_google_sheets_v105(invoice_data, user_id=None):
             db_data['kwota_brutto'] = db_data['brutto']
         
         # Zapisz do lokalnej bazy
+        logger.info(f"🔍 PRÓBA ZAPISU DO SQLITE: LP={db_data.get('lp')}, kontrahent={db_data.get('kontrahent')}")
         db_success, db_message = db_service.save_invoice(db_data, user_id)
         if not db_success:
-            logger.warning(f"⚠️ Nie udało się zapisać do lokalnej bazy: {db_message}")
+            logger.error(f"❌ BŁĄD ZAPISU DO SQLITE: {db_message}")
+            logger.error(f"❌ Dane które próbowano zapisać: {db_data}")
+            # NIE przerywaj - kontynuuj zapis do Google Sheets jako backup
         else:
-            logger.info(f"✅ Zapisano do lokalnej bazy danych")
+            logger.info(f"✅ SUKCES ZAPISU DO SQLITE: LP={db_data.get('lp')}")
         
         # Kontynuuj zapis do Google Sheets
         credentials_path = GOOGLE_CREDENTIALS_PATH

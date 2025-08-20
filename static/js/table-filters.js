@@ -131,7 +131,7 @@ window.applyDateFilter = function(startDate, endDate) {
     if (typeof loadData === 'function') {
         loadData(options).then(() => {
             if (typeof renderTable === 'function') {
-                renderTable();
+                renderTable(currentPreset);
             }
         });
     }
@@ -171,10 +171,10 @@ window.clearDateFilter = function() {
         perPage: window.TablePagination ? window.TablePagination.perPage : 300
     };
     
-    if (typeof loadData === 'function') {
-        loadData(options).then(() => {
+    if (typeof loadRealData === 'function') {
+        loadRealData(options).then(() => {
             if (typeof renderTable === 'function') {
-                renderTable();
+                renderTable(currentPreset);
             }
         });
     }
@@ -219,10 +219,6 @@ function getCurrentFilters() {
  */
 function applyFilters() {
     console.log('🔍 Applying all filters...');
-    console.log('🔍 loadData available:', typeof loadData);
-    console.log('🔍 renderTable available:', typeof renderTable);
-    console.log('🔍 window.loadData available:', typeof window.loadData);
-    console.log('🔍 window.renderTable available:', typeof window.renderTable);
     
     // Reset to first page
     if (typeof window.TablePagination !== 'undefined') {
@@ -241,28 +237,23 @@ function applyFilters() {
     
     // Add filters to options
     Object.assign(options, filters);
-    console.log('🔍 API options:', options);
     
-    // Load data and re-render - try window.loadData first
-    const loadDataFunc = window.loadData || loadData;
-    const renderTableFunc = window.renderTable || renderTable;
-    
-    if (typeof loadDataFunc === 'function') {
-        console.log('🔍 Calling loadData with options...');
-        loadDataFunc(options).then(() => {
-            console.log('✅ loadData completed');
-            if (typeof renderTableFunc === 'function') {
-                console.log('🔍 Calling renderTable...');
-                renderTableFunc();
-                console.log('✅ renderTable completed');
-            } else {
-                console.error('❌ renderTable function not available');
+    // Load data and re-render
+    if (typeof loadRealData === 'function') {
+        loadRealData(options).then(() => {
+            if (typeof renderTable === 'function') {
+                renderTable(currentPreset);
             }
-        }).catch(error => {
-            console.error('❌ loadData failed:', error);
+            
+            // 🔧 SERENA FIX: Auto-refresh summaries when filters change
+            if (window.TableSummary && typeof window.TableSummary.calculateAllSummaries === 'function') {
+                // Delay to ensure table rendering is complete
+                setTimeout(() => {
+                    console.log('🧮 SERENA: Auto-refreshing summaries after filter change...');
+                    window.TableSummary.calculateAllSummaries();
+                }, 500);
+            }
         });
-    } else {
-        console.error('❌ loadData function not available');
     }
 }
 
@@ -469,52 +460,18 @@ function getActiveFiltersText() {
 function initializeGlobalSearch() {
     const searchInput = document.getElementById('globalSearch');
     if (searchInput) {
-        console.log('🔍 Initializing global search in table-filters.js...');
-        console.log('🔍 window.TableUtils available:', !!window.TableUtils);
-        console.log('🔍 window.TableUtils.debounce available:', !!(window.TableUtils && window.TableUtils.debounce));
-        
         // Debounced search to avoid too many API calls
-        if (window.TableUtils && window.TableUtils.debounce) {
-            const debouncedSearch = window.TableUtils.debounce(() => {
-                console.log('🔍 Debounced search triggered, applying filters...');
+        const debouncedSearch = window.TableUtils.debounce(() => {
+            applyFilters();
+        }, 500);
+        
+        searchInput.addEventListener('input', debouncedSearch);
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
                 applyFilters();
-            }, 500);
-            
-            searchInput.addEventListener('input', debouncedSearch);
-            searchInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    console.log('🔍 Enter key pressed, applying filters...');
-                    applyFilters();
-                }
-            });
-            
-            console.log('✅ Global search initialized with debounce');
-        } else {
-            // Fallback without debounce
-            console.log('⚠️ TableUtils.debounce not available, using fallback');
-            let searchTimeout;
-            
-            searchInput.addEventListener('input', () => {
-                clearTimeout(searchTimeout);
-                searchTimeout = setTimeout(() => {
-                    console.log('🔍 Fallback search triggered, applying filters...');
-                    applyFilters();
-                }, 500);
-            });
-            
-            searchInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    console.log('🔍 Enter key pressed, applying filters...');
-                    applyFilters();
-                }
-            });
-            
-            console.log('✅ Global search initialized with fallback timeout');
-        }
-    } else {
-        console.error('❌ Global search input #globalSearch not found');
+            }
+        });
     }
 }
 
@@ -548,7 +505,9 @@ function initializeDateFilters() {
 
 // Export functions for use in other modules
 window.TableFilters = {
-    columnFilters,
+    // 🔧 SERENA FIX: Use getter/setter for live reference to columnFilters
+    get columnFilters() { return columnFilters; },
+    set columnFilters(value) { columnFilters = value; },
     columnValues,
     getCurrentFilters,
     applyFilters,

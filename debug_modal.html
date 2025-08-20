@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Modal Debug</title>
+</head>
+<body>
+    <h1>🎭 Modal Debug Test</h1>
+    <button id="testBtn">Test Modal</button>
+    <div id="status"></div>
+
+    <script src="/static/js/elegant-save-modal.js"></script>
+    <script>
+        function updateStatus(msg) {
+            document.getElementById('status').innerHTML += '<p>' + msg + '</p>';
+            console.log(msg);
+        }
+
+        updateStatus('🔍 Page loaded, checking modal...');
+        
+        setTimeout(() => {
+            updateStatus('Window object keys: ' + Object.keys(window).filter(k => k.includes('modal') || k.includes('elegant')));
+            
+            if (window.elegantSaveModal) {
+                updateStatus('✅ elegantSaveModal found: ' + typeof window.elegantSaveModal);
+                updateStatus('✅ Methods: ' + Object.getOwnPropertyNames(window.elegantSaveModal));
+                
+                document.getElementById('testBtn').onclick = () => {
+                    updateStatus('🎭 Testing modal...');
+                    window.elegantSaveModal.showSuccess({
+                        message: 'Test success!',
+                        lp: 'TEST/001'
+                    });
+                };
+                
+            } else {
+                updateStatus('❌ elegantSaveModal NOT found');
+            }
+        }, 100);
+    </script>
+</body>
+</html>

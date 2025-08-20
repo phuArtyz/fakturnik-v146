@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Edytor Faktur</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Status indicator in header */
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-badge {
+            background: rgba(175, 209, 23, 0.2);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(175, 209, 23, 0.3);
+        }
+
+        /* Google-style buttons */
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.secondary {
+            background: #6c757d;
+        }
+
+        .google-btn.preview {
+            background: #374151;
+            border: 1px solid #4b5563;
+        }
+
+        .google-btn.preview:hover {
+            background: #4b5563;
+            border-color: #AFD117;
+        }
+
+        /* Form styling - clean and compact */
+        .editor-form {
+            max-width: none;
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-grid.grid-2 {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .form-grid.grid-3 {
+            grid-template-columns: 2fr 1.5fr 1.5fr;
+        }
+
+        .form-grid.grid-4 {
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.col-2 {
+            grid-column: span 2;
+        }
+
+        .form-group.col-3 {
+            grid-column: span 3;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #AFD117;
+            box-shadow: 0 0 0 3px rgba(175, 209, 23, 0.1);
+        }
+
+        /* Save button */
+        .save-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 25px;
+            text-align: center;
+        }
+
+        .save-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 15px;
+        }
+
+        .save-btn:hover {
+            background: #9BC015;
+            transform: translateY(-1px);
+        }
+
+        .save-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ✅ NEW: Unified Modal System */
+        .unified-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .unified-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .unified-modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            background: #143134;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+            transition: color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            color: #AFD117;
+        }
+
+        .modal-body {
+            padding: 0;
+            overflow: auto;
+        }
+
+        /* ✅ Enhanced Preview Modal with Drag & Zoom */
+        .preview-modal .modal-content {
+            width: 95vw;
+            height: 95vh;
+        }
+
+        .preview-modal .modal-body {
+            height: calc(95vh - 60px);
+            background: #374151;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .preview-container {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            position: relative;
+            cursor: grab;
+        }
+
+        .preview-container.dragging {
+            cursor: grabbing;
+        }
+
+        .preview-viewport {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s ease;
+            transform-origin: center center;
+        }
+
+        .preview-content {
+            position: relative;
+            transform-origin: center center;
+            transition: transform 0.2s ease;
+        }
+
+        .preview-content iframe,
+        .preview-content img {
+            display: block;
+            max-width: none;
+            max-height: none;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        /* Context7 Style Preview Controls */
+        .preview-toolbar {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 25px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .toolbar-btn {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 16px;
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toolbar-btn:hover {
+            background: rgba(175, 209, 23, 0.8);
+            color: white;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Preview controls */
+        .preview-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zoom-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .zoom-btn:hover {
+            background: rgba(175, 209, 23, 0.8);
+            border-color: #AFD117;
+        }
+
+        .zoom-level {
+            color: #AFD117;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        /* Loading states */
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #AFD117;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Success/Error messages */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .form-grid.grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+            .form-grid.grid-4 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .form-grid.grid-2,
+            .form-grid.grid-3,
+            .form-grid.grid-4 {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-actions {
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+            
+            .google-btn {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-edit"></i> 
+            <span>Edytor Faktur</span>
+            <div class="header-status" id="headerStatus" style="display: none;">
+                <span class="status-badge" id="lpStatus">LP: AUTO</span>
+                <span class="status-badge" id="batchStatus" style="display: none;">📄 1 z 2</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="google-btn preview" id="previewToggle">
+                <i class="fas fa-eye"></i> Podgląd
+            </button>
+            <a href="https://docs.google.com/spreadsheets/d/1DWhiwdK9DpfHvTMohf6FpazLCy7RYhJagxzqAFt0CxE" target="_blank" class="google-btn secondary">
+                <i class="fas fa-table"></i> Sheets
+            </a>
+            <a href="https://drive.google.com/drive/folders/1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM" target="_blank" class="google-btn secondary">
+                <i class="fas fa-folder"></i> Drive
+            </a>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content -->
+    <main class="page-content">
+        <!-- Success/Error Messages -->
+        <div id="alertContainer"></div>
+
+        <!-- Editor Form -->
+        <div class="editor-form">
+            <form id="invoiceForm">
+                <!-- Basic Info -->
+                <div class="form-grid grid-3">
+                    <div class="form-group">
+                        <label for="numer_faktury">Numer faktury</label>
+                        <input type="text" id="numer_faktury" name="numer_faktury" placeholder="np. FAK/001/2024">
+                    </div>
+                    <div class="form-group">
+                        <label for="typ_dokumentu">Typ dokumentu</label>
+                        <select id="typ_dokumentu" name="typ_dokumentu">
+                            {% for typ in typy_dokumentow %}
+                            <option value="{{ typ }}">{{ typ }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="data_wystawienia">Data wystawienia</label>
+                        <input type="date" id="data_wystawienia" name="data_wystawienia">
+                    </div>
+                </div>
+
+                <!-- Contractor Info -->
+                <div class="form-grid grid-2">
+                    <div class="form-group col-2">
+                        <label for="kontrahent">Kontrahent</label>
+                        <input type="text" id="kontrahent" name="kontrahent" placeholder="Nazwa kontrahenta">
+                    </div>
+                </div>
+
+                <div class="form-grid grid-2">
+                    <div class="form-group">
+                        <label for="nip">NIP</label>
+                        <input type="text" id="nip" name="nip" placeholder="1234567890">
+                    </div>
+                    <div class="form-group">
+                        <label for="lokal">Lokal</label>
+                        <select id="lokal" name="lokal">
+                            <option value="">Wybierz lokal...</option>
+                            {% for lokal in lokale %}
+                            <option value="{{ lokal.nazwa if lokal.nazwa else lokal }}">{{ lokal.nazwa if lokal.nazwa else lokal }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Category -->
+                <div class="form-grid grid-2">
+                    <div class="form-group">
+                        <label for="kategoria">Kategoria</label>
+                        <select id="kategoria" name="kategoria">
+                            <option value="">Wybierz kategorię...</option>
+                            {% for kategoria in kategorie %}
+                            <option value="{{ kategoria }}">{{ kategoria }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="waluta">Waluta</label>
+                        <select id="waluta" name="waluta">
+                            {% for currency in supported_currencies %}
+                            <option value="{{ currency }}" {{ 'selected' if currency == 'PLN' else '' }}>{{ currency }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Amounts -->
+                <div class="form-grid grid-4">
+                    <div class="form-group">
+                        <label for="kwota_netto">Kwota netto</label>
+                        <input type="number" id="kwota_netto" name="kwota_netto" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="vat">VAT</label>
+                        <input type="number" id="vat" name="vat" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="brutto">Kwota brutto</label>
+                        <input type="number" id="brutto" name="brutto" step="0.01" placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="termin_platnosci">Termin płatności</label>
+                        <input type="date" id="termin_platnosci" name="termin_platnosci">
+                    </div>
+                </div>
+
+                <!-- Comments -->
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="uwagi">Uwagi</label>
+                        <textarea id="uwagi" name="uwagi" rows="3" placeholder="Dodatkowe informacje..."></textarea>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Save Section -->
+        <div class="save-section">
+            <button type="button" class="save-btn" id="saveButton">
+                <i class="fas fa-save"></i> Zapisz fakturę
+            </button>
+            <div id="saveProgress" style="display: none; margin-top: 15px;">
+                <div class="spinner" style="width: 20px; height: 20px;"></div>
+                <div style="margin-top: 10px; color: #6c757d;">Zapisywanie...</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ✅ Enhanced Preview Modal with Drag & Zoom -->
+    <div id="previewModal" class="unified-modal preview-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-eye"></i> Podgląd dokumentu
+                </h3>
+                <div class="preview-controls">
+                    <span class="zoom-level" id="zoomLevel">100%</span>
+                    <button type="button" class="modal-close" onclick="closePreview()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="preview-container" id="previewContainer">
+                    <div class="preview-viewport" id="previewViewport">
+                        <div class="preview-content" id="previewContent">
+                            <!-- Dynamic content will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Context7 Style Floating Toolbar -->
+                <div class="preview-toolbar">
+                    <button type="button" class="toolbar-btn" onclick="resetZoom()" title="Dopasuj do okna">
+                        <i class="fas fa-expand-arrows-alt"></i>
+                    </button>
+                    <div class="toolbar-divider"></div>
+                    <button type="button" class="toolbar-btn" onclick="adjustZoom(-0.25)" title="Pomniejsz">
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <span class="zoom-level" id="toolbarZoomLevel">100%</span>
+                    <button type="button" class="toolbar-btn" onclick="adjustZoom(0.25)" title="Powiększ">
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                    <div class="toolbar-divider"></div>
+                    <button type="button" class="toolbar-btn" onclick="rotateImage(-90)" title="Obróć w lewo">
+                        <i class="fas fa-undo"></i>
+                    </button>
+                    <button type="button" class="toolbar-btn" onclick="rotateImage(90)" title="Obróć w prawo">
+                        <i class="fas fa-redo"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ✅ NEW: Other Modals (Duplicates, Progress, etc.) -->
+    <div id="duplicatesModal" class="unified-modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h3 class="modal-title">
+                    <i class="fas fa-exclamation-triangle"></i> Znalezione duplikaty
+                </h3>
+                <button type="button" class="modal-close" onclick="closeDuplicatesModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <div id="duplicatesContent">
+                    <!-- Dynamic content -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script>
+        // ✅ NEW: Unified Modal System
+        class UnifiedModal {
+            constructor(modalId) {
+                this.modal = document.getElementById(modalId);
+                this.content = this.modal.querySelector('.modal-content');
+            }
+
+            show() {
+                this.modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+
+            hide() {
+                this.modal.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            }
+
+            setContent(title, body) {
+                const titleEl = this.modal.querySelector('.modal-title');
+                const bodyEl = this.modal.querySelector('.modal-body');
+                if (titleEl) titleEl.innerHTML = title;
+                if (bodyEl) bodyEl.innerHTML = body;
+            }
+        }
+
+        // Initialize modals
+        const previewModal = new UnifiedModal('previewModal');
+        const duplicatesModal = new UnifiedModal('duplicatesModal');
+
+        // ✅ Enhanced Preview with Drag & Zoom functionality
+        let currentZoom = 1;
+        let currentRotation = 0;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let translateX = 0;
+        let translateY = 0;
+        let previewElement = null;
+
+        function togglePreview() {
+            previewModal.show();
+            loadPreview();
+        }
+
+        function closePreview() {
+            previewModal.hide();
+            resetPreview();
+        }
+
+        function resetPreview() {
+            currentZoom = 1;
+            currentRotation = 0;
+            translateX = 0;
+            translateY = 0;
+            updatePreviewTransform();
+            updateZoomDisplay();
+        }
+
+        function adjustZoom(delta) {
+            currentZoom += delta;
+            currentZoom = Math.max(0.25, Math.min(5, currentZoom));
+            updatePreviewTransform();
+            updateZoomDisplay();
+        }
+
+        function resetZoom() {
+            currentZoom = 1;
+            translateX = 0;
+            translateY = 0;
+            updatePreviewTransform();
+            updateZoomDisplay();
+        }
+
+        function rotateImage(degrees) {
+            currentRotation += degrees;
+            updatePreviewTransform();
+        }
+
+        function updatePreviewTransform() {
+            if (previewElement) {
+                const transform = `translate(${translateX}px, ${translateY}px) scale(${currentZoom}) rotate(${currentRotation}deg)`;
+                previewElement.style.transform = transform;
+            }
+        }
+
+        function updateZoomDisplay() {
+            const zoomPercentage = Math.round(currentZoom * 100) + '%';
+            const zoomLevel = document.getElementById('zoomLevel');
+            const toolbarZoomLevel = document.getElementById('toolbarZoomLevel');
+            
+            if (zoomLevel) zoomLevel.textContent = zoomPercentage;
+            if (toolbarZoomLevel) toolbarZoomLevel.textContent = zoomPercentage;
+        }
+
+        // Drag functionality
+        function initializeDragHandlers() {
+            const previewContainer = document.getElementById('previewContainer');
+            
+            if (!previewContainer) return;
+
+            // Mouse events
+            previewContainer.addEventListener('mousedown', startDrag);
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', endDrag);
+
+            // Touch events for mobile
+            previewContainer.addEventListener('touchstart', startDragTouch);
+            document.addEventListener('touchmove', dragTouch);
+            document.addEventListener('touchend', endDrag);
+
+            // Wheel zoom
+            previewContainer.addEventListener('wheel', handleWheel);
+        }
+
+        function startDrag(e) {
+            if (e.target.closest('.preview-toolbar')) return;
+            isDragging = true;
+            dragStartX = e.clientX - translateX;
+            dragStartY = e.clientY - translateY;
+            document.getElementById('previewContainer').classList.add('dragging');
+            e.preventDefault();
+        }
+
+        function startDragTouch(e) {
+            if (e.target.closest('.preview-toolbar')) return;
+            if (e.touches.length === 1) {
+                isDragging = true;
+                dragStartX = e.touches[0].clientX - translateX;
+                dragStartY = e.touches[0].clientY - translateY;
+                document.getElementById('previewContainer').classList.add('dragging');
+            }
+            e.preventDefault();
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            translateX = e.clientX - dragStartX;
+            translateY = e.clientY - dragStartY;
+            updatePreviewTransform();
+            e.preventDefault();
+        }
+
+        function dragTouch(e) {
+            if (!isDragging || e.touches.length !== 1) return;
+            translateX = e.touches[0].clientX - dragStartX;
+            translateY = e.touches[0].clientY - dragStartY;
+            updatePreviewTransform();
+            e.preventDefault();
+        }
+
+        function endDrag(e) {
+            if (isDragging) {
+                isDragging = false;
+                document.getElementById('previewContainer').classList.remove('dragging');
+            }
+        }
+
+        function handleWheel(e) {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            adjustZoom(delta);
+        }
+
+        function loadPreview() {
+            const previewContent = document.getElementById('previewContent');
+            const source = new URLSearchParams(window.location.search).get('source') || 'upload';
+            const itemId = new URLSearchParams(window.location.search).get('id') || '';
+            
+            // Reset preview state
+            resetPreview();
+            previewContent.innerHTML = '<div class="loading-overlay"><div class="spinner"></div></div>';
+            
+            // Load preview based on source
+            fetch(`/api/editor-data?source=${source}&id=${itemId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.preview_file) {
+                        const fileUrl = `/static/temp/${data.preview_file}`;
+                        const isImage = data.preview_file.match(/\.(jpg|jpeg|png|gif)$/i);
+                        
+                        if (isImage) {
+                            const img = document.createElement('img');
+                            img.src = fileUrl;
+                            img.alt = 'Preview';
+                            img.onload = () => {
+                                previewContent.innerHTML = '';
+                                previewContent.appendChild(img);
+                                previewElement = img;
+                                updatePreviewTransform();
+                                initializeDragHandlers();
+                            };
+                            img.onerror = () => {
+                                previewContent.innerHTML = '<div style="text-align: center; color: #dc3545; padding: 40px;">Błąd ładowania obrazu</div>';
+                            };
+                        } else {
+                            const iframe = document.createElement('iframe');
+                            iframe.src = fileUrl;
+                            iframe.style.width = '100%';
+                            iframe.style.height = '800px';
+                            iframe.onload = () => {
+                                previewElement = iframe;
+                                updatePreviewTransform();
+                                initializeDragHandlers();
+                            };
+                            previewContent.innerHTML = '';
+                            previewContent.appendChild(iframe);
+                        }
+                    } else {
+                        previewContent.innerHTML = '<div style="text-align: center; color: #6c757d; padding: 40px;"><i class="fas fa-file-alt fa-3x mb-3"></i><br>Brak podglądu dostępnego</div>';
+                    }
+                })
+                .catch(error => {
+                    console.error('Preview load error:', error);
+                    previewContent.innerHTML = '<div style="text-align: center; color: #dc3545; padding: 40px;"><i class="fas fa-exclamation-triangle fa-2x mb-3"></i><br>Błąd ładowania podglądu</div>';
+                });
+        }
+
+        // Form functionality
+        function loadEditorData() {
+            const source = new URLSearchParams(window.location.search).get('source') || 'upload';
+            const itemId = new URLSearchParams(window.location.search).get('id') || '';
+            
+            if (!itemId) return;
+            
+            fetch(`/api/editor-data?source=${source}&id=${itemId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        populateForm(data.data);
+                        updateHeaderStatus(data);
+                    }
+                })
+                .catch(error => {
+                    console.error('Editor data load error:', error);
+                    showAlert('Błąd ładowania danych faktury', 'error');
+                });
+        }
+
+        function populateForm(data) {
+            Object.keys(data).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.value = data[key] || '';
+                }
+            });
+        }
+
+        function updateHeaderStatus(data) {
+            const headerStatus = document.getElementById('headerStatus');
+            const lpStatus = document.getElementById('lpStatus');
+            
+            if (data.data && data.data.lp) {
+                lpStatus.textContent = `LP: ${data.data.lp}`;
+                headerStatus.style.display = 'block';
+            }
+        }
+
+        function saveInvoice() {
+            const form = document.getElementById('invoiceForm');
+            const formData = new FormData(form);
+            const saveButton = document.getElementById('saveButton');
+            const saveProgress = document.getElementById('saveProgress');
+            
+            saveButton.style.display = 'none';
+            saveProgress.style.display = 'block';
+            
+            fetch('/save_invoice_streaming', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                saveButton.style.display = 'block';
+                saveProgress.style.display = 'none';
+                
+                if (data.success) {
+                    showAlert('Faktura została zapisana pomyślnie', 'success');
+                } else {
+                    showAlert(data.error || 'Błąd zapisu faktury', 'error');
+                }
+            })
+            .catch(error => {
+                saveButton.style.display = 'block';
+                saveProgress.style.display = 'none';
+                console.error('Save error:', error);
+                showAlert('Błąd połączenia z serwerem', 'error');
+            });
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${message}`;
+            
+            alertContainer.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Preview toggle
+            document.getElementById('previewToggle').addEventListener('click', togglePreview);
+            
+            // Save button
+            document.getElementById('saveButton').addEventListener('click', saveInvoice);
+            
+            // Load initial data
+            loadEditorData();
+            
+            // Close modals on outside click
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('unified-modal')) {
+                    e.target.classList.remove('active');
+                    document.body.style.overflow = 'auto';
+                }
+            });
+            
+            console.log('📋 NEW UI: Editor v2.0 loaded successfully');
+        });
+
+        // Duplicate modal functions
+        function closeDuplicatesModal() {
+            duplicatesModal.hide();
+        }
+    </script>
+</body>
+</html>

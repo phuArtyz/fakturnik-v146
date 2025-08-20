@@ -1,0 +1,791 @@
+/**
+ * Billing Dashboard CSS - Modern Enterprise Dashboard Styling
+ * Fakturnik v2.0 - Complete responsive design with Context7 patterns
+ */
+
+/* CSS Custom Properties - ARTYZ BRAND COLORS */
+:root {
+  /* ARTYZ Brand Colors */
+  --dashboard-primary: #AFD117;        /* Zieleń - akcenty, przyciski główne */
+  --dashboard-secondary: #143134;      /* Ciemna zieleń - sidebar, header */
+  --dashboard-purple-light: #9995FA;   /* Jasny fiolet - przyciski drugorzędne */
+  --dashboard-purple-dark: #6563E3;    /* Ciemny fiolet - akcje, linki */
+  --dashboard-pink: #F4C1E9;           /* Róż - tła informacyjne */
+  
+  /* System Colors */
+  --dashboard-success: #AFD117;        /* Używamy zieleni Artyz zamiast standardowej */
+  --dashboard-danger: #dc3545;
+  --dashboard-warning: #F4C1E9;        /* Używamy różu Artyz */
+  --dashboard-info: #6563E3;           /* Używamy fioletu Artyz */
+  --dashboard-light: #f8f9fa;
+  --dashboard-dark: #143134;           /* Ciemna zieleń Artyz */
+  --dashboard-border: #dee2e6;
+  --dashboard-shadow: 0 0.125rem 0.25rem rgba(20, 49, 52, 0.075);
+  --dashboard-shadow-lg: 0 1rem 3rem rgba(20, 49, 52, 0.175);
+  --dashboard-border-radius: 0.375rem;
+  --dashboard-transition: all 0.15s ease-in-out;
+}
+
+/* Main Dashboard Container */
+.billing-dashboard {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  padding: 1rem;
+  margin-top: 80px;
+}
+
+/* Loading Overlay */
+.loading-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  backdrop-filter: blur(3px);
+}
+
+.loading-spinner {
+  text-align: center;
+  color: var(--dashboard-secondary);
+}
+
+/* Period Navigation - ARTYZ STYLING */
+.period-navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;  /* Prevent wrapping to keep everything in one row */
+  gap: 0.5rem;        /* Smaller gap to fit in one row */
+  min-height: 40px;   /* Ensure consistent height */
+}
+
+/* Override header-actions for billing dashboard */
+.header-actions {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+}
+
+/* Compact buttons in header */
+.period-navigation .btn {
+  font-size: 0.75rem !important;  /* Smaller font */
+  padding: 0.25rem 0.5rem !important;  /* Compact padding */
+  white-space: nowrap;  /* Prevent text wrapping */
+}
+
+.period-navigation .form-select {
+  font-size: 0.75rem !important;
+  padding: 0.25rem 0.5rem !important;
+  min-width: 120px;    /* Compact width */
+  max-width: 150px;
+}
+
+.period-navigation .btn-group .btn {
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: var(--dashboard-transition);
+  border-color: var(--dashboard-primary);
+}
+
+.period-navigation .btn-group .btn:hover {
+  transform: translateY(-1px);
+  background-color: var(--dashboard-primary);
+  border-color: var(--dashboard-primary);
+  color: white;
+}
+
+.period-navigation .btn-group .btn.active,
+.period-navigation .btn-group .btn:active {
+  background-color: var(--dashboard-secondary);
+  border-color: var(--dashboard-secondary);
+  color: white;
+}
+
+.period-navigation .dropdown .form-select {
+  border-color: var(--dashboard-primary);
+}
+
+.period-navigation .dropdown .form-select:focus {
+  border-color: var(--dashboard-primary);
+  box-shadow: 0 0 0 0.25rem rgba(175, 209, 23, 0.25);
+}
+
+/* KPI Cards Section */
+.kpi-section {
+  margin-bottom: 1rem;
+}
+
+.kpi-card {
+  background: white;
+  border-radius: var(--dashboard-border-radius);
+  padding: 1rem;
+  box-shadow: var(--dashboard-shadow);
+  border: 1px solid var(--dashboard-border);
+  transition: var(--dashboard-transition);
+  position: relative;
+  overflow: hidden;
+  height: 100px;
+  display: flex;
+  flex-direction: column;
+}
+
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--dashboard-primary), var(--dashboard-secondary));
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--dashboard-shadow-lg);
+}
+
+.kpi-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  flex: 1;
+}
+
+.kpi-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.kpi-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.kpi-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--dashboard-dark);
+  margin-bottom: 0.2rem;
+}
+
+.kpi-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--dashboard-secondary);
+  line-height: 1.0;
+  margin-bottom: 0.1rem;
+}
+
+.kpi-trend {
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.kpi-chart {
+  height: 20px;
+  margin-top: auto;
+  opacity: 0.8;
+}
+
+/* KPI Card Variants - ARTYZ BRANDING */
+.kpi-revenue .kpi-icon {
+  background: rgba(175, 209, 23, 0.1);
+  color: var(--dashboard-primary);
+}
+
+.kpi-costs .kpi-icon {
+  background: rgba(220, 53, 69, 0.1);
+  color: var(--dashboard-danger);
+}
+
+.kpi-balance .kpi-icon {
+  background: rgba(101, 99, 227, 0.1);
+  color: var(--dashboard-purple-dark);
+}
+
+.kpi-balance.kpi-positive .kpi-icon {
+  background: rgba(175, 209, 23, 0.1);
+  color: var(--dashboard-primary);
+}
+
+.kpi-balance.kpi-negative .kpi-icon {
+  background: rgba(220, 53, 69, 0.1);
+  color: var(--dashboard-danger);
+}
+
+.kpi-invoices .kpi-icon {
+  background: rgba(244, 193, 233, 0.1);
+  color: var(--dashboard-pink);
+}
+
+/* KPI Metadata */
+.kpi-metadata {
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: var(--dashboard-border-radius);
+  border: 1px solid var(--dashboard-border);
+}
+
+/* Table Section */
+.table-section {
+  margin-bottom: 2rem;
+}
+
+.table-section .card {
+  border: 1px solid var(--dashboard-border);
+  box-shadow: var(--dashboard-shadow);
+}
+
+.table-section .card-header {
+  background: white;
+  border-bottom: 1px solid var(--dashboard-border);
+  padding: 1.25rem 1.5rem;
+}
+
+.table-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* Agent Balances Table */
+#agentBalancesTable {
+  font-size: 0.875rem;
+}
+
+#agentBalancesTable thead th {
+  background: var(--dashboard-secondary) !important;
+  color: white !important;
+  border: none;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 0.75rem;
+  padding: 1rem 0.75rem;
+}
+
+#agentBalancesTable tbody tr {
+  transition: var(--dashboard-transition);
+}
+
+#agentBalancesTable tbody tr:hover {
+  background: rgba(175, 209, 23, 0.05);
+}
+
+#agentBalancesTable tbody td {
+  padding: 1rem 0.75rem;
+  border-color: var(--dashboard-border);
+  vertical-align: middle;
+}
+
+/* Sortable Headers */
+.sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: var(--dashboard-transition);
+}
+
+.sortable:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+.sortable i {
+  opacity: 0.6;
+  transition: var(--dashboard-transition);
+}
+
+.sortable:hover i,
+.sortable.sorted i {
+  opacity: 1;
+}
+
+/* Table Pagination */
+.table-pagination {
+  padding: 1rem 1.5rem;
+  background: var(--dashboard-light);
+  border-top: 1px solid var(--dashboard-border);
+}
+
+.pagination .page-link {
+  color: var(--dashboard-secondary);
+  border-color: var(--dashboard-border);
+  transition: var(--dashboard-transition);
+}
+
+.pagination .page-link:hover {
+  background: var(--dashboard-primary);
+  border-color: var(--dashboard-primary);
+  color: white;
+}
+
+.pagination .page-item.active .page-link {
+  background: var(--dashboard-secondary);
+  border-color: var(--dashboard-secondary);
+}
+
+/* Action Buttons - ARTYZ BRANDING */
+.btn-group-sm .btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  border-radius: 0.25rem;
+}
+
+.btn-primary {
+  background-color: var(--dashboard-primary);
+  border-color: var(--dashboard-primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--dashboard-secondary);
+  border-color: var(--dashboard-secondary);
+}
+
+.btn-outline-primary {
+  color: var(--dashboard-primary);
+  border-color: var(--dashboard-primary);
+}
+
+.btn-outline-primary:hover {
+  background: var(--dashboard-primary);
+  border-color: var(--dashboard-primary);
+  color: white;
+}
+
+.btn-outline-secondary {
+  color: var(--dashboard-purple-dark);
+  border-color: var(--dashboard-purple-dark);
+}
+
+.btn-outline-secondary:hover {
+  background: var(--dashboard-purple-dark);
+  border-color: var(--dashboard-purple-dark);
+  color: white;
+}
+
+/* Badges */
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.35em 0.65em;
+}
+
+.badge.bg-info {
+  background: var(--dashboard-info) !important;
+}
+
+.badge.bg-warning {
+  background: var(--dashboard-warning) !important;
+  color: var(--dashboard-dark) !important;
+}
+
+/* Status Indicators */
+.text-success {
+  color: var(--dashboard-success) !important;
+}
+
+.text-danger {
+  color: var(--dashboard-danger) !important;
+}
+
+.text-warning {
+  color: var(--dashboard-warning) !important;
+}
+
+.text-info {
+  color: var(--dashboard-info) !important;
+}
+
+/* Modal Styling */
+.modal-content {
+  border: none;
+  box-shadow: var(--dashboard-shadow-lg);
+  border-radius: var(--dashboard-border-radius);
+}
+
+.modal-header {
+  background: var(--dashboard-light);
+  border-bottom: 1px solid var(--dashboard-border);
+  padding: 1.25rem 1.5rem;
+}
+
+.modal-title {
+  color: var(--dashboard-secondary);
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+.modal-footer {
+  background: var(--dashboard-light);
+  border-top: 1px solid var(--dashboard-border);
+  padding: 1rem 1.5rem;
+}
+
+/* Toast Notifications */
+.toast-container {
+  z-index: 10000;
+}
+
+.toast {
+  min-width: 300px;
+  box-shadow: var(--dashboard-shadow-lg);
+  border: none;
+}
+
+.toast-body {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Loading States */
+.spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+  border-width: 0.125rem;
+}
+
+/* Empty States */
+.text-center .fa-2x {
+  font-size: 2.5rem !important;
+  opacity: 0.3;
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+  .kpi-card {
+    height: auto;
+    min-height: 120px;
+  }
+  
+  .kpi-value {
+    font-size: 1.5rem;
+  }
+  
+  /* Keep period navigation in row on larger screens, only stack on mobile */
+  .period-navigation {
+    gap: 0.25rem;  /* Even smaller gap on medium screens */
+  }
+  
+  .period-navigation .btn {
+    font-size: 0.7rem !important;
+    padding: 0.2rem 0.4rem !important;
+  }
+}
+
+@media (max-width: 992px) {
+  .billing-dashboard {
+    padding: 0.5rem;
+  }
+  
+  .kpi-section .col-lg-6 {
+    margin-bottom: 1rem;
+  }
+  
+  .table-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  
+  .table-controls .input-group {
+    margin-bottom: 0.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .kpi-card {
+    padding: 1rem;
+    height: auto;
+  }
+  
+  .kpi-content {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+  }
+  
+  .kpi-value {
+    font-size: 1.25rem;
+  }
+  
+  /* Stack table controls */
+  .table-section .card-header .row {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  
+  .table-section .card-header .col-md-6 {
+    text-align: center;
+  }
+  
+  /* Make table more mobile-friendly */
+  .table-responsive {
+    border: none;
+  }
+  
+  #agentBalancesTable {
+    font-size: 0.75rem;
+  }
+  
+  #agentBalancesTable th,
+  #agentBalancesTable td {
+    padding: 0.5rem 0.25rem;
+  }
+  
+  /* Hide less important columns on mobile */
+  #agentBalancesTable th:nth-child(3),
+  #agentBalancesTable td:nth-child(3),
+  #agentBalancesTable th:nth-child(6),
+  #agentBalancesTable td:nth-child(6) {
+    display: none;
+  }
+  
+  .btn-group-sm .btn {
+    padding: 0.125rem 0.25rem;
+    font-size: 0.65rem;
+  }
+  
+  /* Period navigation mobile - ONLY stack on very small screens */
+  .period-navigation {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+  }
+  
+  .period-navigation .btn-group {
+    width: 100%;
+  }
+  
+  .period-navigation .btn {
+    flex: 1;
+    font-size: 0.75rem !important;
+    padding: 0.3rem 0.5rem !important;
+  }
+  
+  .period-navigation .dropdown {
+    width: 100%;
+    margin-top: 0.5rem;
+    margin-left: 0 !important;
+  }
+  
+  .period-navigation select {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .kpi-section .row {
+    margin: 0 -0.25rem;
+  }
+  
+  .kpi-section [class*="col-"] {
+    padding: 0 0.25rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  .table-pagination {
+    padding: 0.75rem 1rem;
+  }
+  
+  .table-pagination .row {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+  }
+  
+  .pagination {
+    justify-content: center !important;
+    margin: 0;
+  }
+  
+  .pagination .page-item {
+    margin: 0 0.125rem;
+  }
+}
+
+/* Print Styles */
+@media print {
+  .billing-dashboard {
+    background: white;
+    padding: 0;
+  }
+  
+  .kpi-card,
+  .table-section .card {
+    box-shadow: none;
+    border: 1px solid #000;
+  }
+  
+  .period-navigation,
+  .table-controls,
+  .table-pagination,
+  .btn-group,
+  .modal,
+  .toast-container {
+    display: none !important;
+  }
+  
+  .kpi-chart {
+    display: none;
+  }
+}
+
+/* Dark Mode Support (Future Enhancement) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --dashboard-light: #2d3748;
+    --dashboard-border: #4a5568;
+  }
+  
+  .billing-dashboard {
+    background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+  }
+  
+  .kpi-card,
+  .table-section .card,
+  .modal-content {
+    background: #2d3748;
+    color: white;
+    border-color: var(--dashboard-border);
+  }
+  
+  .kpi-metadata {
+    background: rgba(45, 55, 72, 0.8);
+  }
+  
+  #agentBalancesTable tbody tr:hover {
+    background: rgba(175, 209, 23, 0.1);
+  }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  .kpi-card,
+  .table-section .card {
+    border: 2px solid var(--dashboard-dark);
+  }
+  
+  .btn {
+    border-width: 2px;
+  }
+  
+  .kpi-trend {
+    font-weight: 700;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  
+  .kpi-card:hover {
+    transform: none;
+  }
+}
+
+/* Custom Animations */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kpi-card {
+  animation: slideInUp 0.3s ease-out;
+}
+
+.table-section {
+  animation: fadeIn 0.5s ease-out;
+}
+
+/* Loading Animation */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.loading-placeholder {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Focus Styles for Accessibility */
+.btn:focus,
+.form-control:focus,
+.form-select:focus,
+.sortable:focus {
+  box-shadow: 0 0 0 0.25rem rgba(175, 209, 23, 0.25);
+  border-color: var(--dashboard-primary);
+}
+
+/* Utility Classes */
+.text-truncate-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.border-primary {
+  border-color: var(--dashboard-primary) !important;
+}
+
+.bg-primary {
+  background-color: var(--dashboard-primary) !important;
+}
+
+.text-primary {
+  color: var(--dashboard-primary) !important;
+}
+
+/* Performance Optimizations */
+.kpi-chart canvas,
+.table-responsive {
+  will-change: transform;
+}
+
+.kpi-card:hover,
+.sortable:hover {
+  will-change: transform;
+}

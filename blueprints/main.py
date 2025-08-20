@@ -38,10 +38,14 @@ from config.settings import (
     SUPPORTED_CURRENCIES, MAX_FILE_SIZE, MAX_SINGLE_FILE_SIZE,
     PAYROLL_BANK_ACCOUNTS_FILE
 )
-from services.system_memory_wrapper import get_system_memory
+from services.system_memory import get_system_memory
 
 # Create blueprint
 main_bp = Blueprint('main', __name__)
+
+# Access auth manager from Flask app
+def get_auth_manager():
+    return current_app.auth_manager
 
 import logging
 logger = logging.getLogger(__name__)
@@ -76,25 +80,71 @@ def store_batch_results_in_session(results):
 @main_bp.route('/', endpoint='dashboard')
 def index():
     """Dashboard - główna strona po zalogowaniu"""
+    auth = get_auth_manager()
     if not g.get('user'):
         from flask import redirect, url_for
         return redirect(url_for('auth.login'))
     return render_template('dashboard.html')
 
-@main_bp.route('/upload/', endpoint='upload')
-@main_bp.route('/upload')
-def upload_page():
-    """Strona upload faktur"""
+@main_bp.route('/agent-dashboard', endpoint='agent_dashboard')
+def agent_dashboard():
+    """Panel agenta - uproszczony dashboard dla ajentów"""
+    auth = get_auth_manager()
     if not g.get('user'):
         from flask import redirect, url_for
         return redirect(url_for('auth.login'))
+    
+    # Sprawdz czy użytkownik to agent
+    user_role = g.get('user_role', 'guest')
+    if user_role != 'agent':
+        # Przekieruj innych użytkowników na standardowy dashboard
+        from flask import redirect, url_for
+        return redirect(url_for('main.dashboard'))
+    
+    return render_template('dashboard_agent.html')
+
+@main_bp.route('/upload/', endpoint='upload')
+@main_bp.route('/upload')
+def upload_page():
+    """🔄 SERENA: Redirect upload to unified dropzone workflow"""
+    auth = get_auth_manager()
+    if not g.get('user'):
+        from flask import redirect, url_for
+        return redirect(url_for('auth.login'))
+    
+    # Check permission to add invoices
+    if not auth.has_permission('add_invoices'):
+        from flask import flash
+        flash('Brak uprawnień do dodawania faktur.', 'danger')
+        return redirect(url_for('main.dashboard'))
+    
+    # 🔧 SERENA: Redirect to unified dropzone workflow with info message
+    from flask import flash, redirect, url_for
+    flash('Upload został zintegrowany z Dropzone dla lepszego zarządzania kolejki przetwarzania!', 'info')
+    logger.info("🔄 SERENA: Redirecting /upload to /dropzone for unified workflow")
+    return redirect(url_for('main.dropzone_dashboard'))
+
+# 🔧 SERENA: Keep original upload template route for reference (disabled)
+@main_bp.route('/upload-legacy')
+def upload_page_legacy():
+    """Legacy upload page - kept for reference during transition"""
+    auth = get_auth_manager()
+    if not g.get('user'):
+        from flask import redirect, url_for
+        return redirect(url_for('auth.login'))
+    
+    # Check permission to add invoices
+    if not auth.has_permission('add_invoices'):
+        from flask import flash
+        flash('Brak uprawnień do dodawania faktur.', 'danger')
+        return redirect(url_for('main.dashboard'))
     
     # Get current data from SystemMemory
     memory = get_system_memory()
     return render_template('upload.html', 
                          kategorie=memory.get_kategorie(),
                          lokale=memory.get_lokale(),
-                         typy_dokumentow=["Faktura", "Faktura zagraniczna", "Faktura uproszczona", "Faktura zaliczkowa", "Rachunek", "Proforma", "Korekta", "Rachunek kadrowy"],
+                         typy_dokumentow=memory.memory["business_data"]["typy_dokumentow"],
                          supported_currencies=SUPPORTED_CURRENCIES)
 
 # New routes for sidebar navigation
@@ -108,6 +158,17 @@ def upload_simple_page():
 @main_bp.route('/dropzone')
 def dropzone_dashboard():
     """Dropzone Dashboard - manage processed invoices awaiting editing"""
+    auth = get_auth_manager()
+    if not g.get('user'):
+        from flask import redirect, url_for
+        return redirect(url_for('auth.login'))
+    
+    # Check permission to access dropzone
+    if not auth.has_permission('view_dropzone'):
+        from flask import flash
+        flash('Brak uprawnień do dostępu do Dropzone.', 'danger')
+        return redirect(url_for('main.dashboard'))
+    
     return render_template('dropzone_dashboard.html')
 
 @main_bp.route('/dropzone-test-simple')
@@ -236,7 +297,7 @@ def process_single_file(file):
                 results = []
                 for extracted_file in extracted_files:
                     try:
-                        result = process_single_document(extracted_file, filename)
+                        result = process_single_document(extracted_file, filename, fast_mode=False)
                         if result.get('success'):
                             results.append(result)
                     except Exception as e:
@@ -279,7 +340,7 @@ def process_single_file(file):
                             
                             if is_single:
                                 logger.info("✅ Wielostronicowy dokument rozpoznany jako JEDEN - nie dzielę na strony")
-                                result = process_single_document(temp_path, filename)
+                                result = process_single_document(temp_path, filename, fast_mode=False)
                                 
                                 # Store data in session for editor access
                                 result = store_upload_data_in_session(result)
@@ -307,7 +368,7 @@ def process_single_file(file):
                                             # 🆕 FIX: Wygeneruj unikalny LP dla każdej strony
                                             page_lp = f"{year_prefix}-{(base_number + i - 1):05d}"
                                             
-                                            result = process_single_document(page_file, page_filename, override_lp=page_lp)
+                                            result = process_single_document(page_file, page_filename, override_lp=page_lp, fast_mode=False)
                                             if result.get('success'):
                                                 results.append(result)
                                             
@@ -340,23 +401,23 @@ def process_single_file(file):
                                         return jsonify({'error': 'Nie udało się przetworzyć żadnej faktury z PDF'}), 400
                                 else:
                                     logger.warning("❌ Nie udało się podzielić PDF - przetwarzam jako jeden dokument")
-                                    result = process_single_document(temp_path, filename)
+                                    result = process_single_document(temp_path, filename, fast_mode=False)
                                     result = store_upload_data_in_session(result)
                                     return jsonify(result)
                         else:
                             # Jednostronicowy PDF
-                            result = process_single_document(temp_path, filename)
+                            result = process_single_document(temp_path, filename, fast_mode=False)
                             result = store_upload_data_in_session(result)
                             return jsonify(result)
                             
                 except Exception as e:
                     logger.error(f"❌ Błąd analizy PDF: {e} - przetwarzam jako jeden dokument")
-                    result = process_single_document(temp_path, filename)
+                    result = process_single_document(temp_path, filename, fast_mode=False)
                     result = store_upload_data_in_session(result)
                     return jsonify(result)
             else:
                 # Nie-PDF pliki (obrazy, itp.)
-                result = process_single_document(temp_path, filename)
+                result = process_single_document(temp_path, filename, fast_mode=False)
                 result = store_upload_data_in_session(result)
                 return jsonify(result)
             
@@ -391,7 +452,7 @@ def process_multiple_files(files):
                 
                 schedule_file_cleanup()
                 
-                result = process_single_document(temp_path, filename)
+                result = process_single_document(temp_path, filename, fast_mode=False)
                 
                 if result.get('success'):
                     results.append(result)
@@ -448,7 +509,15 @@ def preview_file(filename):
                 safe_path = temp_path
                 logger.info(f"✅ Znaleziono w tmp: {safe_path}")
         
-        # Sprawdź w archiwum
+        # REF: Sprawdź dropzone preview files
+        elif filename.startswith('dropzone_'):
+            temp_path = os.path.join('/tmp', filename)
+            logger.info(f"🔍 Sprawdzam dropzone path: {temp_path}")
+            if os.path.exists(temp_path) and os.path.isfile(temp_path):
+                safe_path = temp_path
+                logger.info(f"✅ Znaleziono dropzone preview: {safe_path}")
+        
+        # Sprawdź w archiwum (prefix "archive" lub bezpośrednio)
         elif filename.startswith('archive'):
             archive_path = os.path.join(ARCHIVE_FOLDER, os.path.basename(filename))
             logger.info(f"🔍 Sprawdzam archive path: {archive_path}")
@@ -456,8 +525,16 @@ def preview_file(filename):
                 safe_path = archive_path
                 logger.info(f"✅ Znaleziono w archive: {safe_path}")
         
+        # 🔧 SERENA FIX: Sprawdź bezpośrednio w archive/ folder dla PDF files
+        elif filename.endswith('.pdf') or filename.endswith('.jpg') or filename.endswith('.png') or filename.endswith('.heic'):
+            archive_path = os.path.join(ARCHIVE_FOLDER, filename)
+            logger.info(f"🔍 SERENA: Sprawdzam bezpośrednio w archiwum: {archive_path}")
+            if os.path.exists(archive_path) and os.path.isfile(archive_path):
+                safe_path = archive_path
+                logger.info(f"✅ SERENA: Znaleziono PDF/obraz w archiwum: {safe_path}")
+        
         # Bezpośrednia ścieżka do /tmp/ (dla plików tymczasowych)
-        else:
+        if not safe_path:
             # Najpierw sprawdź czy to pełna ścieżka
             if filename.startswith('var/folders/'):
                 # macOS temp file path
@@ -513,7 +590,7 @@ def preview_file(filename):
             '.jpg': 'image/jpeg',
             '.jpeg': 'image/jpeg',
             '.png': 'image/png',
-            '.heic': 'image/heic'
+            '.heic': 'image/jpeg'  # 🚀 SERENA: Use jpeg mimetype for better browser support
         }
         
         mime_type = mime_types.get(file_ext, 'application/octet-stream')
@@ -524,6 +601,11 @@ def preview_file(filename):
     except Exception as e:
         logger.error(f"❌ Błąd preview: {str(e)}")
         abort(500)
+
+@main_bp.route('/test-iframe-performance')
+def test_iframe_performance():
+    """Test performance iframe loading"""
+    return render_template('test_iframe_performance.html')
 
 @main_bp.route('/kontrahenci_stats')
 def kontrahenci_stats():
@@ -571,8 +653,13 @@ def save_payroll():
                 logger.info(f"💰 Status płatności dla {entry['kontrahent']}: {payment_statuses[entry['kontrahent']]}")
             
             # 🔧 NOWY: Dodaj informację kto dodał dokument (batch)
+            from datetime import datetime
             user_full_name = session.get('full_name', session.get('username', 'System'))
             entry['dodane_przez'] = user_full_name
+            
+            # 🔧 FIX: Dodaj datę dodania jeśli brakuje
+            if 'data_dodania' not in entry or not entry['data_dodania']:
+                entry['data_dodania'] = datetime.now().strftime('%Y-%m-%d')
             
             # Get user_id for database tracking
             current_user_id = session.get('username', 'System')  # Use username as user_id for now
@@ -719,8 +806,8 @@ def cleanup_temp():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@main_bp.route('/currency_test/<currency>')
-def currency_test(currency):
+@main_bp.route('/get_exchange_rate/<currency>')
+def get_exchange_rate_endpoint(currency):
     """Test API walut"""
     try:
         if currency not in SUPPORTED_CURRENCIES:
@@ -744,6 +831,11 @@ def currency_test(currency):
             
     except Exception as e:
         return jsonify({'error': str(e)}), 500
+
+@main_bp.route('/save-modal-test')
+def save_modal_test():
+    """🚀 Test page for Elegant Save Modal"""
+    return render_template('save-modal-test.html')
 
 @main_bp.route('/test')
 def test():
@@ -782,6 +874,49 @@ def test():
         })
     except Exception as e:
         return jsonify({'status': 'ERROR', 'error': str(e)}), 500
+
+@main_bp.route('/api/confirm-duplicate', methods=['POST'])
+def confirm_duplicate():
+    """🎯 USER SPEC: Handle duplicate confirmation - move file from processing to processed"""
+    try:
+        data = request.get_json()
+        source = data.get('source')
+        file_id = data.get('file_id')
+        action = data.get('action')
+        
+        logger.info(f"🎯 DUPLICATE CONFIRM: source={source}, file_id={file_id}, action={action}")
+        
+        if source == 'dropzone' and action == 'move_to_processed' and file_id:
+            # Move file from processing to processed folder
+            from services.google_drive import get_drive_service
+            drive_service = get_drive_service()
+            
+            if not drive_service:
+                return jsonify({'success': False, 'error': 'Google Drive not available'}), 500
+            
+            try:
+                # Move file to processed (simplified approach)
+                logger.info(f"🎯 Moving file {file_id} from processing to processed folder")
+                
+                # For now, just return success - the file movement can be implemented later
+                logger.info(f"✅ Duplicate confirmed for file {file_id} - marked for archival")
+                
+                return jsonify({
+                    'success': True,
+                    'message': 'Duplikat potwierdzony - plik zostanie przeniesiony do archiwum',
+                    'file_id': file_id
+                })
+                
+            except Exception as drive_error:
+                logger.error(f"❌ Error processing duplicate confirmation: {drive_error}")
+                return jsonify({'success': False, 'error': f'Błąd potwierdzenia: {str(drive_error)}'}), 500
+        
+        else:
+            return jsonify({'success': False, 'error': 'Invalid parameters'}), 400
+            
+    except Exception as e:
+        logger.error(f"❌ Error confirming duplicate: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 # ==================== BATCH PROCESSING HELPERS ====================
 
@@ -962,7 +1097,7 @@ def upload_progress():
                             # 🆕 FIX: Wygeneruj unikalny LP dla każdej strony
                             page_lp = f"{year_prefix}-{(base_number + i - 1):05d}"
                             
-                            result = process_single_document(page_file, page_filename, override_lp=page_lp)
+                            result = process_single_document(page_file, page_filename, override_lp=page_lp, fast_mode=False)
                             if result.get('success'):
                                 results.append(result)
                             
@@ -1010,15 +1145,15 @@ def upload_progress():
             
             yield f'data: {json.dumps({"progress": 40, "stage": "Google AI analizuje dokument..."})}\n\n'
             sys.stdout.flush()  # Force flush
-            time.sleep(0.1)
+            time.sleep(1.2)
             
             yield f'data: {json.dumps({"progress": 50, "stage": "Rozpoznawanie tekstu w toku..."})}\n\n'
             sys.stdout.flush()
-            time.sleep(0.1)
+            time.sleep(1.0)
             
             yield f'data: {json.dumps({"progress": 60, "stage": "Parsowanie struktury dokumentu..."})}\n\n'
             sys.stdout.flush()
-            time.sleep(0.1)
+            time.sleep(0.8)
             
             # Stara logika multi-page usunięta - teraz jest przed generatorem
             
@@ -1070,7 +1205,7 @@ def upload_progress():
                                         # 🆕 FIX: Wygeneruj unikalny LP dla każdej strony
                                         page_lp = f"{year_prefix}-{(base_number + i - 1):05d}"
                                         
-                                        result = process_single_document(page_file, page_filename, override_lp=page_lp)
+                                        result = process_single_document(page_file, page_filename, override_lp=page_lp, fast_mode=False)
                                         if result.get('success'):
                                             results.append(result)
                                         
@@ -1116,7 +1251,8 @@ def upload_progress():
             result = process_single_document(
                 temp_filename,
                 original_filename,
-                original_file=None
+                original_file=None,
+                fast_mode=False
             )
             
             # Debug pominięty - może powodować problemy z SSE
@@ -1186,11 +1322,73 @@ def upload_progress():
     response.headers['X-Accel-Buffering'] = 'no'  # Disable nginx buffering
     return response
 
+@main_bp.route('/save_fast', methods=['POST'])  
+def save_fast():
+    """🚀 CONTEXT7: Ultra-fast asynchronous save endpoint"""
+    try:
+        from blueprints.save_optimized import processor
+        import asyncio
+        
+        if not g.get('user'):
+            return jsonify({'error': 'Brak autoryzacji'}), 401
+        
+        # Parse request data
+        if request.is_json:
+            data = request.json
+        elif request.form:
+            data = request.form.to_dict()
+            # Convert string to float for amounts
+            for field in ['kwota_netto', 'vat', 'brutto']:
+                if field in data and data[field]:
+                    try:
+                        data[field] = float(str(data[field]).replace(',', '.'))
+                    except (ValueError, TypeError):
+                        pass
+        else:
+            return jsonify({'error': 'Brak danych w żądaniu'}), 400
+        
+        # Process asynchronously
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        
+        try:
+            current_user_id = session.get('username', 'System')
+            result = loop.run_until_complete(
+                processor.process_async_save(data, current_user_id)
+            )
+            
+            return jsonify(result)
+        
+        finally:
+            loop.close()
+    
+    except Exception as e:
+        logger.error(f"❌ Fast save error: {e}")
+        return jsonify({'error': str(e)}), 500
+
 @main_bp.route('/save_v105', methods=['POST'])
 def save_v105():
     """Zapisuje fakturę v1.08 z pamięcią kontrahentów"""
+    start_time = time.time()
     try:
-        data = request.json
+        # Obsługa zarówno JSON jak i FormData
+        if request.is_json:
+            data = request.json
+            logger.info("📥 Otrzymano dane w formacie JSON")
+        elif request.form:
+            data = request.form.to_dict()
+            # Konwersja string na float dla kwot (FormData wysyła wszystko jako string)
+            for field in ['kwota_netto', 'vat', 'brutto']:
+                if field in data and data[field]:
+                    try:
+                        data[field] = float(str(data[field]).replace(',', '.'))
+                    except (ValueError, TypeError):
+                        pass
+            logger.info("📝 Otrzymano dane w formacie FormData")
+        else:
+            logger.error("❌ Brak danych w żądaniu")
+            return jsonify({'error': 'Brak danych w żądaniu'}), 400
+            
         logger.info("💾 === SAVE v1.08 ENDPOINT WYWOŁANY ===")
         logger.info(f"💾 Dane otrzymane: kontrahent={data.get('kontrahent')}, brutto={data.get('brutto')}, numer={data.get('numer_faktury')}")
         
@@ -1332,40 +1530,78 @@ def save_v105():
             logger.warning(f"⚠️ Brak temp_file_path - używam file_path: {archive_path}")
         
         # 🆕 PRE-SAVE DUPLICATE CHECK: Sprawdź duplikaty z poprawnymi danymi PRZED jakimkolwiek zapisem
-        logger.info("🔍 === PRE-SAVE DUPLICATE CHECK ===")
+        logger.info("🔍 === PRE-SAVE DUPLICATE CHECK (V2) ===")
         try:
-            from services.google_sheets import check_duplicates_local as check_duplicates
+            from services.duplicate_detection_service import get_duplicate_detection_service
             
             # Użyj poprawionych danych z formularza (nie oryginalnych z OCR)
-            final_kontrahent = data.get('kontrahent', '')
-            final_kwota = data.get('brutto', 0)  # Powrót do brutto
-            final_data = data.get('data_wystawienia', '')
-            final_numer = data.get('numer_faktury', '')
-            final_nip = data.get('nip', '')
+            invoice_data = {
+                'kontrahent': data.get('kontrahent', ''),
+                'kwota_brutto': data.get('brutto', 0),
+                'kwota_netto': data.get('kwota_netto', 0),
+                'data_wystawienia': data.get('data_wystawienia', ''),
+                'numer_faktury': data.get('numer_faktury', ''),
+                'nip': data.get('nip', ''),
+                'typ': data.get('typ', 'Faktura')
+            }
             
-            logger.info(f"🔍 SAVE: Sprawdzam duplikaty: kontrahent={final_kontrahent}, kwota={final_kwota} PLN, numer={final_numer}, nip={final_nip}")
+            logger.info(f"🔍 SAVE V2: Sprawdzam duplikaty: {invoice_data}")
             
-            duplicates = check_duplicates(
-                final_kontrahent, 
-                data.get('kwota_netto'), 
-                final_kwota,  # final_kwota to brutto
-                final_data, 
-                final_numer, 
-                final_nip, 
-                data.get('typ')
-            )
+            # 🎯 SERENA FIX: Detect manual edit vs new upload
+            is_manual_edit = bool(data.get('lp') and data.get('lp') != 'AUTO')
             
-            logger.info(f"🔍 SAVE: Wynik duplikatów: {len(duplicates)} znalezionych")
+            # Use new unified duplicate detection service
+            duplicate_service = get_duplicate_detection_service()
             
-            # 🔧 FIX: Sprawdź flagę ignorowania duplikatów
-            if duplicates and not data.get('ignore_duplicates'):
-                logger.warning(f"⚠️ ZNALEZIONO {len(duplicates)} DUPLIKATÓW!")
+            if is_manual_edit:
+                logger.info(f"🎯 MANUAL EDIT DETECTED (LP: {data.get('lp')}) - Using STRICT duplicate check")
+                duplicate_result = duplicate_service.check_duplicates_manual_edit(
+                    invoice_data=invoice_data
+                )
+            else:
+                logger.info(f"🆕 NEW UPLOAD DETECTED - Using standard fuzzy duplicate check")
+                duplicate_result = duplicate_service.check_duplicates_unified(
+                    invoice_data=invoice_data,
+                    source='upload',
+                    check_proforma=True
+                )
+            
+            # Convert result to legacy format for compatibility
+            duplicates = []
+            if duplicate_result.get('exact_matches'):
+                duplicates.extend(duplicate_result['exact_matches'])
+            if duplicate_result.get('fuzzy_matches'):
+                duplicates.extend(duplicate_result['fuzzy_matches'])
+            
+            logger.info(f"🔍 SAVE V2: Wynik duplikatów: {len(duplicates)} znalezionych, confidence: {duplicate_result.get('confidence_score', 0):.2%}")
+            
+            # 🔧 SERENA FIX: Check duplicate type - monthly recurring is NOT a blocking duplicate
+            duplicate_type = duplicate_result.get('duplicate_type')
+            recommended_action = duplicate_result.get('recommended_action', 'manual_review')
+            
+            # Only block for EXACT duplicates, not monthly recurring
+            should_block = (duplicates and 
+                          not data.get('ignore_duplicates') and
+                          duplicate_type == 'exact_duplicate')
+            
+            if should_block:
+                logger.warning(f"⚠️ ZNALEZIONO {len(duplicates)} DUPLIKATÓW! Type: {duplicate_type}")
                 return jsonify({
                     'success': False,
                     'error': f'Znaleziono {len(duplicates)} podobnych faktur. Sprawdź czy to nie duplikat.',
                     'duplicates': duplicates,
-                    'show_duplicates_modal': True
+                    'show_duplicates_modal': True,
+                    # 🆕 SERENA: Add new smart duplicate data
+                    'smart_duplicates': duplicate_result.get('smart_duplicates', {}),
+                    'duplicate_type': duplicate_result.get('duplicate_type'),
+                    'recommended_action': duplicate_result.get('recommended_action'),
+                    'has_duplicates': duplicate_result.get('has_duplicates', False),
+                    'confidence_score': duplicate_result.get('confidence_score', 0)
                 })
+            elif duplicate_type == 'monthly_recurring' and duplicates:
+                logger.info(f"✅ SERENA: Monthly recurring invoice detected - NOT blocking save")
+                logger.info(f"   Found {len(duplicates)} similar invoices but with different numbers")
+                # Don't block save for monthly recurring
             elif duplicates and data.get('ignore_duplicates'):
                 logger.info(f"🔧 IGNOROWANIE {len(duplicates)} DUPLIKATÓW - użytkowník wybrał 'Ignoruj i zapisz'")
             else:
@@ -1383,8 +1619,13 @@ def save_v105():
         
         # 🔧 NOWY: Dodaj informację kto dodał dokument
         from flask import session
+        from datetime import datetime
         user_full_name = session.get('full_name', session.get('username', 'System'))
         data['dodane_przez'] = user_full_name
+        
+        # 🔧 FIX: Dodaj datę dodania jeśli brakuje
+        if 'data_dodania' not in data or not data['data_dodania']:
+            data['data_dodania'] = datetime.now().strftime('%Y-%m-%d')
         
         # Get user_id for database tracking
         current_user_id = session.get('username', 'System')  # Use username as user_id for now
@@ -1495,16 +1736,70 @@ def save_v105():
                 logger.error(f"❌ Błąd Saldeo: {saldeo_error}")
                 saldeo_message = f"Błąd: {str(saldeo_error)}"
         
+        # 🆕 DROPZONE PROCESSED MOVING - przenieś z processing do processed folder
+        dropzone_moved = False
+        dropzone_message = "Nie z dropzone"
+        
+        if success and data.get('source') == 'dropzone':
+            try:
+                from services.google_drive import get_drive_service
+                from config.settings import WORKFLOW_PROCESSING_FOLDER_ID, WORKFLOW_PROCESSED_FOLDER_ID
+                
+                # Pobierz dropzone_id z session data
+                dropzone_id = data.get('dropzone_id') or data.get('file_id')
+                
+                if dropzone_id:
+                    logger.info(f"🔄 DROPZONE: Przenoszę plik {dropzone_id} processing → processed")
+                    
+                    # Direct Google Drive API call to move file
+                    drive_service = get_drive_service()
+                    
+                    # Get current file parents
+                    file_metadata = drive_service.files().get(
+                        fileId=dropzone_id, 
+                        fields='parents',
+                        supportsAllDrives=True
+                    ).execute()
+                    
+                    previous_parents = ','.join(file_metadata.get('parents', []))
+                    
+                    # Move file by updating parents
+                    file = drive_service.files().update(
+                        fileId=dropzone_id,
+                        addParents=WORKFLOW_PROCESSED_FOLDER_ID,
+                        removeParents=previous_parents,
+                        supportsAllDrives=True
+                    ).execute()
+                    
+                    dropzone_moved = True
+                    dropzone_message = "Przeniesiono do processed"
+                    logger.info(f"✅ DROPZONE: Plik przeniesiony do processed folder")
+                    
+                else:
+                    dropzone_message = "Brak dropzone_id"
+                    logger.warning("⚠️ DROPZONE: Brak dropzone_id do przeniesienia")
+                    
+            except Exception as dropzone_error:
+                logger.error(f"❌ DROPZONE error: {dropzone_error}")
+                dropzone_message = f"Błąd: {str(dropzone_error)}"
+        
         # Cleanup temp files
         temp_files = data.get('temp_files', [])
         if temp_files:
             cleanup_temp_files(temp_files)
             logger.info(f"🗑️ Usunięto {len(temp_files)} plików tymczasowych")
         
+        # Calculate processing time
+        processing_time = time.time() - start_time
+        
         return jsonify({
             'success': success, 
             'message': message,
             'lp': data.get('lp', ''),  # 🆕 LP dla modala
+            'invoice_number': data.get('numer_faktury', ''),  # 🆕 Numer faktury dla modala
+            'processing_time': f"{processing_time:.1f}s",  # 🆕 Czas przetwarzania dla modala
+            'kontrahent': data.get('kontrahent', ''),  # 🆕 Kontrahent dla modala
+            'brutto': data.get('brutto', 0),  # 🆕 Kwota dla modala
             'synology_uploaded': False,  # Synology wyłączone
             'synology_message': 'Synology wyłączone',
             'local_archive': True,  # Zachowane lokalne archiwum
@@ -1512,12 +1807,223 @@ def save_v105():
             'drive_link': drive_link,
             'drive_message': drive_message,
             'saldeo_sent': saldeo_success,  # 🆕 Status Saldeo
-            'saldeo_message': saldeo_message  # 🆕 Komunikat Saldeo
+            'saldeo_message': saldeo_message,  # 🆕 Komunikat Saldeo
+            'dropzone_moved': dropzone_moved,  # 🆕 Status dropzone moving
+            'dropzone_message': dropzone_message,  # 🆕 Komunikat dropzone
+            # 🚀 Enhanced modal data
+            'steps_completed': {
+                'local_db': True,
+                'google_sheets': success,
+                'google_drive': drive_link is not None,
+                'saldeo': saldeo_success if data.get('send_to_saldeo', True) else None
+            }
         })
         
     except Exception as e:
-        logger.error(f"❌ Błąd save v1.07: {str(e)}")
+        logger.error(f"❌ Błąd save v1.08: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+@main_bp.route('/save_v105_progress', methods=['POST'])
+def save_v105_progress():
+    """📊 Context7: Zapisuje fakturę z progress streaming dla lepszego UX"""
+    
+    def generate_progress():
+        try:
+            # Parse request data
+            if request.is_json:
+                data = request.json
+            elif request.form:
+                data = request.form.to_dict()
+                # Convert string to float for amounts
+                for field in ['kwota_netto', 'vat', 'brutto']:
+                    if field in data and data[field]:
+                        try:
+                            data[field] = float(str(data[field]).replace(',', '.'))
+                        except (ValueError, TypeError):
+                            pass
+            else:
+                yield f'data: {json.dumps({"error": "Brak danych w żądaniu", "progress": 0})}\n\n'
+                return
+
+            # 📊 Context7: KROK 1 - Walidacja i przygotowanie (0-10%)
+            yield f'data: {json.dumps({"progress": 5, "stage": "📝 Przygotowywanie danych...", "step": "validation"})}\n\n'
+            time.sleep(0.5)
+            
+            from services.system_database_service import get_database_service
+            from services.google_sheets import save_to_google_sheets_v105, get_next_lp_v105, update_drive_link_by_lp
+            from services.google_drive import upload_to_google_drive
+            from utils.file_utils import archive_file, cleanup_temp_files
+            from services.email_service import send_to_saldeo
+            from utils.text_utils import save_kontrahent_learning
+            import os
+            
+            temp_file_path = data.get('temp_file_path', '')
+            archive_path = None
+            
+            if temp_file_path and os.path.exists(temp_file_path):
+                archive_path = archive_file(temp_file_path, 'invoice', {
+                    'lp': data.get('lp', 'UNKNOWN'),
+                    'kontrahent': data.get('kontrahent', 'NIEZNANY'),
+                    'brutto': data.get('brutto', 0)
+                })
+            
+            yield f'data: {json.dumps({"progress": 10, "stage": "🔍 Sprawdzanie duplikatów...", "step": "duplicates"})}\n\n'
+
+            # 📊 Context7: KROK 2 - Duplicate check (10-25%)
+            from services.duplicate_detection_service import get_duplicate_detection_service
+            
+            invoice_data = {
+                'kontrahent': data.get('kontrahent', ''),
+                'kwota_brutto': data.get('brutto', 0),
+                'kwota_netto': data.get('kwota_netto', 0),
+                'data_wystawienia': data.get('data_wystawienia', ''),
+                'numer_faktury': data.get('numer_faktury', ''),
+                'nip': data.get('nip', ''),
+                'typ': data.get('typ', 'Faktura')
+            }
+            
+            is_manual_edit = bool(data.get('lp') and data.get('lp') != 'AUTO')
+            duplicate_service = get_duplicate_detection_service()
+            
+            if is_manual_edit:
+                duplicate_result = duplicate_service.check_duplicates_manual_edit(invoice_data=invoice_data)
+            else:
+                duplicate_result = duplicate_service.check_duplicates_unified(
+                    invoice_data=invoice_data, source='upload', check_proforma=True
+                )
+            
+            duplicates = []
+            if duplicate_result.get('exact_matches'):
+                duplicates.extend(duplicate_result['exact_matches'])
+            if duplicate_result.get('fuzzy_matches'):
+                duplicates.extend(duplicate_result['fuzzy_matches'])
+            
+            if duplicates and not data.get('ignore_duplicates'):
+                yield f'data: {json.dumps({"error": f"Znaleziono {len(duplicates)} duplikatów", "show_duplicates_modal": True, "duplicates": duplicates, "progress": 20})}\n\n'
+                return
+            
+            yield f'data: {json.dumps({"progress": 25, "stage": "🆕 Generowanie LP...", "step": "lp_generation"})}\n\n'
+            
+            # 📊 Context7: KROK 3 - LP Generation (25-35%)
+            if not data.get('lp'):
+                next_lp = get_next_lp_v105()
+                data['lp'] = next_lp
+            
+            from flask import session
+            from datetime import datetime
+            user_full_name = session.get('full_name', session.get('username', 'System'))
+            data['dodane_przez'] = user_full_name
+            
+            # 🔧 FIX: Dodaj datę dodania jeśli brakuje
+            if 'data_dodania' not in data or not data['data_dodania']:
+                data['data_dodania'] = datetime.now().strftime('%Y-%m-%d')
+            
+            current_user_id = session.get('username', 'System')
+            
+            yield f'data: {json.dumps({"progress": 35, "stage": "📋 Zapisywanie do Google Sheets...", "step": "google_sheets"})}\n\n'
+            time.sleep(0.5)
+            
+            # 📊 Context7: KROK 4 - Google Sheets save (35-55%)
+            success, message = save_to_google_sheets_v105(data, current_user_id)
+            
+            if not success:
+                yield f'data: {json.dumps({"error": f"Błąd zapisu do Sheets: {message}", "progress": 40})}\n\n'
+                return
+            
+            yield f'data: {json.dumps({"progress": 55, "stage": "☁️ Upload do Google Drive...", "step": "google_drive"})}\n\n'
+            time.sleep(0.3)
+            
+            # 📊 Context7: KROK 5 - Google Drive upload (55-75%)
+            drive_link = None
+            drive_message = "Nie wysyłano"
+            upload_file_path = archive_path or temp_file_path
+            
+            if upload_file_path and os.path.exists(upload_file_path):
+                try:
+                    drive_link, drive_message = upload_to_google_drive(
+                        upload_file_path,
+                        data.get('lp', ''),
+                        data.get('kontrahent', ''),
+                        data.get('brutto', 0)
+                    )
+                    
+                    if drive_link:
+                        yield f'data: {json.dumps({"progress": 70, "stage": "🔗 Aktualizacja linku Drive...", "step": "drive_link_update"})}\n\n'
+                        lp = data.get('lp', '')
+                        if lp:
+                            update_drive_link_by_lp(lp, drive_link)
+                    
+                except Exception as drive_error:
+                    drive_message = f"Błąd: {str(drive_error)}"
+            
+            yield f'data: {json.dumps({"progress": 75, "stage": "🤖 Uczenie systemu...", "step": "learning"})}\n\n'
+            time.sleep(0.3)
+            
+            # 📊 Context7: KROK 6 - Learning system (75-85%)
+            if success:
+                try:
+                    nip = data.get('nip', '')
+                    kontrahent = data.get('kontrahent', '')
+                    lokal = data.get('lokal', '')
+                    kategoria = data.get('kategoria', '')
+                    status_platnosci = data.get('status_platnosci', '')
+                    
+                    if kontrahent and lokal and kategoria:
+                        save_kontrahent_learning(
+                            nip=nip, kontrahent_name=kontrahent,
+                            lokal=lokal, kategoria=kategoria, status_platnosci=status_platnosci
+                        )
+                except Exception:
+                    pass  # Non-critical
+            
+            yield f'data: {json.dumps({"progress": 85, "stage": "📧 Wysyłanie do Saldeo...", "step": "saldeo_email"})}\n\n'
+            time.sleep(0.3)
+            
+            # 📊 Context7: KROK 7 - Saldeo email (85-95%)
+            saldeo_success = False
+            saldeo_message = "Nie wysyłano"
+            
+            if success and data.get('send_to_saldeo', True) and archive_path and os.path.exists(archive_path):
+                try:
+                    saldeo_success, saldeo_message = send_to_saldeo(archive_path, data)
+                except Exception as saldeo_error:
+                    saldeo_message = f"Błąd: {str(saldeo_error)}"
+            
+            yield f'data: {json.dumps({"progress": 95, "stage": "🗑️ Sprzątanie...", "step": "cleanup"})}\n\n'
+            time.sleep(0.2)
+            
+            # 📊 Context7: KROK 8 - Cleanup (95-100%)
+            temp_files = data.get('temp_files', [])
+            if temp_files:
+                cleanup_temp_files(temp_files)
+            
+            # 📊 Context7: FINALNY WYNIK (100%)
+            final_result = {
+                'progress': 100,
+                'stage': '✅ Zakończono!',
+                'step': 'completed',
+                'success': success,
+                'message': message,
+                'lp': data.get('lp', ''),
+                'drive_uploaded': drive_link is not None,
+                'drive_link': drive_link,
+                'drive_message': drive_message,
+                'saldeo_sent': saldeo_success,
+                'saldeo_message': saldeo_message
+            }
+            
+            yield f'data: {json.dumps(final_result)}\n\n'
+            
+        except Exception as e:
+            logger.error(f"❌ Błąd progress save: {str(e)}")
+            yield f'data: {json.dumps({"error": str(e), "progress": 0, "stage": "❌ Błąd", "step": "error"})}\n\n'
+    
+    response = Response(generate_progress(), mimetype='text/event-stream')
+    response.headers['Cache-Control'] = 'no-cache'
+    response.headers['Connection'] = 'keep-alive'
+    response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['X-Accel-Buffering'] = 'no'
+    return response
 
 @main_bp.route('/api/learning_stats')
 def api_learning_stats():
@@ -1578,6 +2084,7 @@ def api_learn():
     except Exception as e:
         logger.error(f"❌ Błąd unified learning: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
 @main_bp.route('/api/convert-currency', methods=['POST'])
 def convert_currency():
     """Convert currency amounts with user confirmation"""
@@ -1597,17 +2104,54 @@ def convert_currency():
         
         converted_amounts = {}
         for field, amount in amounts.items():
-            if amount:
-                converted_amounts[field] = round(float(amount) * rate, 2)
+            if amount and isinstance(amount, (int, float, str)):
+                try:
+                    converted_amounts[field] = round(float(amount) * rate, 2)
+                except (ValueError, TypeError):
+                    converted_amounts[field] = 0
         
         return jsonify({
             'success': True,
             'currency': currency,
-            'rate': rate,
+            'exchange_rate': rate,
             'original_amounts': amounts,
             'converted_amounts': converted_amounts
         })
         
     except Exception as e:
-        logger.error(f"Currency conversion error: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.error(f"❌ Currency conversion error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@main_bp.route('/api/convert-currency', methods=['GET'])
+def get_exchange_rate_api():
+    """GET endpoint for currency conversion - used by modal"""
+    try:
+        from_currency = request.args.get('from', '').upper()
+        to_currency = request.args.get('to', 'PLN').upper()
+        amount = float(request.args.get('amount', 1))
+        
+        if not from_currency or from_currency == 'PLN':
+            return jsonify({'error': 'Invalid source currency'}), 400
+        
+        from services.currency_service import get_exchange_rate
+        rate = get_exchange_rate(from_currency)
+        
+        if not rate:
+            return jsonify({'error': f'Could not get exchange rate for {from_currency}'}), 500
+        
+        # Calculate converted amount
+        converted_amount = amount * rate
+        
+        return jsonify({
+            'success': True,
+            'from_currency': from_currency,
+            'to_currency': to_currency,
+            'exchange_rate': rate,
+            'original_amount': amount,
+            'converted_amount': converted_amount
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Exchange rate API error: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+

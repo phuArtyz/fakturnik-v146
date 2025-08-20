@@ -1,0 +1,384 @@
+/* 
+ * Elegant Table Styles - Dropzone Design System
+ * Clean, minimal, professional tables for Fakturnik
+ * v1.46.3 - Consistent UI across all tables
+ */
+
+/* ==================== BASE TABLE STYLES ==================== */
+.elegant-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* ==================== HEADER STYLES ==================== */
+.elegant-table thead th {
+    background: #f8f9fa;  /* Light gray like dropzone */
+    background: linear-gradient(180deg, #f8f9fa 0%, #f1f3f5 100%); /* Subtle gradient */
+    color: #2d3436;       /* Dark text */
+    font-weight: 500;     /* Medium weight */
+    font-size: 13px;      /* Small font */
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 2px solid #AFD117; /* Green brand line like dropzone */
+    text-transform: none; /* No uppercase */
+    letter-spacing: normal;
+}
+
+.elegant-table thead th:first-child {
+    padding-left: 20px;
+}
+
+.elegant-table thead th:last-child {
+    padding-right: 20px;
+}
+
+/* ==================== BODY STYLES ==================== */
+.elegant-table tbody td {
+    padding: 14px 16px;
+    color: #2d3436;
+    font-size: 13px;
+    border-bottom: 1px solid #f1f3f5;
+    vertical-align: middle;
+}
+
+.elegant-table tbody td:first-child {
+    padding-left: 20px;
+}
+
+.elegant-table tbody td:last-child {
+    padding-right: 20px;
+}
+
+/* Row hover effect */
+.elegant-table tbody tr:hover {
+    background: #fafbfc;
+    transition: background-color 0.15s ease;
+}
+
+/* Alternating rows (optional) */
+.elegant-table.striped tbody tr:nth-child(even) {
+    background: #fafbfc;
+}
+
+/* ==================== STATUS STYLES ==================== */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6c757d;
+}
+
+.status-badge.waiting {
+    color: #6c757d;
+}
+
+.status-badge.waiting::before {
+    content: "⏳";
+    font-size: 14px;
+}
+
+.status-badge.paid {
+    color: #28a745;
+}
+
+.status-badge.paid::before {
+    content: "✅";
+    font-size: 14px;
+}
+
+.status-badge.unpaid {
+    color: #dc3545;
+}
+
+.status-badge.unpaid::before {
+    content: "⏱️";
+    font-size: 14px;
+}
+
+/* ==================== BUTTON STYLES ==================== */
+.btn-elegant {
+    background: #AFD117;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-elegant:hover {
+    background: #9ac114;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-elegant:active {
+    transform: translateY(0);
+}
+
+/* Small button variant */
+.btn-elegant.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+/* Outline button variant */
+.btn-elegant.btn-outline {
+    background: white;
+    color: #AFD117;
+    border: 1px solid #AFD117;
+}
+
+.btn-elegant.btn-outline:hover {
+    background: #AFD117;
+    color: white;
+}
+
+/* Danger button variant */
+.btn-elegant.btn-danger {
+    background: #dc3545;
+}
+
+.btn-elegant.btn-danger:hover {
+    background: #c82333;
+}
+
+/* ==================== AMOUNT STYLES ==================== */
+.amount {
+    font-weight: 500;
+    color: #2d3436;
+    white-space: nowrap;
+}
+
+.amount.large {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* ==================== CONTRACTOR STYLES ==================== */
+.contractor-name {
+    font-weight: 500;
+    color: #2d3436;
+    max-width: 300px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.contractor-details {
+    font-size: 12px;
+    color: #6c757d;
+    margin-top: 2px;
+}
+
+/* ==================== FILE INFO STYLES ==================== */
+.file-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.file-name {
+    font-size: 12px;
+    color: #6c757d;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-date {
+    font-size: 11px;
+    color: #adb5bd;
+}
+
+/* ==================== ACTIONS COLUMN ==================== */
+.actions-cell {
+    white-space: nowrap;
+}
+
+.actions-cell .btn-elegant {
+    margin-right: 4px;
+}
+
+.actions-cell .btn-elegant:last-child {
+    margin-right: 0;
+}
+
+/* ==================== RESPONSIVE TABLE WRAPPER ==================== */
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ==================== EMPTY STATE ==================== */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #6c757d;
+}
+
+.empty-state-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+}
+
+.empty-state-text {
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.empty-state-subtext {
+    font-size: 12px;
+    color: #adb5bd;
+}
+
+/* ==================== LOADING STATE ==================== */
+.table-loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.6;
+}
+
+.table-loading::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border: 3px solid #AFD117;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* ==================== MOBILE RESPONSIVE ==================== */
+@media (max-width: 768px) {
+    .elegant-table {
+        font-size: 12px;
+    }
+    
+    .elegant-table thead th {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+    
+    .elegant-table tbody td {
+        padding: 12px;
+        font-size: 12px;
+    }
+    
+    .btn-elegant {
+        padding: 6px 12px;
+        font-size: 12px;
+    }
+    
+    .contractor-name {
+        max-width: 150px;
+    }
+}
+
+/* ==================== FILTERS & CONTROLS ==================== */
+.table-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.table-filters {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.filter-select {
+    padding: 6px 12px;
+    font-size: 13px;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    background: white;
+    color: #2d3436;
+}
+
+.filter-input {
+    padding: 6px 12px;
+    font-size: 13px;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    background: white;
+    color: #2d3436;
+    width: 200px;
+}
+
+/* ==================== PAGINATION ==================== */
+.table-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding: 16px;
+}
+
+.page-btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    background: white;
+    color: #2d3436;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.page-btn:hover {
+    background: #f8f9fa;
+}
+
+.page-btn.active {
+    background: #AFD117;
+    color: white;
+    border-color: #AFD117;
+}
+
+.page-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* ==================== PRINT STYLES ==================== */
+@media print {
+    .elegant-table {
+        box-shadow: none;
+        border: 1px solid #dee2e6;
+    }
+    
+    .btn-elegant,
+    .table-controls,
+    .table-pagination {
+        display: none !important;
+    }
+}

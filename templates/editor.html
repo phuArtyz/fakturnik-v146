@@ -77,8 +77,9 @@
             border-color: #AFD117;
         }
         
-        .header-preview-btn.hidden {
-            display: none;
+        .header-preview-btn.hidden,
+        .hidden {
+            display: none !important;
         }
         
         /* Show form by default in editor */
@@ -723,7 +724,7 @@
                             <div class="preview-placeholder" id="previewPlaceholder">
                                 <p>📄 Podgląd dokumentu pojawi się tutaj</p>
                             </div>
-                            <iframe id="pdfPreview" style="display: none; width: 100%; height: 100%; border: none;"></iframe>
+                            <iframe id="pdfPreview" style="width: 100%; height: 100%; border: none;"></iframe>
                         </div>
                     </div>
                 </div>
@@ -773,6 +774,8 @@
                                             <option value="{{ typ }}">💰 {{ typ }}</option>
                                         {% elif typ == 'Rachunek kadrowy' %}
                                             <option value="{{ typ }}">👨‍💼 {{ typ }}</option>
+                                        {% elif typ == 'Paragon' %}
+                                            <option value="{{ typ }}">🧾 {{ typ }}</option>
                                         {% else %}
                                             <option value="{{ typ }}">{{ typ }}</option>
                                         {% endif %}
@@ -810,7 +813,7 @@
 
                             <div class="form-group">
                                 <label for="nip">🏢 NIP</label>
-                                <input type="text" id="nip" name="nip" pattern="[0-9]{10}" maxlength="10" placeholder="1234567890">
+                                <input type="text" id="nip" name="nip" pattern="[0-9]{10}" maxlength="15" placeholder="1234567890" oninput="this.value=this.value.replace(/\s/g,'').slice(0,10)" onpaste="setTimeout(()=>{this.value=this.value.replace(/\s/g,'').slice(0,10)},0)">
                             </div>
                         </div>
 
@@ -892,11 +895,9 @@
                                     <option value="">Wybierz lokalizację</option>
                                     {% for lokal in lokale %}
                                         {% if lokal.nazwa %}
-                                            {% if lokal.nazwa == 'CENTRALA' %}
-                                                <option value="{{ lokal.nazwa }}" selected>{{ lokal.nazwa }}</option>
-                                            {% else %}
-                                                <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>
-                                            {% endif %}
+                                            <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>
+                                        {% else %}
+                                            <option value="{{ lokal }}">{{ lokal }}</option>
                                         {% endif %}
                                     {% endfor %}
                                 </select>
@@ -920,7 +921,12 @@
                                     <input type="checkbox" id="potwierdzenieCheckbox" onchange="handlePotwierdzenieChange()" style="margin: 0;">
                                     <span>📧 Wyślij potwierdzenie płatności</span>
                                 </label>
-                <div id="potwierdzenieEmailContainer" style="display: none; margin-left: 22px; margin-top: 8px;">                    <input type="email" id="potwierdzenieEmail"                           placeholder="Email do potwierdzenia (np. kontrahent@firma.pl)"                           onblur="document.getElementById('potwierdzenie').value = this.value"                           style="font-size: 12px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px; width: 280px;">                </div>
+                <div id="potwierdzenieEmailContainer" style="display: none; margin-left: 22px; margin-top: 8px;">
+                    <input type="email" id="potwierdzenieEmail"
+                           placeholder="Email do potwierdzenia (np. kontrahent@firma.pl)"
+                           onblur="document.getElementById('potwierdzenie').value = this.value"
+                           style="font-size: 12px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px; width: 280px;">
+                </div>
                                 <!-- Hidden field for actual email value -->
                                 <input type="hidden" id="potwierdzenie" name="potwierdzenie" value="">
                             </div>
@@ -963,7 +969,7 @@
 {% endblock %}
 
 {% block extra_js %}
-    <script src="{{ url_for('static', filename='script.js') }}?v=1.2.006-multipage"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=1.46.06-currency-modal"></script>
     <script src="/static/js/multipage-manager.js?v=20250802"></script>
     <script>
         // Funkcje obsługi potwierdzenie email
@@ -983,14 +989,21 @@
         }
         
         
+        // Global variables
+        let currentPreviewFile = null;
+        
         // Universal data loading for all sources
         async function loadEditorData() {
             const params = new URLSearchParams(window.location.search);
             const source = params.get('source') || 'upload';
             const itemId = params.get('id') || '';
             
+            console.log('🎯 loadEditorData called with:', { source, itemId, params: params.toString() });
+            
             if (!itemId) {
                 console.log('🎯 No item ID provided - starting with empty form');
+                // Always show the form even if no data to load
+                showFormSection();
                 return;
             }
             
@@ -1005,12 +1018,6 @@
                     
                     // Fill form with data
                     fillFormWithData(result.data);
-                    
-                    // Check for foreign currency modal
-                    if (result.data && result.data.needs_currency_confirmation) {
-                        console.log("💱 Foreign currency detected, showing modal");
-                        showCurrencyModal(result.data);
-                    }
                     // Set temp_file_path for Google Drive upload (dropzone specific)
                     if (result.temp_file_path) {
                         const tempFileField = document.getElementById("temp_file_path");
@@ -1052,8 +1059,11 @@
                             
                             // Show preview section
                             const previewContainer = document.getElementById('previewContainer');
-                            if (previewContainer) {
+                            const previewPanel = document.getElementById('previewPanel');
+                            if (previewContainer && previewPanel) {
                                 previewContainer.style.display = 'block';
+                                previewPanel.classList.remove('hidden');
+                                previewPanel.style.display = 'block';
                                 document.querySelector('.container').classList.add('preview-active');
                             }
                         }
@@ -1063,18 +1073,19 @@
                     }
                     
                     // Show form (ensure it's visible)
-                    const splitContainer = document.getElementById('splitContainer');
-                    if (splitContainer) {
-                        splitContainer.style.display = 'block';
-                    }
+                    showFormSection();
                     
                 } else {
                     console.error('❌ Failed to load data:', result.error);
                     console.error('Błąd ładowania danych: ' + result.error);
+                    // Still show form even if data loading failed
+                    showFormSection();
                 }
             } catch (error) {
                 console.error('❌ Error loading editor data:', error);
                 console.error('Błąd połączenia podczas ładowania danych');
+                // Always show form even if there's an error
+                showFormSection();
             }
         }
         
@@ -1087,6 +1098,11 @@
                     console.log(`✏️ Set field ${key}:`, data[key]);
                 }
             });
+            
+            // Auto-detect and configure paragon after filling data
+            setTimeout(() => {
+                autoDetectParagon(data);
+            }, 100);
         }
         
         function storeDropzoneMetadata(metadata) {
@@ -1097,39 +1113,42 @@
             }
         }
         
-        // Zainicjuj na załadowanie strony
-        document.addEventListener('DOMContentLoaded', function() {
-            const checkbox = document.getElementById('potwierdzenieCheckbox');
-            if (checkbox) {
-                // Upewnij się że obsługa jest podpięta
-                checkbox.addEventListener('change', handlePotwierdzenieChange);
+        function showFormSection() {
+            // Ensure form is always visible
+            const splitContainer = document.getElementById('splitContainer');
+            const formSection = document.getElementById('formSection');
+            
+            if (splitContainer) {
+                splitContainer.style.display = 'block';
+                console.log('✅ Form section displayed');
             }
             
-            // Load data based on URL parameters
-            loadEditorData();
-            
-            // Setup preview button
-            const previewBtn = document.getElementById('headerPreviewBtn');
-            if (previewBtn) {
-                previewBtn.addEventListener('click', togglePreview);
+            if (formSection) {
+                formSection.style.display = 'block';
             }
-        });
+        }
+        
         
         function togglePreview() {
             const container = document.querySelector('.container');
             const previewContainer = document.getElementById('previewContainer');
+            const previewPanel = document.getElementById('previewPanel');
             const toggleIcon = document.getElementById('headerToggleIcon');
             
             if (container.classList.contains('preview-active')) {
                 // Hide preview
                 container.classList.remove('preview-active');
                 previewContainer.style.display = 'none';
+                previewPanel.classList.add('hidden');
+                previewPanel.style.display = 'none';
                 toggleIcon.textContent = '👁️';
             } else {
                 // Show preview
                 container.classList.add('preview-active');
                 previewContainer.style.display = 'block';
-                toggleIcon.textContent = '🙈';
+                previewPanel.classList.remove('hidden');
+                previewPanel.style.display = 'block';
+                toggleIcon.textContent = '❌';
             }
         }
         
@@ -1159,12 +1178,226 @@
             tryLoad();
         }
         
-        // Add form submit handler
+        // Handle document type change for paragon functionality
+        function handleTypChange() {
+            const typSelect = document.getElementById('typ');
+            const statusSelect = document.getElementById('status_platnosci');
+            const terminGroup = document.getElementById('terminPlatnosciGroup');
+            const numerKontaInput = document.getElementById('numer_konta');
+            const numerKontaGroup = numerKontaInput?.closest('.form-group');
+            
+            if (typSelect && typSelect.value) {
+                const isParagon = typSelect.value === 'Paragon' || 
+                                 typSelect.value === 'Faktura uproszczona' ||
+                                 typSelect.value.toLowerCase().includes('paragon');
+                
+                if (isParagon) {
+                    // Auto-configure paragon settings
+                    if (statusSelect) {
+                        statusSelect.value = 'Opłacona';
+                    }
+                    
+                    // Hide payment term field
+                    if (terminGroup) {
+                        terminGroup.style.display = 'none';
+                    }
+                    
+                    // Hide bank account field
+                    if (numerKontaGroup) {
+                        numerKontaGroup.style.display = 'none';
+                    }
+                    if (numerKontaInput) {
+                        numerKontaInput.value = ''; // Clear bank account
+                    }
+                    
+                    console.log('🎯 Paragon mode activated - auto-configured');
+                } else {
+                    // Show fields for regular invoices
+                    if (terminGroup) {
+                        terminGroup.style.display = 'block';
+                    }
+                    if (numerKontaGroup) {
+                        numerKontaGroup.style.display = 'block';
+                    }
+                    
+                    // Reset status to default for non-paragon
+                    if (statusSelect && statusSelect.value === 'Opłacona') {
+                        statusSelect.value = 'Nieopłacona';
+                    }
+                    
+                    console.log('📄 Regular invoice mode - all fields visible');
+                }
+            }
+        }
+        
+        // Auto-detect paragon and apply settings
+        function autoDetectParagon(data) {
+            if (data && (data.is_paragon || data.typ === 'Paragon' || data.typ === 'Faktura uproszczona')) {
+                const typSelect = document.getElementById('typ');
+                if (typSelect) {
+                    // Set document type to paragon
+                    if (data.typ === 'Paragon' || data.is_paragon) {
+                        typSelect.value = 'Paragon';
+                    } else if (data.typ === 'Faktura uproszczona') {
+                        typSelect.value = 'Faktura uproszczona';
+                    }
+                    
+                    // Apply paragon configuration
+                    handleTypChange();
+                    
+                    console.log('🔍 Auto-detected paragon - applied configuration');
+                }
+            }
+        }
+
+        // Consolidated DOMContentLoaded handler
         document.addEventListener('DOMContentLoaded', function() {
+            const checkbox = document.getElementById('potwierdzenieCheckbox');
+            if (checkbox) {
+                checkbox.addEventListener('change', handlePotwierdzenieChange);
+            }
+            
+            // Add document type change handler
+            const typSelect = document.getElementById('typ');
+            if (typSelect) {
+                typSelect.addEventListener('change', handleTypChange);
+            }
+            
+            // Load data based on URL parameters
+            loadEditorData();
+            
+            // Setup preview button
+            const previewBtn = document.getElementById('headerPreviewBtn');
+            if (previewBtn) {
+                previewBtn.addEventListener('click', togglePreview);
+            }
+            
+            // Setup form submit handler
             const form = document.getElementById('invoiceForm');
             if (form) {
                 form.addEventListener('submit', handleFormSubmit);
             }
+            
+            // 🧮 SERENA: Setup amount calculation handlers for smart calculator
+            const nettoField = document.getElementById('kwota_netto');
+            const vatField = document.getElementById('vat');
+            const bruttoField = document.getElementById('brutto');
+            
+            console.log('🧮 SERENA Calculator setup:', {
+                nettoField: !!nettoField,
+                vatField: !!vatField, 
+                bruttoField: !!bruttoField,
+                handleAmountCalculation: typeof handleAmountCalculation,
+                windowFunction: typeof window.handleAmountCalculation
+            });
+            
+            if (nettoField) {
+                nettoField.addEventListener('input', function(e) {
+                    console.log('🧮 Netto input:', e.target.value);
+                    if (typeof handleAmountCalculation === 'function') {
+                        handleAmountCalculation(e);
+                    } else if (typeof window.handleAmountCalculation === 'function') {
+                        window.handleAmountCalculation(e);
+                    }
+                });
+                nettoField.addEventListener('change', function(e) {
+                    console.log('🧮 Netto change:', e.target.value);
+                    if (typeof handleAmountCalculation === 'function') {
+                        handleAmountCalculation(e);
+                    } else if (typeof window.handleAmountCalculation === 'function') {
+                        window.handleAmountCalculation(e);
+                    }
+                });
+            }
+            
+            if (vatField) {
+                vatField.addEventListener('input', function(e) {
+                    console.log('🧮 VAT input:', e.target.value);
+                    if (typeof handleAmountCalculation === 'function') {
+                        handleAmountCalculation(e);
+                    } else if (typeof window.handleAmountCalculation === 'function') {
+                        window.handleAmountCalculation(e);
+                    }
+                });
+                vatField.addEventListener('change', function(e) {
+                    console.log('🧮 VAT change:', e.target.value);
+                    if (typeof handleAmountCalculation === 'function') {
+                        handleAmountCalculation(e);
+                    } else if (typeof window.handleAmountCalculation === 'function') {
+                        window.handleAmountCalculation(e);
+                    }
+                });
+            }
+            
+            if (bruttoField) {
+                bruttoField.addEventListener('input', function(e) {
+                    console.log('🧮 Brutto input:', e.target.value);
+                    if (typeof handleAmountCalculation === 'function') {
+                        handleAmountCalculation(e);
+                    } else if (typeof window.handleAmountCalculation === 'function') {
+                        window.handleAmountCalculation(e);
+                    }
+                });
+                bruttoField.addEventListener('change', function(e) {
+                    console.log('🧮 Brutto change:', e.target.value);
+                    if (typeof handleAmountCalculation === 'function') {
+                        handleAmountCalculation(e);
+                    } else if (typeof window.handleAmountCalculation === 'function') {
+                        window.handleAmountCalculation(e);
+                    }
+                });
+            }
+            
+            // 🧮 SERENA DEBUG: Simple inline calculator test
+            setTimeout(() => {
+                const nettoTest = document.getElementById('kwota_netto');
+                const vatTest = document.getElementById('vat');
+                const bruttoTest = document.getElementById('brutto');
+                
+                if (nettoTest && vatTest && bruttoTest) {
+                    console.log('🧮 SERENA: Fields found, testing inline calculator');
+                    
+                    // Simple inline calculator function
+                    function simpleCalculator(event) {
+                        const editedField = event?.target?.id || '';
+                        const netto = parseFloat(nettoTest.value) || 0;
+                        const vat = parseFloat(vatTest.value) || 0;
+                        const brutto = parseFloat(bruttoTest.value) || 0;
+                        
+                        console.log('🧮 Calculator triggered by:', editedField);
+                        console.log('🧮 Values:', { netto, vat, brutto });
+                        
+                        // Smart calculation based on which field was edited
+                        if (editedField === 'kwota_netto' && netto > 0 && vat > 0) {
+                            // User edited netto, calculate brutto
+                            bruttoTest.value = (netto + vat).toFixed(2);
+                            console.log('🧮 Calculated brutto from netto+vat:', bruttoTest.value);
+                        } else if (editedField === 'vat' && netto > 0 && vat > 0) {
+                            // User edited vat, calculate brutto
+                            bruttoTest.value = (netto + vat).toFixed(2);
+                            console.log('🧮 Calculated brutto from netto+vat:', bruttoTest.value);
+                        } else if (editedField === 'brutto' && brutto > 0 && vat > 0) {
+                            // User edited brutto, calculate netto
+                            nettoTest.value = (brutto - vat).toFixed(2);
+                            console.log('🧮 Calculated netto from brutto-vat:', nettoTest.value);
+                        } else if (editedField === 'brutto' && brutto > 0 && netto > 0) {
+                            // User edited brutto, calculate vat
+                            vatTest.value = (brutto - netto).toFixed(2);
+                            console.log('🧮 Calculated vat from brutto-netto:', vatTest.value);
+                        }
+                    }
+                    
+                    // Attach simple calculator
+                    nettoTest.addEventListener('input', simpleCalculator);
+                    nettoTest.addEventListener('change', simpleCalculator);
+                    vatTest.addEventListener('input', simpleCalculator);
+                    vatTest.addEventListener('change', simpleCalculator);
+                    bruttoTest.addEventListener('input', simpleCalculator);
+                    bruttoTest.addEventListener('change', simpleCalculator);
+                    
+                    console.log('🧮 SERENA: Simple calculator attached successfully');
+                }
+            }, 1000);
         });
         
         async function handleFormSubmit(event) {
@@ -1216,10 +1449,20 @@
                             console.error('❌ Finalize failed:', finalizeError);
                         }
                         
-                        // Add link to main invoices folder
-                        const folderLink = 'https://drive.google.com/drive/u/2/folders/1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM';
-                        if (confirm('Faktura zapisana! Czy chcesz otworzyć folder z fakturami?')) {
-                            window.open(folderLink, '_blank');
+                        // Show elegant save modal with success
+                        if (window.elegantSaveModal) {
+                            window.elegantSaveModal.showSuccess({
+                                message: 'Faktura zapisana pomyślnie!',
+                                lp: result.lp || 'N/A',
+                                invoice_number: result.invoice_number || 'N/A',
+                                processing_time: result.processing_time || 'N/A'
+                            });
+                        } else {
+                            // Fallback to confirm dialog
+                            const folderLink = 'https://drive.google.com/drive/u/2/folders/1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM';
+                            if (confirm('Faktura zapisana! Czy chcesz otworzyć folder z fakturami?')) {
+                                window.open(folderLink, '_blank');
+                            }
                         }
                     }
                 } else {
@@ -1235,269 +1478,4 @@
             }
         }
     </script>
-n<!-- Currency Modal -->
-<!-- Currency Confirmation Modal -->
-<div id="currencyModal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);">
-    <div class="modal-content" style="background-color: #fefefe; margin: 10% 5% 10% 35%; padding: 20px; border: 1px solid #888; width: 80%; max-width: 500px; border-radius: 10px;">
-        <h3>🌍 CZY TO FAKTURA ZAGRANICZNA?</h3>
-        <div id="currencyModalContent">
-            <p>Wykryliśmy potencjalną walutę: <strong id="detectedCurrency"></strong></p>
-            <div id="originalAmounts">
-                <p>Kwoty na fakturze:</p>
-                <ul>
-                    <li>• Netto: <input type="number" id="originalNetto" step="0.01" style="width: 80px; padding: 2px;"></li>
-                    <li>• VAT: <input type="number" id="originalVat" step="0.01" style="width: 80px; padding: 2px;"></li>
-                    <li>• Brutto: <input type="number" id="originalBrutto" step="0.01" style="width: 80px; padding: 2px;"></li>
-                </ul>
-            </div>
-            <div style="text-align: center; margin: 10px 0;">
-                <button id="recalculateBtn" class="btn btn-info" style="padding: 5px 15px;">🔄 Przelicz</button>
-            </div>
-            <p>Kurs <span id="currencyCode"></span> (<span id="exchangeDate"></span>): <strong id="exchangeRate"></strong> PLN</p>
-            <div id="convertedAmounts" style="background: #e8f5e8; padding: 10px; border-radius: 5px; margin: 10px 0;">
-                <p><strong>Po przeliczeniu na PLN:</strong></p>
-                <ul>
-                    <li>• Netto: <span id="convertedNetto"></span> PLN</li>
-                    <li>• VAT: <span id="convertedVat"></span> PLN</li>
-                    <li>• Brutto: <span id="convertedBrutto"></span> PLN</li>
-                </ul>
-            </div>
-        </div>
-        <div style="text-align: center; margin-top: 20px;">
-            <button id="confirmForeignCurrency" class="btn btn-success" style="margin-right: 10px; padding: 10px 20px;">
-                ✅ TAK - Przelicz na PLN
-            </button>
-            <button id="rejectForeignCurrency" class="btn btn-secondary" style="padding: 10px 20px;">
-                ❌ NIE - To faktura PLN
-            </button>
-        </div>
-    </div>
-</div>
-
-<script>
-let pendingInvoiceData = null;
-let pendingOriginalAmounts = null;
-let pendingCurrency = null;
-
-function showCurrencyModal(invoiceData) {
-    const currency = invoiceData.detected_currency;
-    const originalAmounts = invoiceData.original_amounts;
-    
-    // Store for later processing
-    pendingInvoiceData = invoiceData;
-    pendingOriginalAmounts = originalAmounts;
-    pendingCurrency = currency;
-    
-    // Update modal content
-    document.getElementById('detectedCurrency').textContent = currency;
-    document.getElementById('currencyCode').textContent = currency;
-    document.getElementById('exchangeDate').textContent = new Date().toISOString().split('T')[0];
-    
-    // Show original amounts
-    document.getElementById('originalNetto').value = originalAmounts.kwota_netto || 0;
-    document.getElementById('originalVat').value = originalAmounts.vat || 0;
-    document.getElementById('originalBrutto').value = originalAmounts.brutto || 0;
-    
-    // Get conversion
-    fetch('/api/convert-currency', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-            currency: currency,
-            amounts: originalAmounts
-        })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            document.getElementById('exchangeRate').textContent = data.rate;
-            document.getElementById('convertedNetto').textContent = data.converted_amounts.kwota_netto || 0;
-            document.getElementById('convertedVat').textContent = data.converted_amounts.vat || 0;
-            document.getElementById('convertedBrutto').textContent = data.converted_amounts.brutto || 0;
-        } else {
-            console.error('Currency conversion failed:', data.error);
-        }
-    })
-    .catch(error => {
-        console.error('Currency conversion error:', error);
-    });
-    
-    // Show modal
-    document.getElementById('currencyModal').style.display = 'block';
-}
-
-// Modal event handlers
-document.addEventListener('DOMContentLoaded', function() {
-    document.getElementById('confirmForeignCurrency').addEventListener('click', function() {
-        // Convert currency and proceed to editor
-        fetch('/api/convert-currency', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-                currency: pendingCurrency,
-                amounts: {
-                    kwota_netto: parseFloat(document.getElementById("originalNetto").value) || 0,
-                    vat: parseFloat(document.getElementById("originalVat").value) || 0,
-                    brutto: parseFloat(document.getElementById("originalBrutto").value) || 0
-                }
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                // Update invoice data with converted amounts
-                pendingInvoiceData.kwota_netto = data.converted_amounts.kwota_netto;
-                pendingInvoiceData.vat = data.converted_amounts.vat;
-                pendingInvoiceData.brutto = data.converted_amounts.brutto;
-                pendingInvoiceData.typ = 'Faktura zagraniczna';
-                pendingInvoiceData.currency_note = `Pierwotnie ${pendingOriginalAmounts.brutto} ${pendingCurrency} (kurs ${data.rate})`;
-                
-                // Hide modal and proceed to editor
-                document.getElementById('currencyModal').style.display = 'none';
-                // Hide modal and fill form with converted amounts
-                document.getElementById("currencyModal").style.display = "none";
-                
-                // Fill form fields with converted amounts
-                document.getElementById("kwota_netto").value = data.converted_amounts.kwota_netto.toFixed(2);
-                document.getElementById("vat").value = data.converted_amounts.vat.toFixed(2);
-                document.getElementById("brutto").value = data.converted_amounts.brutto.toFixed(2);
-                document.getElementById("typ").value = "Faktura zagraniczna";
-                
-                console.log("✅ Przeliczono na PLN:", data.converted_amounts);
-            }
-        })
-        .catch(error => {
-            console.error('Currency conversion error:', error);
-            alert('Błąd podczas przeliczania waluty');
-        });
-    });
-    
-    document.getElementById('rejectForeignCurrency').addEventListener('click', function() {
-        // Keep as PLN and proceed to editor
-        pendingInvoiceData.typ = 'Faktura';
-        document.getElementById('currencyModal').style.display = 'none';
-                // Hide modal and fill form with converted amounts
-                document.getElementById("currencyModal").style.display = "none";
-                
-                // Fill form fields with converted amounts
-                document.getElementById("kwota_netto").value = data.converted_amounts.kwota_netto.toFixed(2);
-                document.getElementById("vat").value = data.converted_amounts.vat.toFixed(2);
-                document.getElementById("brutto").value = data.converted_amounts.brutto.toFixed(2);
-                document.getElementById("typ").value = "Faktura zagraniczna";
-                
-                console.log("✅ Przeliczono na PLN:", data.converted_amounts);
-    });
-
-    // Recalculate button event listener
-    document.getElementById("recalculateBtn").addEventListener("click", function() {
-        const currency = pendingCurrency;
-        const amounts = {
-            kwota_netto: parseFloat(document.getElementById("originalNetto").value) || 0,
-            vat: parseFloat(document.getElementById("originalVat").value) || 0,
-            brutto: parseFloat(document.getElementById("originalBrutto").value) || 0
-        };
-        
-        fetch("/api/convert-currency", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({ currency: currency, amounts: amounts })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                document.getElementById("convertedNetto").textContent = (data.converted_amounts.kwota_netto || 0).toFixed(2);
-                document.getElementById("convertedVat").textContent = (data.converted_amounts.vat || 0).toFixed(2);
-                document.getElementById("convertedBrutto").textContent = (data.converted_amounts.brutto || 0).toFixed(2);
-                console.log("✅ Currency recalculated");
-            }
-        })
-        .catch(error => console.error("Recalculation error:", error));
-    });
-
-    document.getElementById("recalculateBtn").addEventListener("click", function() {
-        const currency = pendingCurrency;
-        const amounts = {
-            kwota_netto: parseFloat(document.getElementById("originalNetto").value) || 0,
-            vat: parseFloat(document.getElementById("originalVat").value) || 0,
-            brutto: parseFloat(document.getElementById("originalBrutto").value) || 0
-        };
-        
-        fetch("/api/convert-currency", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({ currency: currency, amounts: amounts })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                document.getElementById("convertedNetto").textContent = (data.converted_amounts.kwota_netto || 0).toFixed(2);
-                document.getElementById("convertedVat").textContent = (data.converted_amounts.vat || 0).toFixed(2);
-                document.getElementById("convertedBrutto").textContent = (data.converted_amounts.brutto || 0).toFixed(2);
-                console.log("✅ Przeliczono waluty");
-            }
-        })
-        .catch(error => console.error("Recalculation error:", error));
-    });
-});
-
-function proceedToEditor(invoiceData) {
-    // This will be called by the existing upload success handler
-    // Store in session and redirect to editor
-    console.log('Proceeding to editor with:', invoiceData);
-    
-    // Trigger the existing success flow
-    if (window.handleUploadSuccess) {
-        window.handleUploadSuccess(invoiceData);
-    }
-}
-</script>{% endblock %}<script>
-// Fix location dropdown - replace bad data with proper location names
-document.addEventListener('DOMContentLoaded', function() {
-    const locationMapping = {
-        1: 'CENTRALA',
-        2: 'Bydgoszcz, Huzarska 6a', 
-        3: 'Bydgoszcz, Fordońska 199',
-        4: 'Katowice, Czerwińskiego 6',
-        5: 'Łódź, Wieniawskiego 40',
-        6: 'Łódź, Krzemieniecka 2',
-        7: 'Zgierz, Łódzka 13',
-        8: 'Warszawa, Bacha 2',
-        9: 'Kraków, Mackiewicza 14',
-        10: 'Poznań, Nad Warta 19',
-        11: 'Gdańsk, Słoneczna 6c',
-        12: 'Łódź, Żeromskiego 49',
-        13: 'Warszawa, Wiertnicza 166',
-        14: 'Kraków, Bronowicka 23',
-        15: 'Poznań, Czajkowskiego 18',
-        16: 'Gdańsk, Jasna 14',
-        17: 'Wrocław, Kościuszki 12',
-        18: 'Lublin, Krakowska 8',
-        19: 'Katowice, Mariacka 3',
-        20: 'Szczecin, Bogusława 7',
-        21: 'Bielsko-Biała, Cieszyńska 11',
-        22: 'Toruń, Szeroka 22',
-        23: 'Rzeszów, Hetmańska 5'
-    };
-    
-    const dropdown = document.getElementById('lokal');
-    if (dropdown) {
-        // Get all options except the first placeholder
-        const options = Array.from(dropdown.options).slice(1);
-        
-        options.forEach(option => {
-            // Extract ID from the debug data
-            const match = option.value.match(/'id': (\d+)/);
-            if (match) {
-                const id = parseInt(match[1]);
-                const locationName = locationMapping[id];
-                if (locationName) {
-                    option.value = locationName;
-                    option.textContent = locationName;
-                }
-            }
-        });
-        
-        console.log("✅ Fixed location dropdown - processed", options.length, "options"); console.log("Dropdown element:", dropdown); with proper names');
-    }
-});
-</script>
+{% endblock %}

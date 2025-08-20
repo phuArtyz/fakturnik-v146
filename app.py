@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# 🚀 FAKTURNIK v1.2 - Modular Architecture Edition
-# Clean Flask app with blueprints - all fixes applied
-# Date: 21 lipca 2025 - Modularized: main + manage blueprints
+# 🚀 FAKTURNIK v1.45 - Clean Architecture Edition
+# Czysta wersja systemu z architekturą blueprint
+# Wszystkie używane moduły: upload, dropzone, tabela, AI, auth, bilanse
 
 import logging
 import os
@@ -29,7 +29,9 @@ from blueprints.ajenci import ajenci_bp
 from blueprints.przychody import przychody_bp
 from blueprints.dropzone_api import dropzone_bp
 from blueprints.editor import editor_bp
-from blueprints.lokale import lokale_bp
+# from blueprints.lokale import lokale_bp  # OLD VERSION - REMOVED
+from blueprints.lokale_clean import lokale_clean_bp
+# from blueprints.lokale_new_bp import lokale_new_bp  # Removed
 
 # Import auth system
 from auth.auth_manager import AuthManager
@@ -39,14 +41,19 @@ from auth.auth_routes import auth_bp
 app = Flask(__name__)
 app.secret_key = 'faktury-produkcja-2025-secret-key'
 
-# Configure logging
+# Configure logging with safe file handling
+log_handlers = [logging.StreamHandler()]
+try:
+    # Try to create log file with safe permissions
+    log_file = 'clean-app.log'
+    log_handlers.append(logging.FileHandler(log_file))
+except (PermissionError, IOError) as e:
+    print(f"Warning: Cannot create log file {log_file}: {e}. Using console logging only.")
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler('clean-app.log'),
-        logging.StreamHandler()
-    ]
+    handlers=log_handlers
 )
 logger = logging.getLogger(__name__)
 
@@ -62,29 +69,39 @@ app.register_blueprint(przychody_bp)
 app.register_blueprint(dropzone_bp)
 app.register_blueprint(editor_bp)
 
-# Bilanse blueprints
-from blueprints.bilanse import bilanse_bp
-from blueprints.admin_bilanse import admin_bilanse_bp
-from blueprints.agent_history import agent_history_bp
-from blueprints.bilanse_indywidualne import bilanse_indywidualne_bp
+# NEW BILLING SYSTEM - Complete rewrite with modern dashboard
+from blueprints.billing_dashboard import billing_dashboard_bp
+
+# Other blueprints
+from blueprints.agent_history import agent_history_bp  # Keep agent history
 from blueprints.baza_ai import baza_ai_bp
-from blueprints.lokale import lokale_bp
+# lokale_bp already imported above on line 32 - removing duplicate comment
 from blueprints.api_v2 import api_v2_bp
 from blueprints.backup_admin import backup_admin_bp
 from blueprints.tabela_zaawansowana import tabela_bp
 from blueprints.drive_links import drive_links_bp
 from blueprints.multipage_api import multipage_api
-app.register_blueprint(bilanse_bp)
-app.register_blueprint(admin_bilanse_bp)
-app.register_blueprint(agent_history_bp)
-app.register_blueprint(bilanse_indywidualne_bp)
+from blueprints.advance_payments_api import advance_payments_bp
+from blueprints.stats import stats_bp
+from blueprints.bilanse import bilanse_bp
+from blueprints.openai_test import openai_test_bp  # OpenAI test endpoints
+
+# Register blueprints
+app.register_blueprint(billing_dashboard_bp)  # NEW: Modern billing dashboard
+app.register_blueprint(agent_history_bp)  # Keep agent history
 app.register_blueprint(baza_ai_bp)
-app.register_blueprint(lokale_bp)
+# app.register_blueprint(lokale_bp)  # OLD VERSION - REMOVED
+app.register_blueprint(lokale_clean_bp)  # Clean locations system - NOW MAIN
+# app.register_blueprint(lokale_new_bp)  # NEW: Clean locations system v2 - REMOVED
 app.register_blueprint(api_v2_bp)
 app.register_blueprint(backup_admin_bp)
 app.register_blueprint(tabela_bp)
 app.register_blueprint(drive_links_bp)
 app.register_blueprint(multipage_api)
+app.register_blueprint(advance_payments_bp)  # Advance payments system
+app.register_blueprint(stats_bp)  # Statistics system with revenue subsection
+app.register_blueprint(bilanse_bp)  # Balance system with business unit calculations
+app.register_blueprint(openai_test_bp)  # OpenAI test endpoints
 
 # Root redirect for authentication
 from flask import redirect, url_for, g
@@ -100,9 +117,8 @@ def check_auth():
     if (request.endpoint and 
         (request.endpoint.startswith('auth.') or 
          request.endpoint.startswith('static') or
-         request.endpoint.startswith('lokale.') or
          request.path.startswith("/api/") or request.path.startswith("/preview/") or
-         request.path in ['/lokale', '/baza-ai', '/ajenci'] or
+         request.path.startswith("/test/") or  # Allow OpenAI test routes
          request.endpoint in ['health_check', 'test_route'])):
         return
     
@@ -127,17 +143,38 @@ def test_route():
         'lokale_count': len(LOKALE)
     }
 
-@app.route('/users')
-@app.auth_manager.login_required
-@app.auth_manager.permission_required('manage_users')
-def users():
-    """Users management page"""
-    from flask import render_template, g
-    from auth.auth_manager import AuthManager
+@app.route('/debug-auth')
+def debug_auth():
+    """Debug auth state"""
+    from flask import session, g
+    return {
+        'g_user': str(g.get('user')),
+        'session_keys': list(session.keys()),
+        'session_user_id': session.get('user_id'),
+        'session_permanent': session.permanent
+    }
+
+@app.route('/test-delete-auth', methods=['DELETE'])
+def test_delete_auth():
+    """Test DELETE request authentication"""
+    from flask import session, g, jsonify
+    import logging
+    logger = logging.getLogger(__name__)
     
-    auth = AuthManager()
-    users = auth.list_users()
-    return render_template('users.html', users=users)
+    logger.info(f"🔐 TEST DELETE: g.user={g.get('user')}, session_user_id={session.get('user_id')}")
+    
+    if not g.get('user'):
+        logger.warning(f"❌ TEST DELETE: No user in g - authorization failed")
+        return jsonify({'error': 'Brak autoryzacji', 'session_keys': list(session.keys())}), 401
+    
+    return jsonify({
+        'success': True,
+        'message': 'DELETE auth test successful',
+        'user': str(g.get('user')),
+        'session_id': session.get('user_id')
+    })
+
+# Users management is handled by manage.py blueprint
 
 @app.route('/kategorie')
 @app.auth_manager.login_required
@@ -174,6 +211,7 @@ def api_categories():
                 return jsonify({'error': 'Nazwa kategorii jest wymagana'}), 400
             
             if memory.add_kategoria(category_name, billing_type, multiplier):
+                memory.save_memory()  # ✅ SAVE TO DISK!
                 return jsonify({'success': True, 'message': 'Kategoria została dodana'})
             else:
                 return jsonify({'error': 'Kategoria już istnieje'}), 400
@@ -193,10 +231,12 @@ def api_categories():
                 # If name changed, also rename
                 if old_name != new_name:
                     if memory.remove_kategoria(old_name) and memory.add_kategoria(new_name, billing_type, multiplier):
+                        memory.save_memory()  # ✅ SAVE TO DISK!
                         return jsonify({'success': True, 'message': 'Kategoria została zaktualizowana'})
                     else:
                         return jsonify({'error': 'Błąd podczas zmiany nazwy kategorii'}), 400
                 else:
+                    memory.save_memory()  # ✅ SAVE TO DISK!
                     return jsonify({'success': True, 'message': 'Kategoria została zaktualizowana'})
             else:
                 return jsonify({'error': 'Błąd podczas edycji kategorii'}), 400
@@ -209,6 +249,7 @@ def api_categories():
                 return jsonify({'error': 'Nazwa kategorii jest wymagana'}), 400
             
             if memory.remove_kategoria(category_name):
+                memory.save_memory()  # ✅ SAVE TO DISK!
                 return jsonify({'success': True, 'message': 'Kategoria została usunięta'})
             else:
                 return jsonify({'error': 'Kategoria nie istnieje'}), 400
@@ -217,12 +258,9 @@ def api_categories():
         return jsonify({'error': str(e)}), 500
 
 
-@app.route('/kontrahenci')
-@app.auth_manager.login_required
-def kontrahenci():
-    """AI Contractors database page"""
-    from flask import render_template
-    return render_template('kontrahenci.html')
+# @app.route('/kontrahenci') - REMOVED: Duplicates /baza-ai blueprint route
+# def kontrahenci():
+#     """AI Contractors database page - DEPRECATED: Use /baza-ai instead"""
 
 @app.route('/stats')
 @app.auth_manager.login_required
@@ -412,13 +450,29 @@ def api_filter_lokale():
             cursor = conn.cursor()
             
             cursor.execute("""
-                SELECT nazwa FROM locations 
+                SELECT nazwa, miasto, ulica, sale_male, sale_duze, 
+                       (sale_male + sale_duze) as sale_total
+                FROM locations 
                 WHERE deleted_at IS NULL 
-                ORDER BY miasto, nazwa
+                ORDER BY nazwa
             """)
             
             for row in cursor.fetchall():
-                lokal_options.append({'value': row['nazwa'], 'label': row['nazwa']})
+                # Use 'nazwa' column which contains full address "Miasto, Ulica"
+                # Fall back to separate miasto/ulica if nazwa is empty
+                if row['nazwa'] and row['nazwa'].strip():
+                    label = row['nazwa']
+                elif row['ulica'] and row['ulica'].strip():
+                    label = f"{row['miasto']}, {row['ulica']}"
+                else:
+                    label = row['miasto']
+                
+                lokal_options.append({
+                    'nazwa': label,
+                    'sale_male': int(row['sale_male'] or 0),
+                    'sale_duze': int(row['sale_duze'] or 0),
+                    'sale_total': int(row['sale_total'] or 0)
+                })
             
             conn.close()
             
@@ -471,13 +525,15 @@ def api_v2_field_options():
             cursor = conn.cursor()
             
             cursor.execute("""
-                SELECT nazwa FROM locations 
+                SELECT miasto, ulica FROM locations 
                 WHERE deleted_at IS NULL 
-                ORDER BY miasto, nazwa
+                ORDER BY miasto, ulica
             """)
             
             for row in cursor.fetchall():
-                lokal_options.append({'value': row['nazwa'], 'label': row['nazwa']})
+                # Format as "Miasto, Ulica" for dropdowns
+                label = f"{row['miasto']}, {row['ulica']}"
+                lokal_options.append({'value': label, 'label': label})
             
             conn.close()
             
@@ -530,6 +586,187 @@ def api_v2_field_options():
         logger.error(f"❌ Error getting v2 field options: {e}")
         return jsonify({'error': 'Unable to load field options'}), 500
 
+# ✅ MISSING LOKALE ENDPOINTS - Frontend compatibility
+@app.route('/api/lokale', methods=['GET'])
+def get_lokale_api():
+    """GET /api/lokale - Main endpoint for location data (System Memory)"""
+    try:
+        from services.system_memory import get_system_memory
+        memory = get_system_memory()
+        
+        lokale = memory.get_lokale()
+        
+        # Convert to frontend-compatible format
+        lokale_data = []
+        for lokal in lokale:
+            if hasattr(lokal, '__dict__'):
+                # Object format
+                lokale_data.append(lokal.__dict__)
+            elif isinstance(lokal, dict):
+                # Dict format - ensure all needed fields exist
+                lokal_dict = {
+                    'nazwa': lokal.get('nazwa', ''),
+                    'sale': lokal.get('sale', 0),
+                    'sale_aktywne': lokal.get('sale_aktywne', 0),
+                    'sale_male_aktywne': lokal.get('sale_male_aktywne', 0),
+                    'sale_duze_aktywne': lokal.get('sale_duze_aktywne', 0),
+                    'sale_male_potencjal': lokal.get('sale_male_potencjal', 0),
+                    'sale_duze_potencjal': lokal.get('sale_duze_potencjal', 0),
+                    'notatki': lokal.get('notatki', ''),
+                    'updated_date': lokal.get('updated_date', '')
+                }
+                lokale_data.append(lokal_dict)
+            else:
+                # String format - convert to object
+                lokale_data.append({
+                    'nazwa': str(lokal),
+                    'sale': 0,
+                    'sale_aktywne': 0,
+                    'sale_male_aktywne': 0,
+                    'sale_duze_aktywne': 0,
+                    'sale_male_potencjal': 0,
+                    'sale_duze_potencjal': 0,
+                    'notatki': '',
+                    'updated_date': ''
+                })
+        
+        return jsonify({
+            'success': True,
+            'lokale': lokale_data,
+            'count': len(lokale_data)
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Error getting lokale API: {e}")
+        return jsonify({'error': f'Błąd ładowania lokali: {str(e)}'}), 500
+
+@app.route('/api/lokale', methods=['POST'])
+def add_lokal_api():
+    """POST /api/lokale - Add new location to System Memory"""
+    try:
+            
+        data = request.get_json()
+        
+        # Validate required fields
+        if not data.get('nazwa'):
+            return jsonify({'error': 'Nazwa lokalu jest wymagana'}), 400
+        
+        from services.system_memory import get_system_memory
+        memory = get_system_memory()
+        
+        # Create new location object
+        new_lokal = {
+            'nazwa': data['nazwa'].strip(),
+            'sale': float(data.get('sale', 0)),
+            'sale_aktywne': float(data.get('sale_aktywne', 0)),
+            'sale_male_aktywne': float(data.get('sale_male_aktywne', 0)),
+            'sale_duze_aktywne': float(data.get('sale_duze_aktywne', 0)),
+            'sale_male_potencjal': float(data.get('sale_male_potencjal', 0)),
+            'sale_duze_potencjal': float(data.get('sale_duze_potencjal', 0)),
+            'notatki': data.get('notatki', '').strip(),
+            'updated_date': datetime.now().isoformat()
+        }
+        
+        # Add to memory
+        success = memory.add_lokal(new_lokal)
+        
+        if success:
+            logger.info(f"✅ Added lokal: {new_lokal['nazwa']}")
+            return jsonify({
+                'success': True,
+                'message': f"Dodano lokal: {new_lokal['nazwa']}",
+                'lokal': new_lokal
+            })
+        else:
+            return jsonify({'error': 'Nie udało się dodać lokalu'}), 500
+            
+    except Exception as e:
+        logger.error(f"❌ Error adding lokal: {e}")
+        return jsonify({'error': f'Błąd: {str(e)}'}), 500
+
+@app.route('/api/lokale/memory/<path:lokal_name>', methods=['PUT'])
+def update_lokal_memory_api(lokal_name):
+    """PUT /api/lokale/memory/<name> - Update location in System Memory"""
+    try:
+            
+        data = request.get_json()
+        
+        from services.system_memory import get_system_memory
+        memory = get_system_memory()
+        
+        # Get current locations
+        lokale = memory.get_lokale()
+        
+        # Find location to update
+        lokal_to_update = None
+        lokal_index = -1
+        
+        for i, lokal in enumerate(lokale):
+            current_name = ''
+            if hasattr(lokal, 'nazwa'):
+                current_name = lokal.nazwa
+            elif isinstance(lokal, dict):
+                current_name = lokal.get('nazwa', '')
+            else:
+                current_name = str(lokal)
+                
+            if current_name == lokal_name:
+                lokal_to_update = lokal
+                lokal_index = i
+                break
+        
+        if lokal_to_update is None:
+            return jsonify({'error': 'Lokal nie znaleziony'}), 404
+        
+        # Update location data
+        if isinstance(lokal_to_update, dict):
+            updated_lokal = lokal_to_update.copy()
+        else:
+            updated_lokal = {'nazwa': lokal_name}
+        
+        # Update fields if provided
+        if 'nazwa' in data:
+            updated_lokal['nazwa'] = data['nazwa'].strip()
+        if 'sale' in data:
+            updated_lokal['sale'] = float(data['sale'])
+        if 'sale_aktywne' in data:
+            updated_lokal['sale_aktywne'] = float(data['sale_aktywne'])
+        if 'sale_male_aktywne' in data:
+            updated_lokal['sale_male_aktywne'] = float(data['sale_male_aktywne'])
+        if 'sale_duze_aktywne' in data:
+            updated_lokal['sale_duze_aktywne'] = float(data['sale_duze_aktywne'])
+        if 'sale_male_potencjal' in data:
+            updated_lokal['sale_male_potencjal'] = float(data['sale_male_potencjal'])
+        if 'sale_duze_potencjal' in data:
+            updated_lokal['sale_duze_potencjal'] = float(data['sale_duze_potencjal'])
+        if 'notatki' in data:
+            updated_lokal['notatki'] = data['notatki'].strip()
+        
+        updated_lokal['updated_date'] = datetime.now().isoformat()
+        
+        # Update in memory
+        success = memory.update_lokal(lokal_name, updated_lokal)
+        
+        if success:
+            logger.info(f"✅ Updated lokal: {lokal_name} -> {updated_lokal.get('nazwa', lokal_name)}")
+            return jsonify({
+                'success': True,
+                'message': f"Zaktualizowano lokal: {updated_lokal.get('nazwa', lokal_name)}",
+                'lokal': updated_lokal
+            })
+        else:
+            return jsonify({'error': 'Nie udało się zaktualizować lokalu'}), 500
+            
+    except Exception as e:
+        logger.error(f"❌ Error updating lokal {lokal_name}: {e}")
+        return jsonify({'error': f'Błąd: {str(e)}'}), 500
+
+# 🎭 SERENA: Test route for modal debugging
+@app.route('/test-modal')
+def test_modal():
+    """Test page for elegant modal functionality"""
+    return render_template('test_modal.html')
+
 if __name__ == '__main__':
     # Initialize Google Drive
     try:
@@ -546,20 +783,20 @@ if __name__ == '__main__':
     cleanup_thread.start()
     
     print("\n" + "="*80)
-    print("🚀 FAKTURNIK v1.2 - Modular Architecture Edition")
+    print("🚀 FAKTURNIK v1.45 - Clean Architecture Edition")
     print("="*80)
-    print("📊 v1.2 MODULAR FEATURES:")
-    print("   🧩 Blueprint architecture (main + manage)")
-    print("   🧹 Clean separation of concerns")
-    print("   ✅ All previous fixes maintained")
-    print("   🔧 Upload, podgląd, duplikaty, proformy - działają")
-    print("   📧 SendGrid/Saldeo email integration")
-    print("   🧠 Inteligentna pamięć kontrahentów")
-    print("   🎯 Gotowe do dalszego rozwoju (auth, agenci)")
+    print("🎯 KLUCZOWE MODUŁY:")
+    print("   📤 Upload faktur (działający)")
+    print("   📁 Dropzone (działający)")
+    print("   📊 Tabela zaawansowana (działająca)")
+    print("   🤖 Baza AI (działająca)")
+    print("   🔐 System autoryzacji (działający)")
+    print("   💰 Bilanse (jeśli działają)")
+    print("   🏢 Lokale (jeśli działają)")
     print("="*80)
-    port = int(os.environ.get('PORT', 5007))
-    print(f"🌐 http://localhost:{port} (v1.2 Modular)")
-    print("✅ MODULAR SYSTEM READY!")
+    port = int(os.environ.get('PORT', 5032))
+    print(f"🌐 http://localhost:{port} (v1.45 Clean)")
+    print("✅ CLEAN SYSTEM READY!")
     print()
     
     app.run(debug=True, host='0.0.0.0', port=port)

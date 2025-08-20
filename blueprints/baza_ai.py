@@ -24,12 +24,13 @@ def baza_ai_dashboard():
     try:
         from flask import g
         if not g.get('user'):
-            return jsonify({'error': 'Brak autoryzacji'}), 401
+            from flask import redirect, url_for
+            return redirect(url_for('auth.login'))
             
         # Load AI database stats
         stats = get_ai_database_stats()
         
-        return render_template('ai/dashboard.html', stats=stats)
+        return render_template('ai/dashboard_new_ui.html', stats=stats)
         
     except Exception as e:
         logger.error(f"❌ Błąd ładowania Bazy AI: {e}")

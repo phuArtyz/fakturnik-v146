@@ -8,6 +8,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
     <style>
         @font-face {
             font-family: 'TransformaSans';
@@ -46,8 +47,12 @@
     {% block content %}{% endblock %}
 
     <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/timezone-fix.js') }}?v=1.0.0"></script>
     <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script src="{{ url_for('static', filename='js/elegant-save-modal.js') }}?v=1.0.0"></script>
+    <script src="{{ url_for('static', filename='js/enhanced-save-integration.js') }}?v=1.0.0"></script>
     {% block extra_js %}{% endblock %}
     {% block scripts %}{% endblock %}
 </body>

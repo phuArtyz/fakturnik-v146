@@ -198,9 +198,42 @@ def save_processing_result(file_id, file_name, result):
     except Exception as e:
         logger.error(f"❌ Queue save failed: {e}")
 
+def get_invoice_count_in_table():
+    """Check how many invoices are currently in processing table"""
+    try:
+        import sqlite3
+        conn = sqlite3.connect('/opt/faktury-app/data/fakturnik.db')
+        cursor = conn.cursor()
+        
+        # Count invoices in processing state (not paid)
+        cursor.execute("""
+            SELECT COUNT(*) FROM faktury 
+            WHERE deleted_at IS NULL
+            AND (status_platnosci != 'Opłacona' OR status_platnosci IS NULL)
+        """)
+        
+        count = cursor.fetchone()[0]
+        conn.close()
+        
+        logger.info(f"📊 Current invoice count in table: {count}")
+        return count
+        
+    except Exception as e:
+        logger.error(f"❌ Error checking invoice count: {e}")
+        return 999  # Return high number to prevent processing if error
+
+
 def process_new_files():
     """Main processing function - scan and process new files"""
     logger.info("🚀 Starting dropzone monitor...")
+    
+    # Check if we have less than 7 invoices in table
+    current_invoice_count = get_invoice_count_in_table()
+    if current_invoice_count >= 7:
+        logger.info(f"📋 Table already has {current_invoice_count} invoices (limit: 7). Skipping processing.")
+        return
+    
+    logger.info(f"✅ Table has {current_invoice_count} invoices. Proceeding with processing.")
     
     # Load configuration
     config = load_dropzone_config()

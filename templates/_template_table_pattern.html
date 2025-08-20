@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - [NAZWA_STRONY]</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ PERFECT PATTERN: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 20px;
+            margin-top: -90px; /* PERFECT MARGIN - blisko headera */
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* ✅ PERFECT PATTERN: Table styling */
+        .table th {
+            font-size: 12px !important;
+            padding: 8px 12px !important;
+        }
+        
+        .table td {
+            font-size: 12px !important;
+            padding: 8px 12px !important;
+        }
+
+        /* ✅ PERFECT PATTERN: Szare nagłówki z zieloną linią */
+        .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+        }
+
+        /* ✅ PERFECT PATTERN: Summary cards - bardzo blada zieleń, wycentrowane tekst */
+        .summary-card-primary {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-success {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.12) 0%, rgba(175, 209, 23, 0.06) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-info {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.08) 0%, rgba(175, 209, 23, 0.04) 100%);
+            border-left: 4px solid #AFD117;
+        }
+        
+        .summary-card-warning {
+            background: linear-gradient(135deg, rgba(175, 209, 23, 0.15) 0%, rgba(175, 209, 23, 0.08) 100%);
+            border-left: 4px solid #AFD117;
+        }
+
+        /* ✅ PERFECT PATTERN: Summary card content styling */
+        .summary-card-content {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 15px;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .summary-card-number {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .summary-card-primary .summary-card-number { color: #AFD117; }
+        .summary-card-success .summary-card-number { color: #28a745; }
+        .summary-card-info .summary-card-number { color: #17a2b8; }
+        .summary-card-warning .summary-card-number { color: #ffc107; }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.secondary {
+            background: #6563E3;
+        }
+
+        .google-btn.secondary:hover {
+            background: #5859A3;
+        }
+
+        /* ✅ PERFECT PATTERN: Status styling - text only */
+        .status-active {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .status-inactive {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .number-value {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        /* ✅ PERFECT PATTERN: Action buttons */
+        .btn-action {
+            padding: 6px 12px;
+            margin: 0 3px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .btn-edit {
+            background: #6563E3;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #5859A3;
+            color: white;
+            text-decoration: none;
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #c82333;
+            color: white;
+            text-decoration: none;
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ PERFECT PATTERN: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-[IKONA]"></i> [NAZWA_STRONY]
+        </div>
+        <div class="header-actions">
+            <div class="input-group me-3" style="max-width: 250px;">
+                <span class="input-group-text bg-white">
+                    <i class="fas fa-search text-muted"></i>
+                </span>
+                <input type="text" id="headerSearchInput" class="form-control" placeholder="Szukaj...">
+                <button class="btn btn-outline-secondary" onclick="clearSearch()" title="Wyczyść">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <button class="google-btn" onclick="showAddModal()">
+                <i class="fas fa-plus"></i> Dodaj [OBIEKT]
+            </button>
+            <button class="google-btn secondary" onclick="refreshList()">
+                <i class="fas fa-sync-alt"></i> Odśwież listę
+            </button>
+        </div>
+    </header>
+
+    <!-- ✅ PERFECT PATTERN: Page Content -->
+    <main class="page-content">
+        <div class="container-fluid">
+            
+            <!-- ✅ PERFECT PATTERN: Summary Cards - bardzo blada zieleń, format "Nazwa: cyfra" -->
+            <div class="row mb-3">
+                <div class="col-md-3">
+                    <div class="card summary-card-primary summary-card-content">
+                        <span>Łącznie: <span class="summary-card-number" id="totalCount">0</span></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-success summary-card-content">
+                        <span>Aktywne: <span class="summary-card-number" id="activeCount">0</span></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-info summary-card-content">
+                        <span>Dodatkowe: <span class="summary-card-number" id="otherCount">0</span></span>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card summary-card-warning summary-card-content">
+                        <span>Razem: <span class="summary-card-number" id="summaryCount">0</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ✅ PERFECT PATTERN: Main Table -->
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0" id="mainTable">
+                            <thead>
+                                <tr>
+                                    <th>[KOLUMNA 1]</th>
+                                    <th>[KOLUMNA 2]</th>
+                                    <th>[KOLUMNA 3]</th>
+                                    <th class="text-center">Akcje</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <tr>
+                                    <td colspan="4" class="text-center py-4">
+                                        <i class="fas fa-spinner fa-spin"></i> Ładowanie...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    <script>
+        // ✅ PERFECT PATTERN: Basic table management
+        function clearSearch() {
+            document.getElementById('headerSearchInput').value = '';
+            // Add filter logic here
+        }
+        
+        function showAddModal() {
+            // Add modal logic here
+        }
+        
+        function refreshList() {
+            // Add refresh logic here
+        }
+        
+        // ✅ PERFECT PATTERN: Action buttons with same style as lokale
+        function renderActionButtons(id) {
+            return `
+                <div class="d-flex justify-content-center gap-1">
+                    <button class="btn-action btn-edit" onclick="editItem(${id})" title="Edytuj">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-action btn-delete" onclick="deleteItem(${id})" title="Usuń">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

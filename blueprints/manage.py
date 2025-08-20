@@ -9,11 +9,11 @@ from datetime import datetime
 
 # Configuration and services
 from config.settings import ARCHIVE_FOLDER
-from services.system_memory import system_memory, get_system_memory, reload_system_memory
+from services.system_memory import get_system_memory, reload_system_memory
 from utils.file_utils import get_archive_stats
 
 # Create blueprint
-manage_bp = Blueprint('manage', __name__, url_prefix='/manage')
+manage_bp = Blueprint('manage', __name__)
 
 logger = logging.getLogger(__name__)
 
@@ -47,17 +47,15 @@ def dashboard():
                              lokale=memory.get_lokale(),
                              stats={'total_files': 0, 'total_size_mb': 0})
 
-@manage_bp.route('/kategorie')
-def manage_kategorie_page():
-    """Strona zarządzania kategoriami"""
-    memory = get_system_memory()
-    return render_template('manage/kategorie.html', kategorie=memory.get_kategorie())
+# @manage_bp.route('/kategorie') - REMOVED: Conflicts with main app.py route /kategorie
+# def manage_kategorie_page():
+#     """Strona zarządzania kategoriami - DEPRECATED: Use main app.py route instead"""
 
-@manage_bp.route('/lokale')
-def manage_lokale_page():
-    """Strona zarządzania lokalami"""  
-    memory = get_system_memory()
-    return render_template('manage/lokale.html', lokale=memory.get_lokale())
+# @manage_bp.route('/lokale') - REMOVED: Conflicts with lokale.py blueprint
+# def manage_lokale_page():
+#     """Strona zarządzania lokalami - DEPRECATED: Use lokale.py blueprint instead"""  
+#     memory = get_system_memory()
+#     return render_template('manage/lokale.html', lokale=memory.get_lokale())
 
 
 @manage_bp.route('/kontrahenci')
@@ -130,7 +128,7 @@ def add_kategoria():
         # Add to system memory with default values
         billing_type = data.get('billingType', 'Brak')
         multiplier = float(data.get('multiplier', 1.0))
-        success = system_memory.add_kategoria(new_kategoria, billing_type, multiplier)
+        success = get_system_memory().add_kategoria(new_kategoria, billing_type, multiplier)
         
         if success:
             # Data is now loaded dynamically from system_memory
@@ -154,7 +152,7 @@ def delete_kategoria(kategoria):
         return jsonify({'error': 'Brak uprawnień do zarządzania kategoriami'}), 403
     
     try:
-        current_categories = system_memory.get_kategorie()
+        current_categories = get_system_memory().get_kategorie()
         if kategoria not in current_categories:
             return jsonify({'error': 'Kategoria nie istnieje'}), 404
         
@@ -163,7 +161,7 @@ def delete_kategoria(kategoria):
         if kategoria in default_categories:
             return jsonify({'error': 'Nie można usunąć domyślnej kategorii'}), 400
         
-        success = system_memory.remove_kategoria(kategoria)
+        success = get_system_memory().remove_kategoria(kategoria)
         
         if success:
             # Data is now loaded dynamically from system_memory
@@ -175,118 +173,10 @@ def delete_kategoria(kategoria):
         logger.error(f"❌ Delete kategoria error: {e}")
         return jsonify({'error': f'Błąd: {str(e)}'}), 500
 
-@manage_bp.route('/api/lokale', methods=['POST'])
-def add_lokal():
-    """Dodaje nowy lokal"""
-    try:
-        data = request.get_json()
-        new_lokal = data.get('nazwa', '').strip()  # Frontend wysyła 'nazwa'
-        sale = data.get('sale', 1)  # Frontend wysyła 'sale'
-        notatki = data.get('notatki', '')
-        
-        if not new_lokal:
-            return jsonify({'error': 'Nazwa lokalu nie może być pusta'}), 400
-            
-        current_lokale = [l['nazwa'] if isinstance(l, dict) else l for l in system_memory.get_lokale()]
-        if new_lokal in current_lokale:
-            return jsonify({'error': 'Lokal już istnieje'}), 400
-        
-        # Create lokal structure
-        lokal_data = {
-            'nazwa': new_lokal,
-            'sale': int(sale) if sale else 1,
-            'notatki': notatki
-        }
-        success = system_memory.add_lokal(lokal_data)
-        
-        if success:
-            # Data is now loaded dynamically from system_memory
-            return jsonify({'success': True, 'message': f'Dodano lokal: {new_lokal}'})
-        else:
-            return jsonify({'error': 'Nie udało się dodać lokalu'}), 500
-            
-    except Exception as e:
-        logger.error(f"❌ Add lokal error: {e}")
-        return jsonify({'error': f'Błąd: {str(e)}'}), 500
-
-@manage_bp.route('/api/lokale/<lokal>', methods=['DELETE'])
-def delete_lokal(lokal):
-    """Usuwa lokal"""
-    try:
-        current_lokale = system_memory.get_lokale()
-        if lokal not in current_lokale:
-            return jsonify({'error': 'Lokal nie istnieje'}), 404
-        
-        # Don't delete CENTRALA
-        if lokal == 'CENTRALA':
-            return jsonify({'error': 'Nie można usunąć lokalu CENTRALA'}), 400
-        
-        success = system_memory.remove_lokal(lokal)
-        
-        if success:
-            # Data is now loaded dynamically from system_memory
-            return jsonify({'success': True, 'message': f'Usunięto lokal: {lokal}'})
-        else:
-            return jsonify({'error': 'Nie udało się usunąć lokalu'}), 500
-            
-    except Exception as e:
-        logger.error(f"❌ Delete lokal error: {e}")
-        return jsonify({'error': f'Błąd: {str(e)}'}), 500
-
-@manage_bp.route('/api/lokale/<lokal>', methods=['PUT'])
-def edit_lokal(lokal):
-    """Edytuje lokal"""
-    try:
-        data = request.get_json()
-        new_nazwa = data.get('nazwa', '').strip()
-        sale = data.get('sale', 1)
-        notatki = data.get('notatki', '')
-        
-        if not new_nazwa:
-            return jsonify({'error': 'Nazwa lokalu nie może być pusta'}), 400
-            
-        # Find and update lokal
-        current_lokale = system_memory.get_lokale()
-        updated_lokale = []
-        found = False
-        
-        for l in current_lokale:
-            if isinstance(l, dict):
-                if l['nazwa'] == lokal:
-                    # Update existing lokal
-                    updated_lokale.append({
-                        'nazwa': new_nazwa,
-                        'sale': int(sale) if sale else 1,
-                        'notatki': notatki
-                    })
-                    found = True
-                else:
-                    updated_lokale.append(l)
-            else:
-                # Old format string
-                if l == lokal:
-                    updated_lokale.append({
-                        'nazwa': new_nazwa,
-                        'sale': int(sale) if sale else 1,
-                        'notatki': notatki
-                    })
-                    found = True
-                else:
-                    updated_lokale.append(l)
-        
-        if not found:
-            return jsonify({'error': 'Lokal nie istnieje'}), 404
-        
-        success = system_memory.update_lokale(updated_lokale)
-        
-        if success:
-            return jsonify({'success': True, 'message': f'Zaktualizowano lokal: {new_nazwa}'})
-        else:
-            return jsonify({'error': 'Nie udało się zaktualizować lokalu'}), 500
-            
-    except Exception as e:
-        logger.error(f"❌ Edit lokal error: {e}")
-        return jsonify({'error': f'Błąd: {str(e)}'}), 500
+# ❌ ENDPOINTS REMOVED: Moved to blueprints/lokale.py to avoid conflicts
+# - POST /api/lokale -> lokale.add_lokal_api()
+# - DELETE /api/lokale/<lokal> -> lokale.delete_lokal_api() 
+# - PUT /api/lokale/<lokal> -> lokale.update_lokal_api()
 
 @manage_bp.route('/stats')
 def get_stats():
@@ -299,7 +189,7 @@ def get_stats():
         stats.update({
             'kategorie_count': len(memory.get_kategorie()),
             'lokale_count': len(memory.get_lokale()),
-            'kontrahenci_count': len(system_memory.memory.get('kontrahenci', {})),
+            'kontrahenci_count': len(get_system_memory().memory.get('kontrahenci', {})),
             'last_updated': datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         })
         
@@ -322,8 +212,8 @@ def system_info():
             'upload_folder': ARCHIVE_FOLDER,
             'system_memory': {
                 'status': 'Active',
-                'kontrahenci_count': len(system_memory.memory.get('kontrahenci', {})),
-                'bank_accounts_count': len(system_memory.memory.get('bank_accounts', {}))
+                'kontrahenci_count': len(get_system_memory().memory.get('kontrahenci', {})),
+                'bank_accounts_count': len(get_system_memory().memory.get('bank_accounts', {}))
             }
         }
         
@@ -366,14 +256,14 @@ def list_kontrahenci():
 def delete_kontrahent(kontrahent_key):
     """Usuwa kontrahenta z systemu uczenia"""
     try:
-        kontrahenci = system_memory.memory.get('kontrahenci', {})
+        kontrahenci = get_system_memory().memory.get('kontrahenci', {})
         
         if kontrahent_key not in kontrahenci:
             return jsonify({'error': 'Kontrahent nie istnieje'}), 404
         
         kontrahent_name = kontrahenci[kontrahent_key].get('name', kontrahent_key)
         del kontrahenci[kontrahent_key]
-        system_memory.save()
+        get_system_memory().save_memory()
         
         logger.info(f"🗑️ Usunięto kontrahenta: {kontrahent_name}")
         
@@ -394,7 +284,7 @@ def update_kontrahent_suggestions(kontrahent_key):
         new_kategoria = data.get('kategoria')
         new_lokal = data.get('lokal')
         
-        kontrahenci = system_memory.memory.get('kontrahenci', {})
+        kontrahenci = get_system_memory().memory.get('kontrahenci', {})
         if kontrahent_key not in kontrahenci:
             return jsonify({'error': 'Kontrahent nie istnieje'}), 404
         
@@ -417,7 +307,7 @@ def update_kontrahent_suggestions(kontrahent_key):
             updated.append('lokal')
         
         kontrahent_entry['last_updated'] = datetime.now().isoformat()
-        system_memory.save()
+        get_system_memory().save_memory()
         
         logger.info(f"✏️ Zaktualizowano kontrahenta {kontrahent_entry.get('name')}: {', '.join(updated)}")
         
@@ -446,7 +336,7 @@ def users_list():
     
     auth = current_app.auth_manager
     users = auth.list_users()
-    return render_template('manage_users.html', users=users)
+    return render_template('manage_users_new_ui.html', users=users)
 
 @manage_bp.route('/users/add', methods=['GET', 'POST'])
 def add_user():

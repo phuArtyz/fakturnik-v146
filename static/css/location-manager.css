@@ -1,0 +1,204 @@
+/* Location Manager CSS - Serena Design System */
+
+.locations-container, .agents-container {
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.loading-state {
+    text-align: center;
+    padding: 40px 20px;
+    background: rgba(108, 117, 125, 0.1);
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.location-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #AFD117, #8BB916);
+    border-radius: 50%;
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.equipment-row {
+    background: #f8f9fa;
+    transition: all 0.3s ease;
+}
+
+.equipment-row:hover {
+    background: #e9ecef;
+}
+
+/* Progress bars for occupancy */
+.progress {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    border-radius: 10px;
+    transition: width 0.6s ease;
+}
+
+/* Stats cards */
+.card-body h5 {
+    font-size: 2rem;
+    font-weight: bold;
+    margin-bottom: 0.5rem;
+}
+
+.card-body small {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+/* Table styling */
+.table th {
+    border-top: none;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+    letter-spacing: 0.5px;
+}
+
+.table td {
+    vertical-align: middle;
+    padding: 1rem 0.75rem;
+}
+
+.btn-group-sm .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    border-radius: 0.25rem;
+}
+
+.btn-outline-primary {
+    color: #AFD117;
+    border-color: #AFD117;
+}
+
+.btn-outline-primary:hover {
+    background-color: #AFD117;
+    border-color: #AFD117;
+    color: white;
+}
+
+.btn-outline-info {
+    color: #6563E3;
+    border-color: #6563E3;
+}
+
+.btn-outline-info:hover {
+    background-color: #6563E3;
+    border-color: #6563E3;
+    color: white;
+}
+
+.btn-outline-danger {
+    color: #dc3545;
+    border-color: #dc3545;
+}
+
+.btn-outline-danger:hover {
+    background-color: #dc3545;
+    border-color: #dc3545;
+    color: white;
+}
+
+/* Modal enhancements */
+.modal-content {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+}
+
+.modal-header {
+    background: linear-gradient(135deg, #AFD117, #8BB916);
+    color: white;
+    border-radius: 12px 12px 0 0;
+}
+
+.modal-header .btn-close {
+    filter: invert(1);
+    opacity: 0.8;
+}
+
+.form-floating > label {
+    color: #6c757d;
+}
+
+.form-floating > .form-control:focus ~ label {
+    color: #AFD117;
+}
+
+.form-floating > .form-control:focus {
+    border-color: #AFD117;
+    box-shadow: 0 0 0 0.2rem rgba(175, 209, 23, 0.25);
+}
+
+/* Badge colors */
+.badge.bg-primary { background-color: #AFD117 !important; }
+.badge.bg-success { background-color: #28a745 !important; }
+.badge.bg-info { background-color: #17a2b8 !important; }
+.badge.bg-warning { background-color: #ffc107 !important; color: #212529 !important; }
+.badge.bg-secondary { background-color: #6c757d !important; }
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .locations-container {
+        padding: 10px;
+    }
+    
+    .card-body h5 {
+        font-size: 1.5rem;
+    }
+    
+    .btn-group-sm .btn {
+        padding: 0.25rem 0.375rem;
+    }
+    
+    .table-responsive {
+        font-size: 0.875rem;
+    }
+}
+
+/* Animation for new rows */
+@keyframes slideInFromTop {
+    0% {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.table tbody tr {
+    animation: slideInFromTop 0.3s ease-out;
+}
+
+/* Custom scrollbar for modals */
+.modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+
+.modal-body::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
+    background: #AFD117;
+    border-radius: 3px;
+}
+
+.modal-body::-webkit-scrollbar-thumb:hover {
+    background: #8BB916;
+}

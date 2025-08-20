@@ -8,7 +8,7 @@ load_dotenv()
 # ==================== PODSTAWOWA KONFIGURACJA ====================
 UPLOAD_FOLDER = 'uploads'
 ARCHIVE_FOLDER = 'archive'
-ALLOWED_EXTENSIONS = {'pdf', 'jpg', 'jpeg', 'png', 'heic', 'zip'}
+ALLOWED_EXTENSIONS = {'pdf', 'zip'}
 MAX_FILE_SIZE = 100 * 1024 * 1024  # 100MB
 MAX_SINGLE_FILE_SIZE = 50 * 1024 * 1024  # 50MB
 
@@ -34,12 +34,13 @@ GOOGLE_DRIVE_FOLDER_ID = '1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM'  # Folder 'Faktury 
 SPREADSHEET_ID = '1DWhiwdK9DpfHvTMohf6FpazLCy7RYhJagxzqAFt0CxE'
 
 # ==================== DROPZONE WORKFLOW FOLDERS ====================
-# Folder structure: workflow/inbox → processing → processed/errors
-WORKFLOW_INBOX_FOLDER_ID = '1sO2LeAZfZUUSvXH18JXk_0tbZBXc1_xx'
-WORKFLOW_PROCESSING_FOLDER_ID = '15Bptbmk-5-oqbdcKonM944pCu4teGiP0'
-WORKFLOW_PROCESSED_FOLDER_ID = '1gfY8K_t7ZSgmIJWahhXa5j2hTty3-HQD'  # Backup folder for processed invoices (7-10 days)
-WORKFLOW_TARGET_FOLDER_ID = '1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM'  # Main invoices folder - final destination
-WORKFLOW_ERRORS_FOLDER_ID = '1pdmC14SffHzC6lSS8-WYVRa_FeA4YPX7'
+# Folder structure: workflow/inbox → processing → processed/errors  
+# POPRAWIONE FOLDER IDs - zgodne z rzeczywistą strukturą Google Drive
+WORKFLOW_INBOX_FOLDER_ID = '1sO2LeAZfZUUSvXH18JXk_0tbZBXc1_xx'        # inbox
+WORKFLOW_PROCESSING_FOLDER_ID = '15Bptbmk-5-oqbdcKonM944pCu4teGiP0'    # processing
+WORKFLOW_PROCESSED_FOLDER_ID = '1gfY8K_t7ZSgmIJWahhXa5j2hTty3-HQD'     # processed (backup)
+WORKFLOW_TARGET_FOLDER_ID = '1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM'        # Main invoices folder - TO VERIFY
+WORKFLOW_ERRORS_FOLDER_ID = '1pdmC14SffHzC6lSS8-WYVRa_FeA4YPX7'        # errors
 
 # GOOGLE SCOPES
 GOOGLE_DRIVE_SCOPES = [
@@ -51,7 +52,11 @@ GOOGLE_SHEETS_SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
 # ==================== WALUTY ====================
 SUPPORTED_CURRENCIES = ['PLN', 'USD', 'EUR']
 NBP_API_URL = 'https://api.nbp.pl/api/exchangerates/rates/A'
-CURRENCY_CACHE_FILE = '/opt/faktury-app/currency_cache.json'
+# Local vs production cache file paths
+if os.path.exists('/opt/faktury-app/'):
+    CURRENCY_CACHE_FILE = '/opt/faktury-app/currency_cache.json'
+else:
+    CURRENCY_CACHE_FILE = 'currency_cache.json'  # Local development
 
 # ==================== BUSINESS DATA ====================
 # v1.10: Dynamiczne listy z pamięci systemu
@@ -61,14 +66,14 @@ try:
     # Dodaj ścieżkę do głównego katalogu aplikacji
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     
-    from services.system_memory_wrapper import get_system_memory
+    from services.system_memory import get_system_memory
     print("🎯 Settings: Próba załadowania SystemMemory...")
     _memory = get_system_memory()
     LOKALE = _memory.get_lokale()
     KATEGORIE = _memory.get_kategorie()
-    TYP_KOSZTU_OPTIONS = ["Koszty własne", "Koszty franczyzodawcy"]
-    STATUS_PLATNOSCI_OPTIONS = ["Opłacone", "Nieopłacone", "Częściowo opłacone"]
-    TYP_DOKUMENTU_OPTIONS = ["Faktura", "Faktura zagraniczna", "Faktura uproszczona", "Faktura zaliczkowa", "Rachunek", "Proforma", "Korekta", "Rachunek kadrowy"]
+    TYP_KOSZTU_OPTIONS = _memory.memory["business_data"]["typy_kosztow"]
+    STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+    TYP_DOKUMENTU_OPTIONS = _memory.memory["business_data"]["typy_dokumentow"]
     print(f"✅ Settings: SystemMemory załadowany - {len(KATEGORIE)} kategorii")
 except Exception as e:
     # Fallback do hardcoded wartości jeśli system_memory nie działa
@@ -136,14 +141,14 @@ SALDEO_PIN = '1707'
 def reload_business_data():
     """Odświeża listy biznesowe z SystemMemory"""
     try:
-        from services.system_memory_wrapper import get_system_memory
+        from services.system_memory import get_system_memory
         _memory = get_system_memory()
         global LOKALE, KATEGORIE, TYP_KOSZTU_OPTIONS, STATUS_PLATNOSCI_OPTIONS, TYP_DOKUMENTU_OPTIONS
         LOKALE = _memory.get_lokale()
         KATEGORIE = _memory.get_kategorie()
-        TYP_KOSZTU_OPTIONS = ["Koszty własne", "Koszty franczyzodawcy"]
-        STATUS_PLATNOSCI_OPTIONS = ["Opłacone", "Nieopłacone", "Częściowo opłacone"]
-        TYP_DOKUMENTU_OPTIONS = ["Faktura", "Faktura zagraniczna", "Faktura uproszczona", "Faktura zaliczkowa", "Rachunek", "Proforma", "Korekta", "Rachunek kadrowy"]
+        TYP_KOSZTU_OPTIONS = _memory.memory["business_data"]["typy_kosztow"]
+        STATUS_PLATNOSCI_OPTIONS = _memory.memory["business_data"]["statusy_platnosci"]
+        TYP_DOKUMENTU_OPTIONS = _memory.memory["business_data"]["typy_dokumentow"]
         return True
     except Exception as e:
         print(f"⚠️ Reload business data failed: {e}")

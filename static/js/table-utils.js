@@ -25,7 +25,9 @@ const EDITABLE_FIELDS = {
     weryfikacja: true,
     currency: true,
     exchange_rate: true,
-    drive_link: true
+    drive_link: true,
+    numer_konta: true,
+    nip: true
 };
 
 const FIELD_OPTIONS = {
@@ -232,6 +234,22 @@ function formatValue(key, value, invoiceId = null, rowData = null) {
                 formattedValue = value.name || value.nazwa || 'Nieznana kategoria';
             } else {
                 formattedValue = value || '';
+            }
+            break;
+        case 'numer_konta':
+            // Format account number for better readability and copying
+            if (value && value.trim()) {
+                formattedValue = `<span class="account-number" title="Kliknij aby edytować/skopiować numer konta" style="font-family: monospace; letter-spacing: 0.5px; cursor: text; white-space: nowrap; user-select: all;">${value}</span>`;
+            } else {
+                formattedValue = '';
+            }
+            break;
+        case 'nip':
+            // Format NIP for better readability and copying
+            if (value && value.trim()) {
+                formattedValue = `<span class="nip-number" title="Kliknij aby edytować/skopiować NIP" style="font-family: monospace; letter-spacing: 0.5px; cursor: text; user-select: all;">${value}</span>`;
+            } else {
+                formattedValue = '';
             }
             break;
         default:

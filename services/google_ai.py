@@ -191,31 +191,11 @@ def extract_with_google_doc_ai(pdf_file, mime_type="application/pdf"):
                 invoice_data["numer_faktury"] = mention_text
             
             elif entity_type == "supplier_name":
-                # 🔧 ENHANCED FIX: Comprehensive Polish section label rejection
-                forbidden_labels = [
-                    'nabywca:', 'nabywca', 'sprzedawca:', 'sprzedawca', 
-                    'buyer:', 'seller:', 'kupujący', 'wystawca',
-                    'odbiorca', 'dostawca', 'płatnik'
-                ]
-                
-                # Clean and check the mention text
-                clean_text = mention_text.strip().lower() if mention_text else ""
-                
-                # Enhanced rejection logic
-                is_valid_name = (
-                    mention_text and 
-                    len(mention_text.strip()) > 3 and
-                    clean_text not in forbidden_labels and
-                    not re.match(r'^(nabywca|sprzedawca|buyer|seller|kupujący|wystawca|odbiorca|dostawca)[\s:]*$', clean_text) and
-                    not clean_text.endswith(':') and  # Reject section headers ending with ":"
-                    len([c for c in mention_text if c.isalpha()]) >= 3  # At least 3 letters
-                )
-                
-                if is_valid_name:
+                # 🔧 FIX: Odrzuć złe wartości jak "Nabywca:"
+                if mention_text and len(mention_text) > 3 and mention_text.lower() not in ['nabywca:', 'nabywca', 'sprzedawca:', 'sprzedawca']:
                     invoice_data["kontrahent"] = mention_text
-                    logger.info(f"✅ ZAAKCEPTOWANO kontrahenta: '{mention_text}'")
                 else:
-                    logger.warning(f"🚫 ODRZUCAM kontrahenta: '{mention_text}' - to etykieta lub nieprawidłowa nazwa!")
+                    logger.warning(f"🚫 ODRZUCAM kontrahenta: '{mention_text}' - to etykieta, nie nazwa!")
             
             elif entity_type == "supplier_tax_id":
                 nip = re.sub(r'[^0-9]', '', mention_text)
@@ -284,6 +264,22 @@ def extract_with_google_doc_ai(pdf_file, mime_type="application/pdf"):
                 invoice_data["kontrahent"] = supplier_name
                 logger.info(f"✅ Kontrahent przez regex: {supplier_name}")
         
+        # 🔧 ENHANCED v1.46: Użyj ulepszonej funkcji extract_summary_amounts
+        if not all(key in invoice_data for key in ["kwota_netto", "vat", "brutto"]):
+            try:
+                from services.enhanced_amount_extractor import extract_summary_amounts
+                enhanced_result = extract_summary_amounts(full_text)
+                
+                if enhanced_result['confidence'] >= 0.70:
+                    invoice_data["kwota_netto"] = enhanced_result['kwota_netto']
+                    invoice_data["vat"] = enhanced_result['vat']
+                    invoice_data["brutto"] = enhanced_result['brutto']
+                    logger.info(f"🎯 Google AI: Używam extract_summary_amounts (confidence: {enhanced_result['confidence']:.2f})")
+                else:
+                    logger.info("🔄 Google AI: Enhanced extractor - niska pewność, próbuję legacy patterns...")
+            except Exception as e:
+                logger.warning(f"⚠️ Google AI: Enhanced amount extractor failed: {e}")
+        
         # FALLBACK dla kwot - specjalny pattern dla tej faktury
         if not all(key in invoice_data for key in ["kwota_netto", "vat", "brutto"]):
             
@@ -316,17 +312,21 @@ def extract_with_google_doc_ai(pdf_file, mime_type="application/pdf"):
                 match = re.search(table_amounts_pattern, full_text)
             
                 if match:
-                    amount1 = float(match.group(1).replace(',', ''))
-                    amount2 = float(match.group(2).replace(',', ''))
-                    amount3 = float(match.group(3).replace(',', ''))
-                    
-                    # Sortuj: najmniejsza = VAT, środkowa = netto, największa = brutto
-                    amounts = sorted([amount1, amount2, amount3])
-                    invoice_data["vat"] = amounts[0]
-                    invoice_data["kwota_netto"] = amounts[1]
-                    invoice_data["brutto"] = amounts[2]
-                    
-                    logger.info(f"✅ Fallback pipe pattern: netto={amounts[1]}, VAT={amounts[0]}, brutto={amounts[2]}")
+                    try:
+                        amount1 = float(match.group(1).replace(',', ''))
+                        amount2 = float(match.group(2).replace(',', ''))
+                        amount3 = float(match.group(3).replace(',', ''))
+                    except ValueError as e:
+                        logger.error(f"❌ Table amounts parse error: {e}")
+                        pass  # Skip this parsing attempt
+                    else:
+                        # Sortuj: najmniejsza = VAT, środkowa = netto, największa = brutto
+                        amounts = sorted([amount1, amount2, amount3])
+                        invoice_data["vat"] = amounts[0]
+                        invoice_data["kwota_netto"] = amounts[1]
+                        invoice_data["brutto"] = amounts[2]
+                        
+                        logger.info(f"✅ Fallback pipe pattern: netto={amounts[1]}, VAT={amounts[0]}, brutto={amounts[2]}")
             
             # Pattern dla trzech kwot obok siebie: "1 963,75  451,66   2 415,41" (jeszcze jeden fallback)
             if not all(key in invoice_data for key in ["kwota_netto", "vat", "brutto"]):
@@ -334,17 +334,21 @@ def extract_with_google_doc_ai(pdf_file, mime_type="application/pdf"):
                 match = re.search(three_amounts_pattern, full_text)
                 
                 if match:
-                    amount1 = float(match.group(1).replace(' ', '').replace(',', '.'))
-                    amount2 = float(match.group(2).replace(' ', '').replace(',', '.'))
-                    amount3 = float(match.group(3).replace(' ', '').replace(',', '.'))
-                    
-                    # Sortuj: najmniejsza = VAT, środkowa = netto, największa = brutto
-                    amounts = sorted([amount1, amount2, amount3])
-                    invoice_data["vat"] = amounts[0]
-                    invoice_data["kwota_netto"] = amounts[1]
-                    invoice_data["brutto"] = amounts[2]
-                    
-                    logger.info(f"✅ Kwoty z regex: netto={amounts[1]}, VAT={amounts[0]}, brutto={amounts[2]}")
+                    try:
+                        amount1 = float(match.group(1).replace(' ', '').replace(',', '.'))
+                        amount2 = float(match.group(2).replace(' ', '').replace(',', '.'))
+                        amount3 = float(match.group(3).replace(' ', '').replace(',', '.'))
+                    except ValueError as e:
+                        logger.error(f"❌ Three amounts parse error: {e}")
+                        pass  # Skip this parsing attempt
+                    else:
+                        # Sortuj: najmniejsza = VAT, środkowa = netto, największa = brutto
+                        amounts = sorted([amount1, amount2, amount3])
+                        invoice_data["vat"] = amounts[0]
+                        invoice_data["kwota_netto"] = amounts[1]
+                        invoice_data["brutto"] = amounts[2]
+                        
+                        logger.info(f"✅ Kwoty z regex: netto={amounts[1]}, VAT={amounts[0]}, brutto={amounts[2]}")
         
         # FALLBACK dla terminu płatności
         if "termin_platnosci" not in invoice_data:
@@ -370,6 +374,11 @@ def extract_with_google_doc_ai(pdf_file, mime_type="application/pdf"):
                     if universal_result.get(field):
                         invoice_data[field] = universal_result[field]
                         logger.info(f"🤖 Universal Parser → {field}: {universal_result[field]}")
+            
+            # 🔧 SERENA FIX: Copy suggestions from universal parser for categories/locations
+            if universal_result.get('sugestie'):
+                invoice_data['sugestie'] = universal_result['sugestie']
+                logger.info(f"💡 Universal Parser → sugestie: {universal_result['sugestie']}")
             
             # 🆕 WYKRYWANIE KOREKTY - automatyczne rozpoznawanie faktur korygujących
             is_correction_google, original_number_google = detect_correction_invoice_with_number(full_text)
@@ -451,6 +460,10 @@ def parse_amount_with_spaces(text):
         is_negative = False
         original_text = text.strip()
         
+        # 🔧 SERENA FIX: Clean newlines and whitespace that break parsing
+        text = re.sub(r'\s+', ' ', text.strip())  # Replace all whitespace (including \n) with single space
+        logger.info(f"🔧 SERENA: After whitespace cleanup: '{text}'")
+        
         # Sprawdź różne formaty ujemnych kwot
         if (original_text.startswith('-') or original_text.startswith('−') or 
             original_text.startswith('(') and original_text.endswith(')') or
@@ -459,6 +472,11 @@ def parse_amount_with_spaces(text):
             # Usuń znaki ujemności
             text = text.replace('-', '').replace('−', '').replace('(', '').replace(')', '')
             text = re.sub(r'minus\s*', '', text, flags=re.IGNORECASE)
+        
+        # 🔧 SERENA FIX: Handle malformed amounts like "1 125.00" or "1\n125.00" (space/newline in wrong place)
+        # First, normalize spaces around digits (including newlines from previous cleanup)
+        text = re.sub(r'(\d)\s+(\d)', r'\1\2', text)  # Remove spaces between digits: "1 125.00" → "1125.00"
+        logger.info(f"🔧 SERENA: After digit space cleanup: '{text}'")
         
         # Usuń wszystko poza cyframi, spacjami, kropkami i przecinkami
         clean = re.sub(r'[^0-9., ]', '', text.strip())
@@ -486,7 +504,11 @@ def parse_amount_with_spaces(text):
             amount_final = clean.replace(' ', '')
         
         if amount_final:
-            val = float(amount_final)
+            try:
+                val = float(amount_final)
+            except ValueError as e:
+                logger.error(f"❌ Cannot convert to float: '{amount_final}' from original text: '{original_text}'")
+                return None
             if 0 < val < 1000000:  # Sensowny zakres
                 # ➖ Zastosuj znak ujemny jeśli wykryto
                 result = -val if is_negative else val
@@ -496,7 +518,9 @@ def parse_amount_with_spaces(text):
         
         return None
         
-    except (ValueError, IndexError):
+    except (ValueError, IndexError) as e:
+        logger.error(f"❌ SERENA: Amount parsing error for '{original_text}': {e}")
+        logger.error(f"🔍 SERENA: Cleaned amount was: '{amount_final if 'amount_final' in locals() else 'N/A'}'")
         return None
 
 def extract_supplier_nip_from_text(text):

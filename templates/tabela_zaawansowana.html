@@ -7,10 +7,10 @@
 {% block header_actions %}
 <!-- Widok -->
 <select id="viewSelector" class="header-control">
-    <option value="compact">🔥 Kompaktowy</option>
-    <option value="financial">💰 Finansowy</option>
-    <option value="detailed" selected>📋 Szczegółowy</option>
-    <option value="google_sheets">📊 Google Sheets</option>
+    <option value="compact">🔥 Kompaktowy (13 kolumn)</option>
+    <option value="financial">💰 Finansowy (14 kolumn)</option>
+    <option value="detailed" selected>📋 Szczegółowy (19 kolumn)</option>
+    <option value="google_sheets">📊 Wszystkie (24 kolumny)</option>
 </select>
 
 <!-- Okres - submenu -->
@@ -37,19 +37,44 @@
 <!-- Szukaj -->
 <input type="text" id="globalSearch" placeholder="🔍 Szukaj..." class="header-control header-search">
 
-<!-- Zarządzanie widokami -->
+<!-- Consolidated Options Menu -->
 <div class="header-submenu">
-    <button class="header-control header-btn" id="viewsToggle">🎨 Widoki</button>
-    <div class="submenu-dropdown" id="viewsSubmenu">
-        <button onclick="saveCurrentLayout()">💾 Zapisz obecny układ</button>
-        <button onclick="toggleColumnConfig()">⚙️ Konfiguruj kolumny</button>
-        <button onclick="resetViewBuilder()">🔄 Reset kolumn</button>
+    <button class="header-control header-btn" id="optionsToggle">⚙️ Opcje</button>
+    <div class="submenu-dropdown view-manager" id="optionsSubmenu">
+        <!-- Views Section -->
+        <div class="view-section">
+            <label class="view-label">👁️ Widoki:</label>
+            <button onclick="toggleColumnConfig()" class="view-action-btn">⚙️ Konfiguruj kolumny</button>
+            <button onclick="resetToDefault()" class="view-action-btn reset">🔄 Reset do domyślnego</button>
+        </div>
+        
+        <div class="view-section">
+            <label class="view-label">💾 Szybkie zapisanie:</label>
+            <div class="quick-save-container">
+                <input type="text" id="quickViewName" placeholder="Nazwa widoku..." class="quick-view-input">
+                <button onclick="quickSaveView()" class="quick-save-btn">Zapisz</button>
+            </div>
+        </div>
+        
+        <div class="view-section">
+            <label class="view-label">👤 Twoje widoki:</label>
+            <div id="quickViewsList" class="quick-views-list">
+                <!-- Populated by JavaScript -->
+            </div>
+        </div>
+        
+        <hr class="view-separator">
+        
+        <!-- Actions Section -->
+        <div class="view-section">
+            <label class="view-label">🔧 Akcje:</label>
+            <button onclick="syncToSheets()" class="view-action-btn" id="syncBtnMenu">🔄 Sync Google Sheets</button>
+            <button onclick="exportData()" class="view-action-btn">📊 Export danych</button>
+            <button onclick="clearAllFiltersFromMenu()" class="view-action-btn clear-btn" id="clearFiltersMenu">🗑️ Wyczyść filtry</button>
+        </div>
     </div>
 </div>
 
-<!-- Przyciski -->
-<button class="header-control header-btn" onclick="syncToSheets()" id="syncBtn">🔄 Sync Google Sheets</button>
-<button class="header-control header-btn" onclick="exportData()">📊 Export</button>
 
 
 <!-- Sumowanie -->
@@ -67,10 +92,10 @@
     </div>
 </div>
 
-<button class="header-control header-btn clear" id="clearFilters">🗑️ Wyczyść</button>
 {% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/table-elegant.css') }}?v=1.46.3">
 <style>
     /* Header controls - style dla kontrolek w ciemnej belce */
     .header-control {
@@ -112,6 +137,12 @@
     #sumSubmenu {
         min-width: 280px;
         padding: 12px;
+        right: 0;
+        left: auto;
+    }
+    
+    /* Options menu positioning - align to right edge to prevent cutoff */
+    #optionsSubmenu {
         right: 0;
         left: auto;
     }
@@ -163,6 +194,21 @@
         font-size: 11px;
         width: 85px;
         flex-shrink: 0;
+    }
+    
+    /* Calendar icon for small date inputs */
+    .header-date-small::-webkit-calendar-picker-indicator {
+        background: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23AFD117'%3e%3cpath fill-rule='evenodd' d='M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z' clip-rule='evenodd'/%3e%3c/svg%3e") no-repeat center;
+        background-size: 12px 12px;
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        opacity: 0.8;
+        filter: brightness(1.2);
+    }
+    
+    .header-date-small::-webkit-calendar-picker-indicator:hover {
+        opacity: 1;
     }
     
     .date-separator {
@@ -220,14 +266,14 @@
         width: 130px;
     }
     
-    /* Fix for date input calendar icon */
+    /* Fix for date input calendar icon - Green theme */
     .header-date::-webkit-calendar-picker-indicator {
-        background: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23666'%3e%3cpath fill-rule='evenodd' d='M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z' clip-rule='evenodd'/%3e%3c/svg%3e") no-repeat center;
+        background: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23AFD117'%3e%3cpath fill-rule='evenodd' d='M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z' clip-rule='evenodd'/%3e%3c/svg%3e") no-repeat center;
         background-size: 16px 16px;
         width: 20px;
         height: 20px;
         cursor: pointer;
-        opacity: 0.8;
+        opacity: 0.9;
     }
     
     .header-date::-webkit-calendar-picker-indicator:hover {
@@ -282,6 +328,161 @@
         font-weight: 500;
     }
     
+    /* Enhanced View Management UI */
+    .view-manager {
+        min-width: 300px !important;
+        padding: 12px !important;
+    }
+    
+    .view-section {
+        margin-bottom: 10px;
+    }
+    
+    .view-label {
+        display: block;
+        font-size: 11px;
+        color: #AFD117;
+        font-weight: 600;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .quick-save-container {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+    
+    .quick-view-input {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 6px 8px;
+        border-radius: 3px;
+        font-size: 12px;
+    }
+    
+    .quick-view-input::placeholder {
+        color: rgba(255, 255, 255, 0.6);
+    }
+    
+    .quick-save-btn {
+        background: #AFD117;
+        border: 1px solid #AFD117;
+        color: #143134;
+        padding: 6px 12px;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .quick-save-btn:hover {
+        background: #8fb814;
+        border-color: #8fb814;
+    }
+    
+    .view-separator {
+        border: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        margin: 10px 0;
+    }
+    
+    .quick-views-list {
+        max-height: 120px;
+        overflow-y: auto;
+    }
+    
+    .quick-view-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 3px;
+        margin-bottom: 4px;
+        font-size: 12px;
+        transition: all 0.2s;
+    }
+    
+    .quick-view-item:hover {
+        background: rgba(175, 209, 23, 0.1);
+        border-color: rgba(175, 209, 23, 0.3);
+    }
+    
+    .quick-view-name {
+        color: white;
+        font-weight: 500;
+        cursor: pointer;
+        flex: 1;
+    }
+    
+    .quick-view-actions {
+        display: flex;
+        gap: 4px;
+    }
+    
+    .quick-view-btn {
+        background: none;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: rgba(255, 255, 255, 0.8);
+        padding: 2px 6px;
+        border-radius: 2px;
+        font-size: 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .quick-view-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: #AFD117;
+        color: #AFD117;
+    }
+    
+    .quick-view-btn.delete:hover {
+        background: rgba(220, 53, 69, 0.2);
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+    
+    .view-action-btn {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 8px 12px;
+        border-radius: 3px;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 4px;
+        text-align: left;
+    }
+    
+    .view-action-btn:hover {
+        background: rgba(175, 209, 23, 0.2);
+        border-color: #AFD117;
+        color: #AFD117;
+    }
+    
+    .view-action-btn.reset:hover {
+        background: rgba(220, 53, 69, 0.2);
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+    
+    .empty-views-message {
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 11px;
+        font-style: italic;
+        text-align: center;
+        padding: 8px;
+    }
+    
     /* Table Container - zgodny z innymi stronami */
     .table-container {
         background: #ffffff;
@@ -303,24 +504,15 @@
     }
     
     table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 14px;
+        /* Elegant table styles applied via .elegant-table class */
     }
     
     th {
-        background: #f8f9fa;
-        color: #2d3436;
-        padding: 8px 12px;
-        text-align: left;
-        font-weight: 600;
-        border-bottom: 2px solid #e9ecef;
+        /* Elegant table styles applied via .elegant-table class */
         position: sticky;
         top: 0;
         z-index: 10;
         min-width: 80px;
-        position: relative;
-        font-size: 13px;
     }
     
     /* Column-specific widths - ograniczone max-width dla lepszego dopasowania */
@@ -1132,6 +1324,17 @@
                 Kliknij kolumny aby je ukryć/pokazać. 
                 <span id="columnCount" style="font-weight: bold; color: #AFD117;"></span>
             </p>
+            
+            <!-- Select All/None Buttons -->
+            <div style="margin-bottom: 15px; display: flex; gap: 8px;">
+                <button onclick="selectAllColumns()" class="config-btn config-btn-primary" style="font-size: 11px; padding: 4px 8px;">
+                    ✓ Włącz wszystkie
+                </button>
+                <button onclick="selectNoColumns()" class="config-btn" style="font-size: 11px; padding: 4px 8px;">
+                    ✗ Wyłącz wszystkie  
+                </button>
+            </div>
+            
             <div class="columns-list" id="columnsList">
                 <!-- Populated by JavaScript -->
             </div>
@@ -1171,7 +1374,7 @@
 
     <div class="table-container">
         <div class="table-wrapper">
-            <table id="invoiceTable">
+            <table id="invoiceTable" class="elegant-table">
                 <thead id="tableHead">
                     <!-- Dynamic headers -->
                 </thead>
@@ -1226,7 +1429,8 @@
 window.currentUser = {
     username: '{{ current_user.username }}',
     id: '{{ current_user.id }}',
-    role: '{{ current_user.role }}'
+    role: '{{ current_user.role }}',
+    permissions: {{ current_user.permissions | tojson | safe }}
 };
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -1283,10 +1487,218 @@ function updateMainViewSelector() {
     }
 }
 
+// Quick View Management Functions
+function quickSaveView() {
+    const quickInput = document.getElementById('quickViewName');
+    const viewName = quickInput.value.trim();
+    
+    if (!viewName) {
+        alert('Podaj nazwę widoku');
+        return;
+    }
+    
+    console.log('Quick save view:', viewName);
+    
+    // Get current view state
+    const currentViewState = {
+        name: viewName,
+        columns: getCurrentVisibleColumns(),
+        state: {
+            columnFilters: window.activeColumnFilters ? {...window.activeColumnFilters} : {},
+            dateRange: {
+                start: window.dateFilterStart || null,
+                end: window.dateFilterEnd || null
+            },
+            search: document.getElementById('globalSearch')?.value?.trim() || ''
+        },
+        timestamp: new Date().toISOString()
+    };
+    
+    // Save to localStorage
+    let savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    
+    const existingIndex = savedViews.findIndex(v => v.name === viewName);
+    if (existingIndex >= 0) {
+        if (confirm(`Widok "${viewName}" już istnieje. Zastąpić?`)) {
+            savedViews[existingIndex] = currentViewState;
+        } else {
+            return;
+        }
+    } else {
+        savedViews.push(currentViewState);
+    }
+    
+    localStorage.setItem('savedViews', JSON.stringify(savedViews));
+    
+    // Clear input and refresh UI
+    quickInput.value = '';
+    loadQuickViewsList();
+    updateMainViewSelector();
+    
+    showNotification(`Widok "${viewName}" został zapisany!`);
+}
+
+function getCurrentVisibleColumns() {
+    // Get currently visible columns from the table
+    const visibleHeaders = Array.from(document.querySelectorAll('#tableHead th[class*="col-"]'))
+        .filter(header => header.style.display !== 'none')
+        .map(header => {
+            const className = Array.from(header.classList).find(cls => cls.startsWith('col-'));
+            return className ? className.replace('col-', '') : null;
+        })
+        .filter(Boolean);
+    
+    console.log('Current visible columns:', visibleHeaders);
+    return visibleHeaders;
+}
+
+function loadQuickViewsList() {
+    const quickViewsList = document.getElementById('quickViewsList');
+    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    
+    if (savedViews.length === 0) {
+        quickViewsList.innerHTML = '<div class="empty-views-message">Brak zapisanych widoków</div>';
+        return;
+    }
+    
+    // Show recent views (max 4)
+    const recentViews = savedViews.slice(-4).reverse();
+    
+    quickViewsList.innerHTML = recentViews.map(view => `
+        <div class="quick-view-item">
+            <div class="quick-view-name" onclick="quickLoadView('${view.name}')" title="${view.columns.length} kolumn, ${new Date(view.timestamp).toLocaleString()}">
+                ${view.name}
+            </div>
+            <div class="quick-view-actions">
+                <button class="quick-view-btn" onclick="quickLoadView('${view.name}')" title="Załaduj widok">✓</button>
+                <button class="quick-view-btn delete" onclick="quickDeleteView('${view.name}')" title="Usuń widok">✕</button>
+            </div>
+        </div>
+    `).join('');
+    
+    if (savedViews.length > 4) {
+        quickViewsList.innerHTML += `<div class="empty-views-message">...i ${savedViews.length - 4} więcej</div>`;
+    }
+}
+
+function quickLoadView(viewName) {
+    console.log('Quick loading view:', viewName);
+    
+    // Close the submenu
+    document.getElementById('optionsSubmenu').classList.remove('show');
+    
+    // Use existing loadView function
+    if (typeof loadView === 'function') {
+        loadView(viewName);
+    } else {
+        console.error('loadView function not found');
+    }
+}
+
+function quickDeleteView(viewName) {
+    if (!confirm(`Usunąć widok "${viewName}"?`)) {
+        return;
+    }
+    
+    let savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+    savedViews = savedViews.filter(v => v.name !== viewName);
+    localStorage.setItem('savedViews', JSON.stringify(savedViews));
+    
+    // Refresh UI
+    loadQuickViewsList();
+    updateMainViewSelector();
+    
+    showNotification(`Widok "${viewName}" został usunięty`);
+}
+
+function resetToDefault() {
+    if (!confirm('Przywrócić domyślny widok? Wszystkie filtry zostaną wyczyszczone.')) {
+        return;
+    }
+    
+    // Close submenu
+    document.getElementById('optionsSubmenu').classList.remove('show');
+    
+    // Clear all filters
+    activeColumnFilters = {};
+    window.dateFilterStart = null;
+    window.dateFilterEnd = null;
+    
+    // Clear search
+    const searchInput = document.getElementById('globalSearch');
+    if (searchInput) searchInput.value = '';
+    
+    // Reset to detailed view
+    const viewSelector = document.getElementById('viewSelector');
+    if (viewSelector) {
+        viewSelector.value = 'detailed';
+        viewSelector.dispatchEvent(new Event('change'));
+    }
+    
+    showNotification('Przywrócono domyślny widok');
+}
+
+function clearAllFiltersFromMenu() {
+    // Close submenu
+    document.getElementById('optionsSubmenu').classList.remove('show');
+    
+    console.log('🗑️ Clearing all filters from menu...');
+    
+    // Call the main clearAllFilters function from table-filters.js
+    if (window.TableFilters && typeof window.TableFilters.clearAllFilters === 'function') {
+        window.TableFilters.clearAllFilters();
+        console.log('✅ Called TableFilters.clearAllFilters');
+    } else if (typeof clearAllFilters === 'function') {
+        clearAllFilters();
+        console.log('✅ Called global clearAllFilters');
+    } else {
+        // Fallback: clear filters manually
+        console.log('⚠️ No clearAllFilters function found, using fallback');
+        
+        // Clear column filters
+        if (window.activeColumnFilters) {
+            window.activeColumnFilters = {};
+        }
+        
+        // Clear date filters  
+        window.dateFilterStart = null;
+        window.dateFilterEnd = null;
+        
+        // Clear search input
+        const searchInput = document.getElementById('globalSearch');
+        if (searchInput) searchInput.value = '';
+        
+        // Reset date inputs to default range
+        const dateFrom = document.getElementById('dateFrom');
+        const dateTo = document.getElementById('dateTo');
+        if (dateFrom) dateFrom.value = '2025-01-01';
+        if (dateTo) dateTo.value = '2025-12-31';
+        
+        // Force reload fresh data from server without any filters
+        if (typeof window.loadData === 'function') {
+            window.loadData({}).then(() => {
+                console.log('✅ All filters cleared, fresh data loaded');
+                showNotification('Wszystkie filtry zostały wyczyszczone', 'info');
+            }).catch(error => {
+                console.error('❌ Error loading fresh data:', error);
+                showNotification('Błąd podczas czyszczenia filtrów', 'error');
+            });
+        }
+    }
+}
+
 // Header submenu functionality
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize saved views in main selector on page load
     updateMainViewSelector();
+    
+    // Load column preferences
+    loadColumnPreferences();
+    
+    // Load quick views list
+    setTimeout(() => {
+        loadQuickViewsList();
+    }, 100);
     
     // Period submenu toggle
     const periodToggle = document.getElementById('periodToggle');
@@ -1299,13 +1711,13 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('sumSubmenu').classList.remove('show');
     });
     
-    // Views submenu toggle
-    const viewsToggle = document.getElementById('viewsToggle');
-    const viewsSubmenu = document.getElementById('viewsSubmenu');
+    // Options submenu toggle (replaced Views)
+    const optionsToggle = document.getElementById('optionsToggle');
+    const optionsSubmenu = document.getElementById('optionsSubmenu');
     
-    viewsToggle.addEventListener('click', function(e) {
+    optionsToggle.addEventListener('click', function(e) {
         e.stopPropagation();
-        viewsSubmenu.classList.toggle('show');
+        optionsSubmenu.classList.toggle('show');
         // Close other submenus
         periodSubmenu.classList.remove('show');
         document.getElementById('sumSubmenu').classList.remove('show');
@@ -1317,7 +1729,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Close submenu when clicking outside
     document.addEventListener('click', function() {
         periodSubmenu.classList.remove('show');
-        viewsSubmenu.classList.remove('show');
+        optionsSubmenu.classList.remove('show');
         sumSubmenu.classList.remove('show');
     });
     
@@ -1357,7 +1769,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
     
-    viewsSubmenu.addEventListener('click', function(e) {
+    optionsSubmenu.addEventListener('click', function(e) {
         e.stopPropagation();
     });
     
@@ -1384,7 +1796,7 @@ function toggleSummary(type) {
 // View management functions
 function resetViewBuilder() {
     // Close submenu
-    document.getElementById('viewsSubmenu').classList.remove('show');
+    document.getElementById('optionsSubmenu').classList.remove('show');
     
     // Call existing reset function from main JS
     if (typeof window.resetViewBuilder !== 'undefined') {
@@ -1396,7 +1808,7 @@ function resetViewBuilder() {
     }
 }
 
-function saveViewFromConfig() {
+async function saveViewFromConfig() {
     console.log('saveViewFromConfig called');
     
     const viewNameInput = document.getElementById('viewNameInput');
@@ -1424,17 +1836,68 @@ function saveViewFromConfig() {
     
     console.log('visibleColumns:', visibleColumns);
     
-    console.log('Using fallback save - saving to localStorage');
-    
-    // Save to localStorage
+    // 🔧 FIX: Save complete view state including filters, search, and column preferences
     const currentView = {
         name: viewName,
         columns: visibleColumns,
+        state: {
+            // Column filters
+            columnFilters: window.activeColumnFilters ? {...window.activeColumnFilters} : {},
+            
+            // Date range filters
+            dateRange: {
+                start: window.dateFilterStart || null,
+                end: window.dateFilterEnd || null
+            },
+            
+            // Global search
+            search: document.getElementById('globalSearch')?.value?.trim() || '',
+            
+            // Sort order (if available)
+            sortColumn: window.currentSortColumn || null,
+            sortDirection: window.currentSortDirection || null,
+            
+            // Column preferences - save current column visibility
+            columnPreferences: window.userColumnPreferences ? {...window.userColumnPreferences} : {}
+        },
         timestamp: new Date().toISOString()
     };
     
     console.log('currentView to save:', currentView);
     
+    try {
+        // Try to save via API first (for authenticated users)
+        const response = await fetch('/api/v2/user/views', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                name: viewName,
+                config: currentView
+            })
+        });
+        
+        if (response.ok) {
+            console.log('✅ View saved via API');
+            showNotification(`Widok "${viewName}" został zapisany`);
+            viewNameInput.value = '';
+            await loadSavedViews();
+            updateMainViewSelector();
+            return;
+        }
+        
+        // API failed, fall back to localStorage
+        console.log('⚠️ API save failed, falling back to localStorage');
+        
+    } catch (e) {
+        console.error('❌ API save error:', e);
+        // Fall through to localStorage backup
+    }
+    
+    // Fallback to localStorage
+    console.log('Using fallback save - saving to localStorage');
     let savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
     console.log('existing savedViews:', savedViews);
     
@@ -1476,9 +1939,38 @@ function showSavedViews() {
     alert('Wszystkie zapisane widoki:\n\n' + viewsList);
 }
 
-function loadView(viewName) {
-    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
-    const view = savedViews.find(v => v.name === viewName);
+async function loadView(viewName) {
+    let view = null;
+    
+    try {
+        // Try to load from API first (for authenticated users)
+        const response = await fetch('/api/v2/user/views', {
+            credentials: 'same-origin'
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            const savedViews = data.views || [];
+            view = savedViews.find(v => v.name === viewName);
+            
+            if (view) {
+                // API view structure is different - config contains the actual view data
+                view = view.config;
+            }
+        }
+        
+        // Fallback to localStorage if API failed or view not found
+        if (!view) {
+            const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+            view = savedViews.find(v => v.name === viewName);
+        }
+        
+    } catch (e) {
+        console.error('❌ Error loading view:', e);
+        // Fallback to localStorage
+        const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+        view = savedViews.find(v => v.name === viewName);
+    }
     
     if (!view) {
         alert('Nie znaleziono widoku');
@@ -1522,10 +2014,68 @@ function loadView(viewName) {
             try {
                 applyColumnConfiguration(view.columns);
                 
+                // 🔧 FIX: Restore complete view state including filters
+                if (view.state) {
+                    console.log('🔄 Restoring view state:', view.state);
+                    
+                    // Restore column filters
+                    if (view.state.columnFilters && typeof window.applyColumnFilters === 'function') {
+                        window.activeColumnFilters = {...view.state.columnFilters};
+                        console.log('✅ Restored column filters:', window.activeColumnFilters);
+                    }
+                    
+                    // Restore date range
+                    if (view.state.dateRange) {
+                        window.dateFilterStart = view.state.dateRange.start;
+                        window.dateFilterEnd = view.state.dateRange.end;
+                        
+                        // Update UI if date inputs exist
+                        const startInput = document.getElementById('dateFilterStart');
+                        const endInput = document.getElementById('dateFilterEnd');
+                        if (startInput && view.state.dateRange.start) {
+                            startInput.value = view.state.dateRange.start;
+                        }
+                        if (endInput && view.state.dateRange.end) {
+                            endInput.value = view.state.dateRange.end;
+                        }
+                        console.log('✅ Restored date range:', window.dateFilterStart, 'to', window.dateFilterEnd);
+                    }
+                    
+                    // Restore global search
+                    if (view.state.search) {
+                        const searchInput = document.getElementById('globalSearch');
+                        if (searchInput) {
+                            searchInput.value = view.state.search;
+                            console.log('✅ Restored search term:', view.state.search);
+                        }
+                    }
+                    
+                    // Restore column preferences if saved
+                    if (view.state.columnPreferences) {
+                        window.userColumnPreferences = {...view.state.columnPreferences};
+                        localStorage.setItem('userColumnPreferences', JSON.stringify(window.userColumnPreferences));
+                        console.log('✅ Restored column preferences:', window.userColumnPreferences);
+                    }
+                    
+                    // Apply restored filters after a delay to ensure table is ready
+                    setTimeout(() => {
+                        if (typeof window.applyAllColumnFilters === 'function') {
+                            window.applyAllColumnFilters();
+                            console.log('✅ Applied all restored filters');
+                        } else if (typeof window.renderTable === 'function') {
+                            window.renderTable();
+                            console.log('✅ Re-rendered table with restored state');
+                        }
+                    }, 500);
+                }
+                
                 // Set selector back to custom view
                 viewSelector.value = 'custom_' + viewName;
                 
-                showNotification(`Załadowano widok "${viewName}" (${view.columns.length} kolumn)`);
+                const filterInfo = view.state ? 
+                    ` (${view.columns.length} kolumn, ${Object.keys(view.state.columnFilters || {}).length} filtrów)` : 
+                    ` (${view.columns.length} kolumn)`;
+                showNotification(`Załadowano widok "${viewName}"${filterInfo}`);
             } catch (error) {
                 console.error('Error applying column configuration:', error);
                 showNotification(`Błąd ładowania widoku "${viewName}"`);
@@ -1581,17 +2131,41 @@ function applyColumnConfiguration(visibleColumns) {
     console.log('Column configuration applied');
 }
 
-function deleteView(viewName) {
+async function deleteView(viewName) {
     if (!confirm(`Czy na pewno usunąć widok "${viewName}"?`)) {
         return;
     }
     
+    try {
+        // Try to delete via API first (for authenticated users)
+        const response = await fetch(`/api/v2/user/views/${encodeURIComponent(viewName)}`, {
+            method: 'DELETE',
+            credentials: 'same-origin'
+        });
+        
+        if (response.ok) {
+            console.log('✅ View deleted via API');
+            showNotification(`Widok "${viewName}" został usunięty`);
+            await loadSavedViews();
+            updateMainViewSelector();
+            return;
+        }
+        
+        // API failed, fall back to localStorage
+        console.log('⚠️ API delete failed, falling back to localStorage');
+        
+    } catch (e) {
+        console.error('❌ API delete error:', e);
+        // Fall through to localStorage backup
+    }
+    
+    // Fallback to localStorage
     let savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
     savedViews = savedViews.filter(v => v.name !== viewName);
     localStorage.setItem('savedViews', JSON.stringify(savedViews));
     
     // Reload the list and update main selector
-    loadSavedViews(); 
+    await loadSavedViews(); 
     updateMainViewSelector();
 }
 
@@ -1631,7 +2205,7 @@ function editView(viewName) {
 // Column configuration functions
 function toggleColumnConfig() {
     // Close submenu
-    document.getElementById('viewsSubmenu').classList.remove('show');
+    document.getElementById('optionsSubmenu').classList.remove('show');
     
     const config = document.getElementById('columnConfig');
     const isVisible = config.style.display !== 'none';
@@ -1647,36 +2221,54 @@ function toggleColumnConfig() {
 function loadColumnConfig() {
     const columnsList = document.getElementById('columnsList');
     
-    // All possible columns with their mapping to table structure
+    // All possible columns - based on google_sheets config (24 columns total)
     const availableColumns = [
         { name: 'LP', id: 'lp' },
-        { name: 'Kontrahent', id: 'kontrahent' },
-        { name: 'Przedmiot', id: 'przedmiot' }, 
-        { name: 'Kwota brutto', id: 'kwota_brutto' },
-        { name: 'Kwota netto', id: 'kwota_netto' },
+        { name: 'Typ dokumentu', id: 'typ' },
+        { name: 'Data dodania', id: 'data_dodania' },
         { name: 'Data wystawienia', id: 'data_wystawienia' },
+        { name: 'Numer faktury', id: 'numer_faktury' },
+        { name: 'Kontrahent', id: 'kontrahent' },
+        { name: 'Przedmiot faktury', id: 'przedmiot' },
+        { name: 'Kwota netto', id: 'kwota_netto' },
+        { name: 'VAT', id: 'vat' },
+        { name: 'Kwota brutto', id: 'kwota_brutto' },
+        { name: 'Weryfikacja', id: 'weryfikacja' },
         { name: 'Status płatności', id: 'status_platnosci' },
         { name: 'Potwierdzenie', id: 'potwierdzenie' },
+        { name: 'Termin płatności', id: 'termin_platnosci' },
+        { name: 'Typ kosztu', id: 'typ_kosztu' },
         { name: 'Kategoria', id: 'kategoria' },
-        { name: 'Lokal', id: 'lokal' },
+        { name: 'Lokalizacja', id: 'lokal' },
+        { name: 'Numer konta', id: 'numer_konta' },
         { name: 'NIP', id: 'nip' },
-        { name: 'Numer faktury', id: 'numer_faktury' },
-        { name: 'Typ', id: 'typ' },
-        { name: 'VAT', id: 'vat' }
+        { name: 'Google Drive', id: 'drive_link' },
+        { name: 'Waluta', id: 'currency' },
+        { name: 'Kurs waluty', id: 'exchange_rate' },
+        { name: 'Dodał', id: 'dodane_przez' },
+        { name: 'Akcje', id: 'actions' }
     ];
     
+    // Get current view selector
+    const viewSelector = document.getElementById('viewSelector');
+    const currentViewKey = viewSelector ? viewSelector.value : 'google_sheets';
+    
     columnsList.innerHTML = availableColumns.map(col => {
-        // Check if column exists in DOM and is visible
-        const header = document.querySelector(`#tableHead th.col-${col.id}`);
-        let isVisible = false;
+        // Check user preferences first, then fall back to defaults
+        let isVisible;
         
-        if (header) {
-            // Column exists in DOM - check if it's hidden
-            isVisible = header.style.display !== 'none';
+        if (window.userColumnPreferences && window.userColumnPreferences[currentViewKey]) {
+            // Use saved user preferences for this view
+            isVisible = window.userColumnPreferences[currentViewKey].includes(col.id);
         } else {
-            // Column doesn't exist in DOM - check if it should be visible based on current view
-            // For now, assume not visible if not in DOM
-            isVisible = false;
+            // Default: all google_sheets columns are enabled (user can turn them OFF)
+            const googleSheetsColumns = ['lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury', 
+                                         'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto', 
+                                         'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 
+                                         'typ_kosztu', 'kategoria', 'lokal', 'numer_konta', 'nip', 'drive_link', 
+                                         'currency', 'exchange_rate', 'dodane_przez', 'actions'];
+            
+            isVisible = googleSheetsColumns.includes(col.id); // All google_sheets columns are visible by default
         }
         
         return `
@@ -1689,10 +2281,18 @@ function loadColumnConfig() {
         `;
     }).join('');
     
-    // Update column count
+    // Update column count - count visible columns based on current configuration
     const visibleCount = availableColumns.filter(col => {
-        const header = document.querySelector(`#tableHead th.col-${col.id}`);
-        return header && header.style.display !== 'none';
+        if (window.userColumnPreferences && window.userColumnPreferences[currentViewKey]) {
+            return window.userColumnPreferences[currentViewKey].includes(col.id);
+        } else {
+            const googleSheetsColumns = ['lp', 'typ', 'data_dodania', 'data_wystawienia', 'numer_faktury', 
+                                         'kontrahent', 'przedmiot', 'kwota_netto', 'vat', 'kwota_brutto', 
+                                         'weryfikacja', 'status_platnosci', 'potwierdzenie', 'termin_platnosci', 
+                                         'typ_kosztu', 'kategoria', 'lokal', 'numer_konta', 'nip', 'drive_link', 
+                                         'currency', 'exchange_rate', 'dodane_przez', 'actions'];
+            return googleSheetsColumns.includes(col.id);
+        }
     }).length;
     
     const totalCount = availableColumns.length;
@@ -1705,10 +2305,38 @@ function loadColumnConfig() {
     updateMainViewSelector();
 }
 
-function loadSavedViews() {
+async function loadSavedViews() {
     const savedViewsList = document.getElementById('savedViewsList');
-    const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
     
+    try {
+        // Try to load from API first (for authenticated users)
+        const response = await fetch('/api/v2/user/views', {
+            credentials: 'same-origin'
+        });
+        
+        if (response.ok) {
+            const data = await response.json();
+            const savedViews = data.views || [];
+            
+            console.log('📋 Loaded views from API:', savedViews.length);
+            renderSavedViewsList(savedViews, savedViewsList);
+            return;
+        }
+        
+        // Fallback to localStorage for non-authenticated users
+        console.log('⚠️ API failed, falling back to localStorage');
+        const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+        renderSavedViewsList(savedViews, savedViewsList);
+        
+    } catch (e) {
+        console.error('❌ Error loading views:', e);
+        // Fallback to localStorage
+        const savedViews = JSON.parse(localStorage.getItem('savedViews') || '[]');
+        renderSavedViewsList(savedViews, savedViewsList);
+    }
+}
+
+function renderSavedViewsList(savedViews, savedViewsList) {
     if (savedViews.length === 0) {
         savedViewsList.innerHTML = '<p style="color: #999; font-size: 11px; margin: 5px 0;">Brak zapisanych widoków</p>';
         return;
@@ -1749,12 +2377,73 @@ function toggleColumn(columnName, columnId) {
     
     // Update column count after change
     updateColumnCount();
+    
+    // Save user preferences for current view
+    saveColumnPreferences();
 }
 
 function updateColumnCount() {
     const visibleToggles = document.querySelectorAll('.column-toggle.visible').length;
     const totalToggles = document.querySelectorAll('.column-toggle').length;
     document.getElementById('columnCount').textContent = `(${visibleToggles}/${totalToggles} widocznych)`;
+}
+
+// Select All/None column functions
+function selectAllColumns() {
+    const allToggles = document.querySelectorAll('.column-toggle');
+    allToggles.forEach(toggle => {
+        const columnId = toggle.getAttribute('data-column-id');
+        if (!toggle.classList.contains('visible')) {
+            toggle.classList.add('visible');
+            showTableColumn(columnId);
+        }
+    });
+    updateColumnCount();
+    showNotification('Włączono wszystkie kolumny');
+    saveColumnPreferences();
+}
+
+function selectNoColumns() {
+    // Keep at least LP column for table structure
+    const allToggles = document.querySelectorAll('.column-toggle');
+    allToggles.forEach(toggle => {
+        const columnId = toggle.getAttribute('data-column-id');
+        if (columnId !== 'lp' && toggle.classList.contains('visible')) {
+            toggle.classList.remove('visible');
+            hideTableColumn(columnId);
+        }
+    });
+    updateColumnCount();
+    showNotification('Wyłączono wszystkie kolumny (oprócz LP)');
+    saveColumnPreferences();
+}
+
+// Column preferences management
+function saveColumnPreferences() {
+    const visibleToggles = document.querySelectorAll('.column-toggle.visible');
+    const visibleColumns = Array.from(visibleToggles).map(toggle => toggle.getAttribute('data-column-id'));
+    
+    // Get current view from selector
+    const viewSelector = document.getElementById('viewSelector');
+    const currentViewKey = viewSelector ? viewSelector.value : 'google_sheets';
+    
+    // Save to main script's userColumnPreferences
+    if (window.userColumnPreferences !== undefined) {
+        window.userColumnPreferences[currentViewKey] = visibleColumns;
+        console.log('💾 Saved column preferences for', currentViewKey, ':', visibleColumns);
+        
+        // Also save to localStorage for persistence
+        localStorage.setItem('userColumnPreferences', JSON.stringify(window.userColumnPreferences));
+    }
+}
+
+function loadColumnPreferences() {
+    // Load from localStorage
+    const saved = localStorage.getItem('userColumnPreferences');
+    if (saved && window.userColumnPreferences !== undefined) {
+        window.userColumnPreferences = JSON.parse(saved);
+        console.log('📂 Loaded column preferences:', window.userColumnPreferences);
+    }
 }
 
 function hideTableColumn(columnId) {

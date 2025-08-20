@@ -74,6 +74,10 @@ let payrollSuccessMessage, payrollErrorMessage, payrollNextBtn, payrollSaveBtn, 
 
 // ==================== EVENT LISTENERS INICJALIZACJA ====================
 function initializeEventListeners() {
+    // Check if we're on an upload page (has upload elements)
+    const isUploadPage = !!(uploadArea || singleUploadBtn);
+    console.log('🔍 Page type detected:', isUploadPage ? 'Upload page' : 'Editor page');
+    
     // Upload area events - tylko jeśli nie kliknięto przycisku
     if (uploadArea) {
         console.log('✅ Adding event listeners to uploadArea');
@@ -82,8 +86,8 @@ function initializeEventListeners() {
         uploadArea.addEventListener('dragleave', handleDragLeave);
         uploadArea.addEventListener('drop', handleDrop);
         console.log('✅ Drag&drop event listeners added successfully');
-    } else {
-        console.error('❌ uploadArea element not found! Cannot add drag&drop listeners');
+    } else if (isUploadPage) {
+        console.warn('⚠️ uploadArea element not found on upload page!');
     }
     
     // Upload button events - z zatrzymaniem propagacji
@@ -94,8 +98,8 @@ function initializeEventListeners() {
             e.stopPropagation(); // ✅ NAPRAWKA: Zatrzymaj propagację
             singleFileInput.click();
         });
-    } else {
-        console.error('❌ singleUploadBtn or singleFileInput is null!', !!singleUploadBtn, !!singleFileInput);
+    } else if (isUploadPage) {
+        console.warn('⚠️ singleUploadBtn or singleFileInput is null on upload page!', !!singleUploadBtn, !!singleFileInput);
     }
     if (multipleUploadBtn && multipleFileInput) {
         multipleUploadBtn.addEventListener('click', (e) => {
@@ -120,7 +124,45 @@ function initializeEventListeners() {
     const payrollForm = document.getElementById('payrollForm');
     const resetBtn = document.getElementById('resetBtn');
     
-    if (invoiceForm) invoiceForm.addEventListener('submit', handleInvoiceFormSubmit);
+    if (invoiceForm) {
+        invoiceForm.addEventListener('submit', handleInvoiceFormSubmit);
+        
+        // 🔧 OSTATECZNA OCHRONA: Przechwyt walidacji HTML5 dla ukrytych pól
+        invoiceForm.addEventListener('invalid', function(e) {
+            const target = e.target;
+            if (target && target.name === 'numer_konta') {
+                console.log('🔧 INVALID EVENT: numer_konta validation failed, checking if hidden...');
+                
+                const fieldGroup = target.closest('.form-group');
+                if (fieldGroup) {
+                    const style = fieldGroup.style;
+                    const computedStyle = window.getComputedStyle(fieldGroup);
+                    
+                    const isHidden = (
+                        style.display === 'none' ||
+                        style.visibility === 'hidden' ||
+                        style.opacity === '0' ||
+                        computedStyle.display === 'none' ||
+                        computedStyle.visibility === 'hidden' ||
+                        computedStyle.opacity === '0'
+                    );
+                    
+                    if (isHidden) {
+                        console.log('🔧 EMERGENCY FIX: Removing required from hidden numer_konta during validation!');
+                        target.removeAttribute('required');
+                        target.setAttribute('data-was-hidden', 'true');
+                        e.preventDefault();
+                        
+                        // Retry form submission
+                        setTimeout(() => {
+                            console.log('🔧 Retrying form submission after emergency fix...');
+                            invoiceForm.dispatchEvent(new Event('submit', { cancelable: true }));
+                        }, 10);
+                    }
+                }
+            }
+        }, true);
+    }
     if (payrollForm) payrollForm.addEventListener('submit', handlePayrollFormSubmit);
     if (resetBtn) resetBtn.addEventListener('click', resetToUpload);
     
@@ -248,8 +290,6 @@ function handleDragOver(e) {
     if (uploadArea) {
         uploadArea.classList.add('dragover');
         console.log('✅ Added dragover class');
-    } else {
-        console.error('❌ uploadArea is null!');
     }
 }
 
@@ -377,11 +417,6 @@ function handleSingleResult(result) {
             showPayrollForm(result);
         } else {
             currentInvoiceData = result;
-            // Check if currency confirmation is needed
-            if (result.needs_currency_confirmation) {
-                showCurrencyModal(result);
-                return;
-            }
             showInvoiceForm();
         }
     } else {
@@ -647,8 +682,10 @@ function handleUploadResult(result) {
             console.log('🔴 STANDARD INVOICE - result:', result);
             console.log('🔴 result.temp_files:', result.temp_files);
             console.log('🔴 result.preview_file:', result.preview_file);
+            console.log('🔴 result.duplicates:', result.duplicates);
+            console.log('🔴 result.has_duplicates:', result.has_duplicates);
             
-            currentInvoiceData = result.data;
+            currentInvoiceData = result.data || {};
             currentInvoiceData.file_path = result.file_path;
             currentInvoiceData.temp_files = result.temp_files;
             currentDuplicates = result.duplicates || [];
@@ -669,17 +706,29 @@ function handleUploadResult(result) {
                 currentPreviewFile = null;
             }
             
-            populateForm(result.data);
+            // 🆕 SERENA SMART DUPLICATE HANDLING - Show form first, then smart bar
+            populateForm(currentInvoiceData);
             showForm();
             
+            // Show success message
             if (result.is_paragon) {
                 showSuccess('🆕 Rozpoznano paragon (fakturę uproszczoną)');
             } else {
                 showSuccess('Faktura przeanalizowana pomyślnie!');
             }
             
-            if (currentDuplicates.length > 0) {
-                showDuplicatesModal(currentDuplicates);
+            // 🎯 SMART DUPLICATE BAR instead of blocking modal
+            if (result.has_duplicates) {
+                console.log('🎯 SERENA: Showing smart duplicate bar - result:', result);
+                console.log('🎯 SERENA: Smart duplicates available:', result.smart_duplicates);
+                
+                // Use new smart_duplicates system if available, fallback to legacy
+                if (result.smart_duplicates && result.duplicate_type) {
+                    showSmartDuplicateBar(result, currentDuplicates);
+                } else if (currentDuplicates.length > 0) {
+                    console.log('🎯 SERENA: Using fallback to traditional modal');
+                    showDuplicatesModal(currentDuplicates);
+                }
             }
             if (currentProformaMatch) {
                 showProformaAlert(currentProformaMatch);
@@ -867,14 +916,33 @@ function showProformaAlert(proformaMatch) {
     if (proformaAlert) proformaAlert.innerHTML = alertHtml;
 }
 
-function showDuplicatesModal(duplicates) {
+function showDuplicatesModal(duplicates, currentInvoiceData = null) {
     console.log('🚨 showDuplicatesModal wywołana z', duplicates.length, 'duplikatów');
-    const modalBody = document.getElementById('duplicatesContent');
+    
+    // 🔧 SERENA FIX: Try both possible modal body IDs
+    let modalBody = document.getElementById('duplicatesModalBody');
+    if (!modalBody) {
+        modalBody = document.getElementById('duplicatesContent');
+    }
+    
     console.log('🚨 modalBody znaleziony:', !!modalBody);
+    console.log('🔍 Używam ID:', modalBody ? modalBody.id : 'NONE');
     
     if (!modalBody) {
-        console.error('❌ Element duplicatesContent nie znaleziony!');
+        console.error('❌ Element duplicatesModalBody ani duplicatesContent nie znaleziony!');
+        console.error('🔍 Dostępne elementy:', Array.from(document.querySelectorAll('[id*="duplicate"]')).map(el => el.id));
         return;
+    }
+    
+    // 🎨 REF PATTERN: Get current invoice data from form for comparison
+    if (!currentInvoiceData) {
+        currentInvoiceData = {
+            kontrahent: document.getElementById('kontrahent')?.value || 'Nieznany',
+            numer_faktury: document.getElementById('numer_faktury')?.value || 'Brak',
+            kwota_brutto: parseFloat(document.getElementById('brutto')?.value || '0'),
+            kwota_netto: parseFloat(document.getElementById('kwota_netto')?.value || '0'),
+            nip: document.getElementById('nip')?.value || 'Brak'
+        };
     }
     
     // Sprawdź czy jesteśmy w batch workflow
@@ -883,19 +951,91 @@ function showDuplicatesModal(duplicates) {
             <strong>📄 Faktura ${currentBatchIndex + 1} z ${batchResults.length}</strong>
         </div>` : '';
     
+    // 🎨 REF PATTERN: Enhanced duplicate modal with side-by-side comparison
     modalBody.innerHTML = `
         ${batchProgress}
-        <div class="alert alert-warning">
+        <div class="alert alert-warning mb-4">
             <strong>⚠️ Znaleziono ${duplicates.length} podobnych faktur:</strong>
-            <p>Ta faktura już istnieje w systemie. Sprawdź czy nie dodajesz jej ponownie.</p>
+            <p>Ta faktura może już istnieć w systemie. Porównaj szczegóły poniżej.</p>
         </div>
         
-        <div>
+        <!-- 🎨 REF: Current invoice display -->
+        <div class="card border-primary mb-4">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0">📝 Aktualnie dodawana faktura</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Kontrahent:</strong><br>
+                        <span class="text-primary">${currentInvoiceData.kontrahent}</span>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Numer faktury:</strong><br>
+                        <span class="text-primary">${currentInvoiceData.numer_faktury}</span>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-4">
+                        <strong>Kwota brutto:</strong><br>
+                        <span class="text-success font-weight-bold">${currentInvoiceData.kwota_brutto.toFixed(2)} PLN</span>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Kwota netto:</strong><br>
+                        <span class="text-info">${currentInvoiceData.kwota_netto.toFixed(2)} PLN</span>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>NIP:</strong><br>
+                        <span class="text-muted">${currentInvoiceData.nip}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 🎨 REF: Existing duplicates comparison -->
+        <div class="duplicate-comparison">
             ${duplicates.map(dup => `
-                <div class="duplicate-item">
-                    <div class="duplicate-info">
-                        <strong>LP ${dup.lp}</strong> - ${dup.kontrahent}<br>
-                        <small>📄 Nr: ${dup.numer_faktury || 'Brak'} | 💰 ${dup.kwota} PLN | 📅 ${dup.data}</small>
+                <div class="card border-warning mb-3">
+                    <div class="card-header bg-warning text-dark">
+                        <h6 class="mb-0">⚠️ Istniejąca faktura: LP ${dup.lp}</h6>
+                        <small>Typ dopasowania: ${dup.match_type || 'podobieństwo'} | Pewność: ${((dup.confidence || 0) * 100).toFixed(0)}%</small>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Kontrahent:</strong><br>
+                                <span class="${currentInvoiceData.kontrahent === dup.kontrahent ? 'text-danger font-weight-bold' : 'text-dark'}">${dup.kontrahent}</span>
+                                ${currentInvoiceData.kontrahent === dup.kontrahent ? '<span class="badge badge-danger ml-1">IDENTYCZNY</span>' : ''}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Numer faktury:</strong><br>
+                                <span class="${currentInvoiceData.numer_faktury === dup.numer_faktury ? 'text-danger font-weight-bold' : 'text-dark'}">${dup.numer_faktury || 'Brak'}</span>
+                                ${currentInvoiceData.numer_faktury === dup.numer_faktury ? '<span class="badge badge-danger ml-1">IDENTYCZNY</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-md-4">
+                                <strong>Kwota brutto:</strong><br>
+                                <span class="${Math.abs(currentInvoiceData.kwota_brutto - (dup.kwota_brutto || 0)) < 0.01 ? 'text-danger font-weight-bold' : 'text-success'}">${(dup.kwota_brutto || 0).toFixed(2)} PLN</span>
+                                ${Math.abs(currentInvoiceData.kwota_brutto - (dup.kwota_brutto || 0)) < 0.01 ? '<span class="badge badge-danger ml-1">IDENTYCZNA</span>' : ''}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Kwota netto:</strong><br>
+                                <span class="${Math.abs(currentInvoiceData.kwota_netto - (dup.kwota_netto || 0)) < 0.01 ? 'text-danger font-weight-bold' : 'text-info'}">${(dup.kwota_netto || 0).toFixed(2)} PLN</span>
+                                ${Math.abs(currentInvoiceData.kwota_netto - (dup.kwota_netto || 0)) < 0.01 ? '<span class="badge badge-danger ml-1">IDENTYCZNA</span>' : ''}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Data wystawienia:</strong><br>
+                                <span class="text-muted">${dup.data_wystawienia || 'Brak'}</span>
+                            </div>
+                        </div>
+                        ${dup.matched_fields && dup.matched_fields.length > 0 ? `
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <strong>Dopasowane pola:</strong> ${dup.matched_fields.join(', ')}
+                            </small>
+                        </div>
+                        ` : ''}
                     </div>
                 </div>
             `).join('')}
@@ -919,11 +1059,200 @@ function showDuplicatesModal(duplicates) {
         headerElement.textContent = headerText;
     }
     
-    document.getElementById('duplicatesModal').style.display = 'flex';
+    // 🔧 SERENA FIX: Better modal display with debugging
+    const modal = document.getElementById('duplicatesModal');
+    if (modal) {
+        console.log('🔍 SERENA: Modal found, attempting to show...');
+        console.log('🔍 SERENA: Current display:', modal.style.display);
+        console.log('🔍 SERENA: Current visibility:', window.getComputedStyle(modal).visibility);
+        console.log('🔍 SERENA: Current z-index:', window.getComputedStyle(modal).zIndex);
+        
+        // Force show modal with multiple methods
+        modal.style.display = 'flex';
+        modal.style.visibility = 'visible';
+        modal.style.opacity = '1';
+        modal.style.zIndex = '99999';  // Very high z-index
+        
+        // Also ensure the modal content is visible
+        const modalInner = modal.querySelector('.modal');
+        if (modalInner) {
+            modalInner.style.display = 'block';
+            modalInner.style.visibility = 'visible';
+            modalInner.style.opacity = '1';
+            modalInner.style.zIndex = '100000';
+            console.log('✅ SERENA: Inner modal styled');
+        } else {
+            console.error('❌ SERENA: Inner .modal element not found!');
+        }
+        
+        console.log('✅ SERENA: Modal display set to flex');
+        console.log('🔍 SERENA: New display:', modal.style.display);
+        console.log('🔍 SERENA: Modal offsetHeight:', modal.offsetHeight);
+        console.log('🔍 SERENA: Modal offsetWidth:', modal.offsetWidth);
+        
+        // Check if modal is actually visible
+        setTimeout(() => {
+            const rect = modal.getBoundingClientRect();
+            console.log('🔍 SERENA: Modal position after 100ms:', {
+                top: rect.top,
+                left: rect.left,
+                width: rect.width,
+                height: rect.height,
+                visible: rect.width > 0 && rect.height > 0
+            });
+            
+            if (rect.width === 0 || rect.height === 0) {
+                console.error('❌ SERENA: Modal has zero dimensions!');
+                // Try alternative method - add active class
+                modal.classList.add('active');
+                modal.classList.add('show');
+                console.log('🔧 SERENA: Added active and show classes');
+            }
+        }, 100);
+    } else {
+        console.error('❌ SERENA: Modal element #duplicatesModal not found in DOM!');
+        console.log('🔍 SERENA: Available elements with "modal":', 
+            Array.from(document.querySelectorAll('[id*="modal"]')).map(el => el.id)
+        );
+        
+        // Try to create modal if it doesn't exist
+        createDuplicatesModalFallback(duplicates);
+    }
+}
+
+function createDuplicatesModalFallback(duplicates) {
+    console.log('🔧 SERENA: Creating fallback modal...');
+    
+    // Create modal HTML dynamically
+    const modalHtml = `
+        <div id="duplicatesModalFallback" style="
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+        ">
+            <div style="
+                background: white;
+                border-radius: 15px;
+                max-width: 800px;
+                width: 90%;
+                max-height: 80vh;
+                overflow-y: auto;
+                padding: 30px;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            ">
+                <h2 style="color: #dc3545; margin-bottom: 20px;">⚠️ Wykryto duplikaty!</h2>
+                <div style="margin-bottom: 20px;">
+                    <p>Znaleziono ${duplicates.length} podobnych faktur. Ta faktura może już istnieć w systemie.</p>
+                </div>
+                <div style="margin: 20px 0;">
+                    ${duplicates.map(dup => `
+                        <div style="
+                            border: 1px solid #dee2e6;
+                            border-radius: 8px;
+                            padding: 15px;
+                            margin-bottom: 10px;
+                            background: #f8f9fa;
+                        ">
+                            <strong>${dup.lp}</strong> - ${dup.kontrahent || 'Nieznany'}<br>
+                            <small>Numer: ${dup.numer_faktury || 'Brak'} | Kwota: ${dup.kwota_brutto || 0} PLN</small>
+                        </div>
+                    `).join('')}
+                </div>
+                <div style="
+                    display: flex;
+                    gap: 10px;
+                    justify-content: flex-end;
+                    margin-top: 20px;
+                ">
+                    <button onclick="closeFallbackModal()" style="
+                        padding: 10px 20px;
+                        background: #6c757d;
+                        color: white;
+                        border: none;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 14px;
+                    ">❌ Anuluj</button>
+                    <button onclick="closeFallbackModal(true)" style="
+                        padding: 10px 20px;
+                        background: #28a745;
+                        color: white;
+                        border: none;
+                        border-radius: 5px;
+                        cursor: pointer;
+                        font-size: 14px;
+                    ">✓ Dodaj mimo to</button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Add to body
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    console.log('✅ SERENA: Fallback modal created and displayed');
+}
+
+function closeFallbackModal(forceSave = false) {
+    const fallbackModal = document.getElementById('duplicatesModalFallback');
+    if (fallbackModal) {
+        fallbackModal.remove();
+    }
+    
+    if (forceSave) {
+        saveInvoiceIgnoringDuplicates();
+    } else {
+        // Reset form or handle cancel
+        if (batchResults.length > 0 && currentBatchIndex < batchResults.length) {
+            showSuccess(`⏭️ Duplikat pominięty - przechodzimy do faktury ${currentBatchIndex + 2} z ${batchResults.length}`);
+            setTimeout(() => {
+                nextBatchInvoice();
+            }, 1500);
+        } else {
+            resetToUpload();
+        }
+    }
 }
 
 function closeDuplicatesModal(forceSave = false) {
-    document.getElementById('duplicatesModal').style.display = 'none';
+    // 🔧 CONTEXT7: Enhanced modal closing - fix dimmed screen issue
+    const modal = document.getElementById('duplicatesModal');
+    if (modal) {
+        // Remove all possible display and visibility styles
+        modal.style.display = 'none';
+        modal.style.visibility = 'hidden';
+        modal.style.opacity = '0';
+        modal.style.zIndex = '-1';
+        
+        // Remove Bootstrap classes and any remaining overlay classes
+        modal.classList.remove('show', 'fade', 'modal-overlay', 'active');
+        
+        // Force complete cleanup of modal backdrop
+        const backdrops = document.querySelectorAll('.modal-backdrop, .modal-overlay');
+        backdrops.forEach(backdrop => {
+            if (backdrop && backdrop.parentNode) {
+                backdrop.parentNode.removeChild(backdrop);
+            }
+        });
+        
+        // Reset body scroll if it was disabled
+        document.body.style.overflow = '';
+        document.body.classList.remove('modal-open');
+        
+        console.log('✅ CONTEXT7: Modal completely closed and screen restored');
+    }
+    
+    // Also check for fallback modal
+    const fallbackModal = document.getElementById('duplicatesModalFallback');
+    if (fallbackModal) {
+        fallbackModal.remove();
+    }
     
     if (forceSave) {
         // 🔧 FIX: "Ignoruj i zapisz" - kontynuuj zapis z flagą ignorowania duplikatów
@@ -962,7 +1291,8 @@ function closeDuplicatesModal(forceSave = false) {
     
     document.querySelector('#duplicatesModal .modal-header h2').textContent = '⚠️ Wykryto podobne faktury';
     document.getElementById('ignoreDuplicate').textContent = 'Ignoruj i zapisz';
-    document.getElementById('ignoreDuplicate').onclick = null;
+    // 🔧 SERENA FIX: NIE kasuj event listenera - pozwól działać addEventListener z linii 137
+    // document.getElementById('ignoreDuplicate').onclick = null; // USUNIĘTE - powodowało zablokowanie
 }
 
 function showPayrollDuplicatesModal(duplicates, onContinueCallback) {
@@ -997,13 +1327,20 @@ function showPayrollDuplicatesModal(duplicates, onContinueCallback) {
     document.querySelector('#duplicatesModal .modal-header h2').textContent = '⚠️ Wykryto podobne rachunki kadrowe';
     document.getElementById('ignoreDuplicate').textContent = 'Kontynuuj mimo duplikatów';
     
+    // 🔧 SERENA FIX: Użyj addEventListener zamiast onclick żeby nie nadpisywać innych handlerów
     const ignoreBtn = document.getElementById('ignoreDuplicate');
-    ignoreBtn.onclick = function() {
+    
+    // Usuń poprzednie event listenery payroll (jeśli istnieją)
+    const newIgnoreBtn = ignoreBtn.cloneNode(true);
+    ignoreBtn.parentNode.replaceChild(newIgnoreBtn, ignoreBtn);
+    
+    // Dodaj nowy event listener
+    newIgnoreBtn.addEventListener('click', function() {
         closeDuplicatesModal();
         if (onContinueCallback) {
             onContinueCallback();
         }
-    };
+    });
     
     document.getElementById('duplicatesModal').style.display = 'flex';
 }
@@ -1229,17 +1566,18 @@ function loadCurrentBatchInvoice() {
     console.log('🔍 DEBUG preview_file:', currentBatchEntry.preview_file);
     
     // Ustaw plik do podglądu - priorytet: preview_file, potem temp_files
-    if (currentBatchEntry.preview_file) {
-        currentPreviewFile = currentBatchEntry.preview_file;
-        console.log('📄 Ustawiono currentPreviewFile z preview_file:', currentPreviewFile);
-    } else if (currentBatchEntry.temp_files && currentBatchEntry.temp_files.length > 0) {
-        // Użyj tylko nazwy pliku, nie pełnej ścieżki
-        let tempFile = currentBatchEntry.temp_files[0];
-        currentPreviewFile = tempFile.split('/').pop();
-        console.log('📄 Ustawiono currentPreviewFile z temp_files (nazwa):', currentPreviewFile);
-    } else {
-        console.log('⚠️ Batch - brak pliku do podglądu');
-        currentPreviewFile = null;
+            if (result.preview_file) {
+                currentPreviewFile = result.preview_file;
+                console.log('📄 Ustawiono currentPreviewFile z preview_file:', currentPreviewFile);
+                console.log("FULL RESULT:", result);
+            } else if (result.temp_files && result.temp_files.length > 0) {
+                // Użyj tylko nazwy pliku, nie pełnej ścieżki
+                let tempFile = result.temp_files[0];
+                currentPreviewFile = tempFile.split('/').pop();
+                console.log('📄 Ustawiono currentPreviewFile z temp_files (nazwa):', currentPreviewFile);
+                console.log("FULL RESULT:", result);
+            } else {
+                currentPreviewFile = null;
     }
     
     // Wypełnij formularz
@@ -1284,7 +1622,7 @@ function loadCurrentBatchInvoice() {
     }
     
     // Zmodyfikuj przycisk zapisz
-    let saveBtn = document.getElementById('saveBtn');
+    const saveBtn = document.getElementById('saveBtn');
     if (saveBtn) {
         if (currentBatchIndex < batchResults.length - 1) {
             saveBtn.innerHTML = '<span>💾</span> Zapisz i przejdź do następnej';
@@ -1340,7 +1678,7 @@ function resetBatchWorkflow() {
     }
     
     // Przywróć oryginalny przycisk
-    let saveBtn = document.getElementById('saveBtn');
+    const saveBtn = document.getElementById('saveBtn');
     saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
 }
 
@@ -1348,7 +1686,13 @@ function resetBatchWorkflow() {
 function populateForm(data) {
     // v1.4: Zapisz oryginalne wartości do uczenia
     originalFormData = {};
-    confidenceLevels = data.confidence || {};
+    confidenceLevels = (data && data.confidence) || {};
+    
+    // SERENA SAFETY CHECK
+    if (!data || typeof data !== 'object') {
+        console.error('🚨 populateForm called with invalid data:', data);
+        return;
+    }
     
     Object.keys(data).forEach(key => {
         const input = document.getElementById(key);
@@ -1449,8 +1793,8 @@ function populateForm(data) {
         document.getElementById('typ').value = 'Faktura';
     }
     
-    // Obsługa paragonów
-    const isParagon = (data.typ === 'Faktura uproszczona');
+    // Obsługa paragonów - check both type field and explicit is_paragon flag
+    const isParagon = (data.typ === 'Faktura uproszczona') || window.currentInvoiceData?.is_paragon || false;
     
     // NAPRAWKA: Delay żeby elementy się wyrenderowały
     setTimeout(() => {
@@ -1527,11 +1871,6 @@ function populateForm(data) {
         }
     }
     
-    // 📍 FINAL FALLBACK: Ensure CENTRALA is set if no location was assigned
-    if (!document.getElementById("lokal").value) {
-        document.getElementById("lokal").value = "CENTRALA";
-        console.log("📍 Final fallback: Set CENTRALA as default location");
-    }
     updateDriveFileName();
 }
 
@@ -1579,8 +1918,11 @@ function handleParagonMode(isParagon) {
             console.log('🏦 POKAZANO numer konta');
         }
         
-        if (numer_konta) {
+        if (numer_konta && !numer_konta.getAttribute('data-was-hidden')) {
             numer_konta.setAttribute('required', 'required');
+            console.log('🔧 Dodano required do numer_konta (nie był wcześniej ukryty)');
+        } else if (numer_konta && numer_konta.getAttribute('data-was-hidden')) {
+            console.log('🔧 OCHRONA: Nie dodaję required do numer_konta - był ukryty wcześniej');
         }
         
         // NOWE: Sprawdź czy pokazać termin płatności
@@ -1844,44 +2186,169 @@ function clearPayrollMessages() {
 function updateCurrencyAmounts(currency, rate) {
     if (currency === 'PLN') return;
     
-    const nettoField = document.getElementById('kwota_netto');
-    const vatField = document.getElementById('vat');
-    const bruttoField = document.getElementById('brutto');
+    const netto = document.getElementById('kwota_netto').value;
+    const brutto = document.getElementById('kwota_brutto').value;
     
-    const netto = parseFloat(nettoField.value) || 0;
-    const vat = parseFloat(vatField.value) || 0;
-    const brutto = parseFloat(bruttoField.value) || 0;
-    
-    if (netto > 0 || vat > 0 || brutto > 0) {
-        // Sprawdź czy kwoty wyglądają na PLN (duże wartości) vs USD (małe wartości)
-        // Jeśli netto > 100 i zmieniamy na USD, prawdopodobnie to są kwoty PLN do przeliczenia
-        if (brutto > 50 && rate > 1) {
-            const convertConfirm = confirm(
-                `💱 Wykryto kwoty w PLN (${brutto.toFixed(2)} zł).\n\n` +
-                `Czy przeliczyć na ${currency}?\n` +
-                `(${brutto.toFixed(2)} PLN ÷ ${rate} = ${(brutto/rate).toFixed(2)} ${currency})`
-            );
-            
-            if (convertConfirm) {
-                // Przelicz kwoty z PLN na obcą walutę (dziel przez kurs)
-                if (netto > 0) {
-                    nettoField.value = (netto / rate).toFixed(2);
-                }
-                if (vat > 0) {
-                    vatField.value = (vat / rate).toFixed(2);
-                }
-                if (brutto > 0) {
-                    bruttoField.value = (brutto / rate).toFixed(2);
-                }
-                
-                showSuccess(`💱 Kwoty przeliczone z PLN na ${currency} (kurs: ${rate})`);
-            } else {
-                showSuccess(`💱 Kwoty pozostawione bez zmian. Kurs: 1 ${currency} = ${rate} PLN`);
-            }
-        } else {
-            showSuccess(`💱 Kurs ustawiony: 1 ${currency} = ${rate} PLN`);
-        }
+    if ((netto && parseFloat(netto) > 0) || (brutto && parseFloat(brutto) > 0)) {
+        showCurrencyConversionModal(currency, rate, netto || 0, brutto || 0);
     }
+}
+
+function showCurrencyConversionModal(currency, rate, netto, brutto) {
+    const flagEmoji = currency === 'USD' ? '🇺🇸' : currency === 'EUR' ? '🇪🇺' : '💱';
+    
+    // Oblicz kwoty w PLN
+    const nettoInPLN = (parseFloat(netto) * parseFloat(rate)).toFixed(2);
+    const bruttoInPLN = (parseFloat(brutto) * parseFloat(rate)).toFixed(2);
+    
+    const modalHTML = `
+        <div class="modal fade" id="currencyConversionModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header" style="background: #143134; color: white; border-bottom: 2px solid #AFD117;">
+                        <h5 class="modal-title" style="font-family: 'TransformaSans'; font-size: 16px; font-weight: 600;">
+                            ${flagEmoji} Przelicznik walut - ${currency} → PLN
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" style="font-family: 'TransformaSans';">
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <div class="alert" style="background: linear-gradient(135deg, rgba(175, 209, 23, 0.1) 0%, rgba(175, 209, 23, 0.05) 100%); border-left: 4px solid #AFD117; border-radius: 8px;">
+                                    <div style="font-size: 13px; color: #495057;">
+                                        <strong>Kurs wymiany:</strong> 1 ${currency} = <strong style="color: #AFD117;">${rate} PLN</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card" style="border-left: 4px solid #AFD117;">
+                                    <div class="card-header" style="background: #f8f9fa; font-size: 14px; font-weight: 600;">
+                                        Kwoty w ${currency}
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label style="font-size: 12px; color: #666;">Netto:</label>
+                                            <div style="font-size: 18px; font-weight: bold; color: #495057;">${parseFloat(netto).toFixed(2)} ${currency}</div>
+                                        </div>
+                                        <div>
+                                            <label style="font-size: 12px; color: #666;">Brutto:</label>
+                                            <div style="font-size: 18px; font-weight: bold; color: #495057;">${parseFloat(brutto).toFixed(2)} ${currency}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="card" style="border-left: 4px solid #28a745;">
+                                    <div class="card-header" style="background: linear-gradient(135deg, rgba(40, 167, 69, 0.1) 0%, rgba(40, 167, 69, 0.05) 100%); font-size: 14px; font-weight: 600;">
+                                        Przeliczone na PLN <small class="text-muted">(edytowalne)</small>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="mb-3">
+                                            <label style="font-size: 12px; color: #666;">Netto:</label>
+                                            <div class="input-group">
+                                                <input type="number" id="modalConvertedNetto" class="form-control" step="0.01" value="${nettoInPLN}" style="font-size: 14px; font-weight: bold; color: #28a745;">
+                                                <span class="input-group-text">PLN</span>
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label style="font-size: 12px; color: #666;">VAT:</label>
+                                            <div class="input-group">
+                                                <input type="number" id="modalConvertedVat" class="form-control" step="0.01" value="${(parseFloat(brutto) - parseFloat(netto)) * parseFloat(rate)}" style="font-size: 14px; font-weight: bold; color: #28a745;">
+                                                <span class="input-group-text">PLN</span>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label style="font-size: 12px; color: #666;">Brutto:</label>
+                                            <div class="input-group">
+                                                <input type="number" id="modalConvertedBrutto" class="form-control" step="0.01" value="${bruttoInPLN}" style="font-size: 14px; font-weight: bold; color: #28a745;">
+                                                <span class="input-group-text">PLN</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="alert alert-info" style="background: linear-gradient(135deg, rgba(0, 123, 255, 0.1) 0%, rgba(0, 123, 255, 0.05) 100%); border-left: 4px solid #007bff; border-radius: 8px; font-size: 13px;">
+                                    <i class="fas fa-info-circle" style="color: #007bff;"></i>
+                                    <strong>Informacja:</strong> Możesz edytować kwoty w PLN przed zastosowaniem. Waluta zostanie zmieniona na PLN po zastosowaniu.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="border-top: 1px solid #dee2e6;">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="font-size: 13px;" onclick="cancelCurrencyConversion()">
+                            <i class="fas fa-times"></i> Anuluj
+                        </button>
+                        <button type="button" class="btn btn-primary" style="background: #AFD117; border-color: #AFD117; font-size: 13px;" onclick="applyCurrencyConversion()">
+                            <i class="fas fa-check"></i> Zastosuj przeliczenie
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Usuń poprzedni modal jeśli istnieje
+    const existingModal = document.getElementById('currencyConversionModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Dodaj modal do body
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    
+    // Pokaż modal
+    const modal = new bootstrap.Modal(document.getElementById('currencyConversionModal'));
+    modal.show();
+    
+    // Usuń modal po zamknięciu
+    document.getElementById('currencyConversionModal').addEventListener('hidden.bs.modal', function () {
+        this.remove();
+    });
+}
+
+function proceedWithConversion() {
+    // Dodatkowa logika jeśli potrzebna w przyszłości
+    console.log('💱 User acknowledged currency conversion');
+}
+
+function applyCurrencyConversion() {
+    // Get converted values from modal
+    const convertedBrutto = parseFloat(document.getElementById('modalConvertedBrutto').value) || 0;
+    const convertedNetto = parseFloat(document.getElementById('modalConvertedNetto').value) || 0;
+    const convertedVat = parseFloat(document.getElementById('modalConvertedVat').value) || 0;
+    
+    // Update form fields with PLN amounts
+    document.getElementById('brutto').value = convertedBrutto.toFixed(2);
+    document.getElementById('kwota_netto').value = convertedNetto.toFixed(2);
+    document.getElementById('vat').value = convertedVat.toFixed(2);
+    
+    // Set currency back to PLN
+    document.getElementById('waluta').value = 'PLN';
+    
+    // Hide modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('currencyConversionModal'));
+    modal.hide();
+    
+    console.log('💱 Currency conversion applied successfully');
+}
+
+function cancelCurrencyConversion() {
+    // Reset currency to PLN without applying conversion
+    document.getElementById('waluta').value = 'PLN';
+    
+    // Hide modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('currencyConversionModal'));
+    modal.hide();
+    
+    console.log('💱 Currency conversion cancelled');
 }
 
 // ==================== EVENT HANDLERS ====================
@@ -1965,6 +2432,37 @@ let pendingRequests = new Set();
 async function handleInvoiceFormSubmit(e) {
     e.preventDefault();
     
+    // 🔧 NAPRAWKA: Usuń required z ukrytych pól przed walidacją (wszystkie metody ukrywania)
+    const hiddenRequiredFields = e.target.querySelectorAll('input[required]');
+    hiddenRequiredFields.forEach(field => {
+        const fieldGroup = field.closest('.form-group');
+        if (fieldGroup) {
+            const style = fieldGroup.style;
+            const computedStyle = window.getComputedStyle(fieldGroup);
+            
+            // Sprawdź wszystkie sposoby ukrywania pól
+            const isHidden = (
+                style.display === 'none' ||
+                style.visibility === 'hidden' ||
+                style.opacity === '0' ||
+                computedStyle.display === 'none' ||
+                computedStyle.visibility === 'hidden' ||
+                computedStyle.opacity === '0'
+            );
+            
+            if (isHidden) {
+                console.log('🔧 COMPREHENSIVE FIX: Usuwam required z ukrytego pola:', field.name, {
+                    display: style.display || computedStyle.display,
+                    visibility: style.visibility || computedStyle.visibility,
+                    opacity: style.opacity || computedStyle.opacity
+                });
+                field.removeAttribute('required');
+                // Dodaj marker żeby nie można było z powrotem dodać required
+                field.setAttribute('data-was-hidden', 'true');
+            }
+        }
+    });
+    
     // Generate unique request ID to prevent duplicates
     const requestId = Date.now() + '_' + Math.random().toString(36).substr(2, 9);
     
@@ -1972,14 +2470,6 @@ async function handleInvoiceFormSubmit(e) {
     if (pendingRequests.size > 0) {
         showError('⚠️ Operacja już trwa. Proszę poczekać...');
         return;
-    }
-    
-    // Immediately disable save button and show loading state
-    let saveBtn = document.querySelector('button[type="submit"]');
-    if (saveBtn) {
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<span>⏳</span> Zapisywanie...';
-        saveBtn.style.opacity = '0.6';
     }
     
     pendingRequests.add(requestId);
@@ -2022,17 +2512,77 @@ async function handleInvoiceFormSubmit(e) {
     const sendToSaldeo = document.getElementById('sendToSaldeo').checked;
     data.send_to_saldeo = sendToSaldeo;
 
+    // 📊 Context7: Show progress modal and start streaming save
+    showSaveProgressModal();
+    
+    const saveBtn = document.getElementById('saveBtn');
     saveBtn.disabled = true;
-    saveBtn.innerHTML = '<span>⏳</span> Zapisywanie + Upload...';
+    saveBtn.innerHTML = '<span>⏳</span> Zapisywanie...';
 
     try {
-        const response = await fetch('/save_v105', {
+        // 📊 Context7: Use fetch with streaming response
+        const response = await fetch('/save_v105_progress', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         });
 
-        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        while (true) {
+            const { done, value } = await reader.read();
+            
+            if (done) break;
+            
+            const chunk = decoder.decode(value);
+            const lines = chunk.split('\n');
+            
+            for (let line of lines) {
+                if (line.startsWith('data: ')) {
+                    try {
+                        const jsonData = line.substring(6); // Remove 'data: '
+                        const progressData = JSON.parse(jsonData);
+                        
+                        updateSaveProgress(progressData);
+                        
+                        if (progressData.progress === 100 || progressData.step === 'completed') {
+                            handleSaveCompleted(progressData);
+                            return;
+                        }
+                        
+                        if (progressData.error) {
+                            handleSaveError(progressData);
+                            return;
+                        }
+                        
+                        if (progressData.show_duplicates_modal) {
+                            hideSaveProgressModal();
+                            showDuplicatesModal(progressData.duplicates);
+                            return;
+                        }
+                        
+                    } catch (parseError) {
+                        console.error('Progress parse error:', parseError);
+                    }
+                }
+            }
+        }
+        
+        // Legacy fallback - remove this section after testing
+        return; // Don't execute the old code below
+        
+        const legacyResponse = await fetch('/save_v105', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        const result = await legacyResponse.json();
         
         if (result.success) {
             let message = '✅ ' + result.message;
@@ -2059,52 +2609,6 @@ async function handleInvoiceFormSubmit(e) {
             }
             
             showSuccess(message);
-            
-            // 🔄 DROPZONE: Finalize dropzone file after successful save
-            const urlParams = new URLSearchParams(window.location.search);
-            const source = urlParams.get('source');
-            console.log('🔍 DROPZONE DEBUG - source:', source);
-            console.log('🔍 DROPZONE DEBUG - currentInvoiceData:', currentInvoiceData);
-            console.log('🔍 DROPZONE DEBUG - file_id:', currentInvoiceData?.file_id);
-            console.log('🔍 DROPZONE DEBUG - metadata.file_id:', currentInvoiceData?.metadata?.file_id);
-            console.log('🔍 DROPZONE DEBUG - window.currentDropzoneFileId:', window.currentDropzoneFileId);
-            
-            if (source === 'dropzone' && (currentInvoiceData?.file_id || currentInvoiceData?.metadata?.file_id || window.currentDropzoneFileId)) {
-                // Update button to show finalization progress
-                let saveBtn = document.querySelector('button[type="submit"]');
-                if (saveBtn) {
-                    saveBtn.innerHTML = '<span>📁</span> Finalizacja...';
-                }
-                
-                try {
-                    const finalizeResponse = await fetch('/api/finalize-dropzone-file', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            file_id: currentInvoiceData?.file_id || currentInvoiceData?.metadata?.file_id || window.currentDropzoneFileId,
-                            lp: data.lp || result.lp,
-                            kontrahent: data.kontrahent,
-                            brutto: data.brutto
-                        })
-                    });
-                    
-                    const finalizeResult = await finalizeResponse.json();
-                    console.log('🔍 DROPZONE FINALIZE RESULT:', finalizeResult);
-                    if (finalizeResult.success) {
-                        console.log('✅ Dropzone file finalized successfully');
-                    } else {
-                        console.warn('⚠️ Dropzone finalization failed:', finalizeResult.error);
-                    }
-                } catch (error) {
-                    console.error('❌ Error finalizing dropzone file:', error);
-                }
-            } else {
-                console.log('🔍 DROPZONE DEBUG - Finalization skipped. Reasons:');
-                console.log('  - source !== dropzone:', source !== 'dropzone');
-                console.log('  - no file_id anywhere:', !currentInvoiceData?.file_id && !currentInvoiceData?.metadata?.file_id && !window.currentDropzoneFileId);
-            }
             
             if (currentProformaMatch) {
                 setTimeout(() => {
@@ -2140,14 +2644,8 @@ async function handleInvoiceFormSubmit(e) {
     } finally {
         // Clean up request tracking
         pendingRequests.delete(requestId);
-        
-        // Restore button state
-        let saveBtn = document.querySelector('button[type="submit"]');
-        if (saveBtn) {
-            saveBtn.disabled = false;
-            saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
-            saveBtn.style.opacity = '1';
-        }
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
     }
 }
 
@@ -2260,13 +2758,11 @@ function handleAmountCalculation(event) {
         }
     }
     
-    // 📍 FINAL FALLBACK: Ensure CENTRALA is set if no location was assigned
-    if (!document.getElementById("lokal").value) {
-        document.getElementById("lokal").value = "CENTRALA";
-        console.log("📍 Final fallback: Set CENTRALA as default location");
-    }
     updateDriveFileName();
 }
+
+// 🧮 SERENA: Make calculator globally available
+window.handleAmountCalculation = handleAmountCalculation;
 
 function handleDocumentTypeChange() {
     const selectedType = document.getElementById('typ').value;
@@ -2872,8 +3368,11 @@ window.addEventListener('load', function() {
     
     // Domyślnie Faktura standardowa - pole konta wymagane
     const numer_konta = document.getElementById('numer_konta');
-    if (numer_konta) {
+    if (numer_konta && !numer_konta.getAttribute('data-was-hidden')) {
         numer_konta.setAttribute('required', 'required');
+        console.log('🔧 Inicjalizacja: Dodano required do numer_konta');
+    } else if (numer_konta && numer_konta.getAttribute('data-was-hidden')) {
+        console.log('🔧 OCHRONA: Nie dodaję required do numer_konta podczas inicjalizacji - był ukryty');
     }
     
     // Preview controls
@@ -3005,7 +3504,7 @@ async function saveInvoiceIgnoringDuplicates() {
     const sendToSaldeo = document.getElementById('sendToSaldeo').checked;
     data.send_to_saldeo = sendToSaldeo;
 
-    let saveBtn = document.getElementById('saveBtn');
+    const saveBtn = document.getElementById('saveBtn');
     saveBtn.disabled = true;
     saveBtn.innerHTML = '<span>⏳</span> Zapisywanie (ignoruję duplikaty)...';
 
@@ -3052,35 +3551,508 @@ async function saveInvoiceIgnoringDuplicates() {
         saveBtn.disabled = false;
         saveBtn.innerHTML = '<span>💾</span> Zapisz do Google Sheets + Drive';
     }
-}// ==================== CENTRALA DEFAULT FALLBACK ====================
-// Funkcja ustawiania domyślnej lokalizacji CENTRALA
-function setDefaultLocationCentrala() {
-    const lokalField = document.getElementById('lokal');
-    if (lokalField && !lokalField.value) {
-        lokalField.value = 'CENTRALA';
-        console.log('📍 Set default location: CENTRALA');
+}
+
+// ==================== SMART DUPLICATE UI - SERENA + REF + CONTEXT7 ====================
+
+function showSmartDuplicateBar(duplicateResults, legacyDuplicates = []) {
+    // 🆕 SERENA + REF + CONTEXT7 SMART DUPLICATE BAR
+    // Zamiast blokującego modala - dyskretny bar u góry
+    console.log('🎯 SERENA: showSmartDuplicateBar called with:', duplicateResults);
+    
+    // Extract smart duplicates from results
+    const smartDuplicates = duplicateResults.smart_duplicates || {};
+    const duplicateType = duplicateResults.duplicate_type;
+    const recommendedAction = duplicateResults.recommended_action || 'manual_review';
+    
+    // Create or get duplicate bar container
+    let duplicateBar = document.getElementById('smartDuplicateBar');
+    if (!duplicateBar) {
+        duplicateBar = document.createElement('div');
+        duplicateBar.id = 'smartDuplicateBar';
+        duplicateBar.className = 'smart-duplicate-bar';
+        
+        // Insert after progress bar but before form
+        const container = document.querySelector('.container') || document.body;
+        const progressBar = document.getElementById('progressBar');
+        if (progressBar && progressBar.nextSibling) {
+            container.insertBefore(duplicateBar, progressBar.nextSibling);
+        } else {
+            container.insertBefore(duplicateBar, container.firstChild);
+        }
+    }
+    
+    // Generate content based on duplicate type
+    let barContent = '';
+    let confidenceColor = '#ffc107'; // Yellow default
+    let actionButtons = '';
+    
+    if (duplicateType === 'exact_duplicate') {
+        // 🔴 EXACT DUPLICATE: 100% match
+        barContent = `
+            <div class="duplicate-alert-exact">
+                <span class="duplicate-icon">🔴</span>
+                <div class="duplicate-info">
+                    <strong>Już istnieje!</strong> 100% identyczna faktura
+                    <small>NIP, kwota i numer faktury są identyczne</small>
+                </div>
+                <div class="duplicate-confidence">
+                    <span class="confidence-badge" style="background-color: #dc3545;">100%</span>
+                </div>
+            </div>
+        `;
+        confidenceColor = '#dc3545';
+        actionButtons = `
+            <button type="button" class="btn btn-secondary" onclick="viewExistingInvoice()">
+                Zobacz istniejącą
+            </button>
+            <button type="button" class="btn btn-danger" onclick="closeDuplicatesModal()">
+                Anuluj upload
+            </button>
+        `;
+        
+    } else if (duplicateType === 'monthly_recurring') {
+        // 🟡 MONTHLY RECURRING: Same NIP+amount, different number
+        barContent = `
+            <div class="duplicate-alert-recurring">
+                <span class="duplicate-icon">🟡</span>
+                <div class="duplicate-info">
+                    <strong>Comiesięczna płatność</strong> 
+                    <small>Ten sam kontrahent i kwota, inny numer faktury</small>
+                </div>
+                <div class="duplicate-confidence">
+                    <span class="confidence-badge" style="background-color: #ffc107;">90%+</span>
+                </div>
+            </div>
+        `;
+        confidenceColor = '#ffc107';
+        actionButtons = `
+            <button type="button" class="btn btn-success" onclick="acceptAsNewInvoice()">
+                To nowa faktura
+            </button>
+            <button type="button" class="btn btn-info" onclick="viewExistingInvoice()">
+                Porównaj
+            </button>
+        `;
+        
+    } else {
+        // 🟠 SIMILAR CONTRACTOR: 70-89% match
+        const maxConfidence = Math.max(
+            duplicateResults.confidence_score || 0,
+            ...Object.values(smartDuplicates).flat().map(d => d.confidence || 0)
+        );
+        const confidencePercent = Math.round(maxConfidence * 100);
+        
+        barContent = `
+            <div class="duplicate-alert-similar">
+                <span class="duplicate-icon">🟠</span>
+                <div class="duplicate-info">
+                    <strong>Podobny kontrahent</strong> 
+                    <small>Znaleziono faktury od podobnego dostawcy</small>
+                </div>
+                <div class="duplicate-confidence">
+                    <span class="confidence-badge" style="background-color: #fd7e14;">${confidencePercent}%</span>
+                </div>
+            </div>
+        `;
+        confidenceColor = '#fd7e14';
+        actionButtons = `
+            <button type="button" class="btn btn-success" onclick="acceptAsNewInvoice()">
+                To nowa faktura
+            </button>
+            <button type="button" class="btn btn-info" onclick="showDetailedComparison()">
+                Porównaj szczegółowo
+            </button>
+        `;
+    }
+    
+    // Build full bar HTML
+    duplicateBar.innerHTML = `
+        <div class="smart-duplicate-content" style="border-left: 4px solid ${confidenceColor};">
+            ${barContent}
+            <div class="duplicate-actions">
+                ${actionButtons}
+                <button type="button" class="btn btn-link btn-sm" onclick="hideDuplicateBar()">
+                    ✕
+                </button>
+            </div>
+        </div>
+    `;
+    
+    // Show the bar
+    duplicateBar.style.display = 'block';
+    
+    // Store duplicate data globally for action functions
+    window.currentDuplicateData = {
+        results: duplicateResults,
+        type: duplicateType,
+        action: recommendedAction,
+        legacy: legacyDuplicates
+    };
+    
+    console.log('🎯 SERENA: Smart duplicate bar shown with type:', duplicateType);
+}
+
+function acceptAsNewInvoice() {
+    console.log('✅ SERENA: acceptAsNewInvoice - user confirms this is a new invoice');
+    hideDuplicateBar();
+    showSuccess('✅ Faktura zostanie dodana jako nowa');
+}
+
+function viewExistingInvoice() {
+    console.log('👁️ SERENA: viewExistingInvoice - show existing invoice details');
+    
+    if (!window.currentDuplicateData) {
+        console.error('❌ No duplicate data available');
+        return;
+    }
+    
+    // Show the traditional modal with existing duplicates for comparison
+    const legacyDuplicates = window.currentDuplicateData.legacy || [];
+    if (legacyDuplicates.length > 0) {
+        showDuplicatesModal(legacyDuplicates);
+    } else {
+        console.log('ℹ️ No legacy duplicates to show, using new format');
+        // Could show a new comparison modal here
     }
 }
 
-// Dodaj fallback po wypełnianiu danych z AI/pamięci
-function ensureCentralaDefault() {
-    setTimeout(() => {
-        setDefaultLocationCentrala();
-    }, 300); // Daj czas na załadowanie danych z AI
+function showDetailedComparison() {
+    console.log('🔍 SERENA: showDetailedComparison - detailed analysis of similar invoices');
+    viewExistingInvoice(); // For now, delegate to existing view
 }
 
-// Event listener dla domyślnej CENTRALA
-document.addEventListener('DOMContentLoaded', function() {
-    // Ustaw CENTRALA jako domyślną po załadowaniu strony
-    setTimeout(setDefaultLocationCentrala, 200);
+function hideDuplicateBar() {
+    const duplicateBar = document.getElementById('smartDuplicateBar');
+    if (duplicateBar) {
+        duplicateBar.style.display = 'none';
+        duplicateBar.innerHTML = '';
+    }
     
-    // Dodaj obserwator zmian w formularzu
-    const form = document.getElementById('invoiceForm');
-    if (form) {
-        form.addEventListener('reset', function() {
-            setTimeout(setDefaultLocationCentrala, 100);
+    // Clear global data
+    if (window.currentDuplicateData) {
+        delete window.currentDuplicateData;
+    }
+    
+    console.log('🚫 SERENA: Smart duplicate bar hidden');
+}
+
+// 📊 Context7: Progress Modal Functions for Save Operation
+function showSaveProgressModal() {
+    const modalHtml = `
+        <div class="modal fade" id="saveProgressModal" tabindex="-1" role="dialog" data-backdrop="static" data-keyboard="false">
+            <div class="modal-dialog modal-lg" role="document">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">
+                            <i class="fas fa-save"></i> Zapisywanie faktury...
+                        </h5>
+                    </div>
+                    <div class="modal-body">
+                        <!-- Progress Bar -->
+                        <div class="progress mb-4" style="height: 25px;">
+                            <div id="saveProgressBar" class="progress-bar bg-success progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                                0%
+                            </div>
+                        </div>
+                        
+                        <!-- Current Stage -->
+                        <div class="alert alert-info mb-4">
+                            <h6 class="mb-2">
+                                <i class="fas fa-info-circle"></i> Aktualny krok:
+                            </h6>
+                            <div id="saveProgressStage" class="font-weight-bold">
+                                📝 Przygotowywanie...
+                            </div>
+                        </div>
+                        
+                        <!-- Steps List -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-list"></i> Kroki procesu:</h6>
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex align-items-center" id="step-validation">
+                                        <span class="step-icon mr-2">⏳</span>
+                                        <span>Przygotowywanie danych</span>
+                                    </li>
+                                    <li class="list-group-item d-flex align-items-center" id="step-duplicates">
+                                        <span class="step-icon mr-2">⏳</span>
+                                        <span>Sprawdzanie duplikatów</span>
+                                    </li>
+                                    <li class="list-group-item d-flex align-items-center" id="step-lp_generation">
+                                        <span class="step-icon mr-2">⏳</span>
+                                        <span>Generowanie LP</span>
+                                    </li>
+                                    <li class="list-group-item d-flex align-items-center" id="step-google_sheets">
+                                        <span class="step-icon mr-2">⏳</span>
+                                        <span>Zapis do Google Sheets</span>
+                                    </li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>&nbsp;</h6>
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex align-items-center" id="step-google_drive">
+                                        <span class="step-icon mr-2">⏳</span>
+                                        <span>Upload do Google Drive</span>
+                                    </li>
+                                    <li class="list-group-item d-flex align-items-center" id="step-drive_link_update">
+                                        <span class="step-icon mr-2">⏳</span>
+                                        <span>Aktualizacja linku Drive</span>
+                                    </li>
+                                    <li class="list-group-item d-flex align-items-center" id="step-learning">
+                                        <span class="step-icon mr-2">⏳</span>
+                                        <span>Uczenie systemu</span>
+                                    </li>
+                                    <li class="list-group-item d-flex align-items-center" id="step-saldeo_email">
+                                        <span class="step-icon mr-2">⏳</span>
+                                        <span>Wysyłanie email Saldeo</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <!-- Time Estimate -->
+                        <div class="mt-4">
+                            <small class="text-muted">
+                                <i class="fas fa-clock"></i> 
+                                Szacowany czas: 12-18 sekund (zależnie od rozmiaru pliku)
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal
+    const existingModal = document.getElementById('saveProgressModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add to body
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+    
+    // Show modal
+    $('#saveProgressModal').modal('show');
+}
+
+function updateSaveProgress(data) {
+    const progressBar = document.getElementById('saveProgressBar');
+    const stageText = document.getElementById('saveProgressStage');
+    
+    if (progressBar) {
+        const progress = data.progress || 0;
+        progressBar.style.width = progress + '%';
+        progressBar.setAttribute('aria-valuenow', progress);
+        progressBar.textContent = Math.round(progress) + '%';
+        
+        // Change color based on progress
+        if (progress >= 100) {
+            progressBar.className = 'progress-bar bg-success';
+        } else if (progress >= 80) {
+            progressBar.className = 'progress-bar bg-info progress-bar-striped progress-bar-animated';
+        } else {
+            progressBar.className = 'progress-bar bg-primary progress-bar-striped progress-bar-animated';
+        }
+    }
+    
+    if (stageText && data.stage) {
+        stageText.textContent = data.stage;
+    }
+    
+    // Update step icons
+    if (data.step) {
+        // Mark current step as active
+        const currentStepElement = document.getElementById(`step-${data.step}`);
+        if (currentStepElement) {
+            const icon = currentStepElement.querySelector('.step-icon');
+            if (icon) {
+                icon.textContent = '🔄';
+                currentStepElement.style.backgroundColor = '#e3f2fd';
+            }
+        }
+        
+        // Mark previous steps as completed
+        const steps = ['validation', 'duplicates', 'lp_generation', 'google_sheets', 'google_drive', 'drive_link_update', 'learning', 'saldeo_email'];
+        const currentStepIndex = steps.indexOf(data.step);
+        
+        steps.slice(0, currentStepIndex).forEach(stepName => {
+            const stepElement = document.getElementById(`step-${stepName}`);
+            if (stepElement) {
+                const icon = stepElement.querySelector('.step-icon');
+                if (icon && icon.textContent !== '✅') {
+                    icon.textContent = '✅';
+                    stepElement.style.backgroundColor = '#d4edda';
+                }
+            }
         });
     }
-});
+}
 
-console.log('📍 CENTRALA default location fallback loaded');
+function hideSaveProgressModal() {
+    const modal = document.getElementById('saveProgressModal');
+    if (modal) {
+        $('#saveProgressModal').modal('hide');
+        setTimeout(() => {
+            modal.remove();
+        }, 300);
+    }
+}
+
+function handleSaveCompleted(data) {
+    // Mark all steps as completed
+    const steps = ['validation', 'duplicates', 'lp_generation', 'google_sheets', 'google_drive', 'drive_link_update', 'learning', 'saldeo_email'];
+    steps.forEach(stepName => {
+        const stepElement = document.getElementById(`step-${stepName}`);
+        if (stepElement) {
+            const icon = stepElement.querySelector('.step-icon');
+            if (icon) {
+                icon.textContent = '✅';
+                stepElement.style.backgroundColor = '#d4edda';
+            }
+        }
+    });
+    
+    // Wait a bit to show completion, then hide modal
+    setTimeout(() => {
+        hideSaveProgressModal();
+        
+        if (data.success) {
+            let message = '✅ ' + (data.message || 'Faktura zapisana pomyślnie');
+            
+            // Add status details
+            let statusDetails = [];
+            
+            if (data.drive_uploaded) {
+                statusDetails.push('📁 Dodano na dysk Google Drive');
+            }
+            
+            if (data.saldeo_sent) {
+                statusDetails.push('📧 Wysłano email do Saldeo');
+            } else if (data.saldeo_message && data.saldeo_message !== 'Nie wysyłano') {
+                statusDetails.push(`⚠️ Email Saldeo: ${data.saldeo_message}`);
+            }
+            
+            if (statusDetails.length > 0) {
+                message += '\n\n' + statusDetails.join('\n');
+            }
+            
+            // Show success alert with LP info if available
+            if (data.lp) {
+                showSuccessModal(`${message}\n\n📋 Numer LP: ${data.lp}`);
+            } else {
+                showSuccess(message);
+            }
+            
+            // Reset form
+            resetToUpload();
+        } else {
+            showError(`❌ ${data.message || 'Wystąpił błąd podczas zapisu'}`);
+        }
+        
+        // Re-enable save button
+        const saveBtn = document.getElementById('saveBtn');
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<span>💾</span> Zapisz fakturę';
+        }
+        
+        // Clear pending requests
+        pendingRequests.clear();
+    }, 2000);
+}
+
+function handleSaveError(data) {
+    hideSaveProgressModal();
+    
+    showError(`❌ ${data.error || 'Wystąpił błąd podczas zapisu'}`);
+    
+    // Re-enable save button
+    const saveBtn = document.getElementById('saveBtn');
+    if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<span>💾</span> Zapisz fakturę';
+    }
+    
+    // Clear pending requests
+    pendingRequests.clear();
+}
+
+// 🔍 SERENA: Preview navigation with cursors - restored from backup
+function applyZoom() {
+    const previewContent = document.getElementById('previewContent');
+    const img = previewContent?.querySelector('.preview-image');
+    const iframe = previewContent?.querySelector('.preview-pdf');
+    
+    if (!previewContent) return;
+    
+    // Ustaw touch-action na podstawie zoom level
+    if (previewZoomLevel > 1) {
+        previewContent.style.touchAction = 'none';
+        previewContent.style.cursor = 'grab';
+    } else {
+        previewContent.style.touchAction = 'auto';
+        previewContent.style.cursor = 'default';
+    }
+    
+    if (img) {
+        img.style.transform = `scale(${previewZoomLevel}) translate(${currentTranslateX}px, ${currentTranslateY}px)`;
+        img.style.transformOrigin = 'center center';
+    } else if (iframe) {
+        iframe.style.transform = `scale(${previewZoomLevel}) translate(${currentTranslateX}px, ${currentTranslateY}px)`;
+        iframe.style.transformOrigin = 'center center';
+    }
+}
+
+// 🔍 SERENA: Setup preview panning - restored from backup
+function setupPanning() {
+    const previewContent = document.getElementById('previewContent');
+    if (!previewContent || previewContent._panningSetup) return;
+    
+    // Wyłącz domyślne gesty przeglądarki
+    previewContent.style.touchAction = 'none';
+    previewContent.style.userSelect = 'none';
+    
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    
+    // Mouse events
+    previewContent.addEventListener('mousedown', function(e) {
+        if (previewZoomLevel <= 1) return;
+        isDragging = true;
+        dragStartX = e.clientX - currentTranslateX;
+        dragStartY = e.clientY - currentTranslateY;
+        previewContent.style.cursor = 'grabbing';
+        e.preventDefault();
+    });
+    
+    previewContent.addEventListener('mousemove', function(e) {
+        if (!isDragging) return;
+        currentTranslateX = e.clientX - dragStartX;
+        currentTranslateY = e.clientY - dragStartY;
+        applyZoom();
+    });
+    
+    previewContent.addEventListener('mouseup', function() {
+        isDragging = false;
+        previewContent.style.cursor = previewZoomLevel > 1 ? 'grab' : 'default';
+    });
+    
+    previewContent.addEventListener('mouseleave', function() {
+        isDragging = false;
+        previewContent.style.cursor = previewZoomLevel > 1 ? 'grab' : 'default';
+    });
+    
+    // Double click to reset
+    previewContent.addEventListener('dblclick', function() {
+        currentTranslateX = 0;
+        currentTranslateY = 0;
+        applyZoom();
+    });
+    
+    previewContent._panningSetup = true;
+}

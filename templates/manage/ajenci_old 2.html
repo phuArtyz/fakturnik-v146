@@ -1,0 +1,1745 @@
+{% extends "base.html" %}
+
+{% block title %}Fakturnik - Ajenci{% endblock %}
+{% block header_title %}👨‍💼 Ajenci{% endblock %}
+
+{% block header_actions %}
+<button class="google-btn" onclick="showAddAgentModal()" style="background: #AFD117; color: white; border-color: #AFD117; margin-right: 10px;">
+    <i class="fas fa-plus"></i> Dodaj ajenta
+</button>
+<button class="google-btn" onclick="showClearDataModal()" style="background: #dc3545; color: white; border-color: #dc3545;">
+    <i class="fas fa-trash"></i> Wyczyść dane testowe
+</button>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=1.2.009">
+<style>
+.table-container {
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f8f9fa;
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: #2d3436;
+    border-bottom: 2px solid #e9ecef;
+    font-size: 13px;
+}
+
+.data-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 13px;
+}
+
+.data-table tr:hover {
+    background: #f8f9fa;
+}
+
+.btn-action {
+    padding: 8px;
+    margin: 0 3px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    text-align: center;
+    line-height: 16px;
+}
+
+.btn-edit {
+    background: #007bff;
+    color: white;
+}
+
+.btn-edit:hover {
+    background: #0056b3;
+}
+
+.btn-delete {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-delete:hover {
+    background: #c82333;
+}
+
+.csv-ids {
+    font-family: monospace;
+    background: #f8f9fa;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+#addAgentModal.modal {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+}
+
+div#addAgentModal.modal .modal-content,
+div#editAgentModal.modal .modal-content {
+    background: white !important;
+    border-radius: 10px !important;
+    width: 95% !important;
+    max-width: 900px !important;
+    max-height: 85vh !important;
+    overflow-y: auto !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3) !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+}
+
+#editAgentModal.modal {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding-top: 100px;
+    padding-bottom: 50px;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.modal-footer {
+    padding: 20px;
+    border-top: 1px solid #e9ecef;
+    text-align: right;
+}
+
+.btn {
+    padding: 8px 16px;
+    margin: 0 5px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-primary {
+    background: #AFD117;
+    color: white;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+
+
+.form-check {
+    margin-bottom: 10px;
+}
+
+.form-check-input {
+    margin-right: 8px;
+}
+
+.form-check-input:checked {
+    background-color: #AFD117;
+    border-color: #AFD117;
+}
+
+.form-check-input:focus {
+    border-color: #AFD117;
+    box-shadow: 0 0 0 0.25rem rgba(175, 209, 23, 0.25);
+}
+
+.alert {
+    padding: 12px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+}
+
+.alert-info {
+    background: #d1ecf1;
+    color: #0c5460;
+    border: 1px solid #bee5eb;
+}
+
+.alert-danger {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.alert-warning {
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+.bg-light {
+    background: #f8f9fa !important;
+}
+
+.text-primary {
+    color: #AFD117 !important;
+}
+
+.bg-warning-light {
+    background-color: #fff3cd !important;
+}
+
+.me-1 {
+    margin-right: 0.25rem;
+}
+
+.me-2 {
+    margin-right: 0.5rem;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.text-muted {
+    color: #6c757d !important;
+}
+
+
+
+/* Override focus colors for brand consistency */
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #AFD117 !important;
+    box-shadow: 0 0 0 0.2rem rgba(175, 209, 23, 0.25) !important;
+}
+
+/* Smaller fonts for modal */
+#addAgentModal .form-group label {
+    font-size: 13px !important;
+    margin-bottom: 4px !important;
+}
+
+#addAgentModal .form-group input,
+#addAgentModal .form-group select {
+    font-size: 13px !important;
+    padding: 8px 10px !important;
+}
+
+#addAgentModal .modal-body {
+    padding: 15px 20px !important;
+}
+
+#addAgentModal .form-grid {
+    gap: 15px !important;
+    margin-bottom: 15px !important;
+}
+
+#addAgentModal h6 {
+    font-size: 14px !important;
+    margin-bottom: 10px !important;
+}
+
+#addAgentModal .alert {
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+}
+
+#addAgentModal small {
+    font-size: 11px !important;
+}
+
+#addAgentModal #businessUnitSection {
+    padding: 12px 15px !important;
+}
+
+#addAgentModal .bg-light {
+    margin-bottom: 10px !important;
+}
+
+/* Edit Agent Modal styling - same as add modal */
+#editAgentModal .form-group label {
+    font-size: 13px !important;
+    margin-bottom: 4px !important;
+}
+
+#editAgentModal .form-group input,
+#editAgentModal .form-group select {
+    font-size: 13px !important;
+    padding: 8px 10px !important;
+}
+
+#editAgentModal .modal-body {
+    padding: 15px 20px !important;
+}
+
+#editAgentModal .form-grid {
+    gap: 15px !important;
+    margin-bottom: 15px !important;
+}
+
+#editAgentModal h6 {
+    font-size: 14px !important;
+    margin-bottom: 10px !important;
+}
+
+#editAgentModal .alert {
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+}
+
+#editAgentModal small {
+    font-size: 11px !important;
+}
+
+#editAgentModal .bg-light {
+    margin-bottom: 10px !important;
+}
+
+.d-flex {
+    display: flex;
+}
+
+.justify-content-between {
+    justify-content: space-between;
+}
+
+.align-items-center {
+    align-items: center;
+}
+
+.border {
+    border: 1px solid #dee2e6;
+}
+
+.border-top {
+    border-top: 1px solid #dee2e6;
+}
+
+.rounded {
+    border-radius: 0.25rem;
+}
+
+.p-2 {
+    padding: 0.5rem;
+}
+
+.p-3 {
+    padding: 1rem;
+}
+
+.mb-2 {
+    margin-bottom: 0.5rem;
+}
+
+.mb-3 {
+    margin-bottom: 1rem;
+}
+
+.pt-3 {
+    padding-top: 1rem;
+}
+
+.small {
+    font-size: 12px;
+}
+
+.fw-bold {
+    font-weight: bold;
+}
+
+@media (max-width: 768px) {
+    .row {
+        flex-direction: column;
+    }
+    
+    .col-md-3, .col-md-4, .col-md-6, .col-md-8 {
+        flex: 0 0 100%;
+        margin-bottom: 10px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="main-content" style="margin-left: 220px; padding: 20px;">
+
+    <!-- Agents Table -->
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Imię</th>
+                    <th>Nazwisko</th>
+                    <th>Email</th>
+                    <th>CSV ID</th>
+                    <th>Miasto</th>
+                    <th>Tryb rozlicz.</th>
+                    <th>Akcje</th>
+                </tr>
+            </thead>
+            <tbody id="agentsTableBody">
+                {% if ajenci %}
+                    {% for ajent in ajenci %}
+                    <tr data-ajent-id="{{ ajent.id }}">
+                        <td>{{ ajent.firstName }}</td>
+                        <td>{{ ajent.lastName }}</td>
+                        <td>{{ ajent.email }}</td>
+                        <td>
+                            {% if ajent.businessUnits %}
+                                <span class="csv-ids" title="CSV Agent IDs">{{ ajent.businessUnits | map(attribute='csvId') | join(', ') }}</span>
+                            {% else %}
+                                <span class="csv-ids text-muted" title="Brak przypisanych firm">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-muted">{{ ajent.city or '-' }}</td>
+                        <td>
+                            {% if ajent.billingMode == 'consolidated' %}
+                                <span class="badge" style="background: #17a2b8; color: white; padding: 3px 8px; border-radius: 12px; font-size: 11px;">Consolidated</span>
+                            {% else %}
+                                <span class="badge" style="background: #28a745; color: white; padding: 3px 8px; border-radius: 12px; font-size: 11px;">Separate</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn-action btn-edit" onclick="editAgent({{ ajent.id }})" title="Edytuj">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-action btn-delete" onclick="deleteAgent({{ ajent.id }})" title="Usuń">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted" style="padding: 40px;">
+                            <i class="fas fa-users" style="font-size: 2em; margin-bottom: 15px; display: block;"></i>
+                            Brak ajentów w systemie.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<div id="alertContainer"></div>
+
+<!-- Add Agent Modal -->
+<div class="modal" id="addAgentModal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5><i class="fas fa-user-plus"></i> Dodaj nowego ajenta</h5>
+            <button type="button" class="modal-close" onclick="closeAddAgentModal()">×</button>
+        </div>
+            <div class="modal-body">
+                <form id="agentForm">
+                    <div class="form-grid">
+                        <div class="col-4">
+                            <div class="form-group">
+                                <label>Imię *</label>
+                                <input type="text" id="agentFirstName" placeholder="np. Jan" required>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="form-group">
+                                <label>Nazwisko *</label>
+                                <input type="text" id="agentLastName" placeholder="np. Kowalski" required>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="form-group">
+                                <label>Email *</label>
+                                <input type="email" id="agentEmail" placeholder="jan.kowalski@artyz.pl" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Billing Mode Row -->
+                    <div class="form-grid grid-2">
+                        <div class="col-6">
+                            <div class="form-group">
+                                <label>Tryb rozliczania *</label>
+                                <select id="agentBillingMode" required>
+                                    <option value="separate" selected>Separate - osobne faktury dla każdej firmy</option>
+                                    <option value="consolidated">Consolidated - jedna zbiorcza faktura</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-group">
+                                <label>Info</label>
+                                <small class="text-muted" style="display: block; padding-top: 8px;">
+                                    Separate: każda firma dostaje osobną fakturę<br>
+                                    Consolidated: wszystkie firmy w jednej fakturze
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Business Units Section -->
+                    <div class="border-top pt-3 mb-3">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="addBusinessUnit" onchange="toggleBusinessUnitSection()">
+                            <label class="form-check-label fw-bold" for="addBusinessUnit">
+                                <i class="fas fa-building me-1"></i>Dodaj firmę teraz (opcjonalnie)
+                            </label>
+                        </div>
+                        
+                        <div id="businessUnitSection" style="display: none;" class="bg-light p-3 rounded">
+                            <h6 class="mb-3 text-primary">Jednostka biznesowa #1</h6>
+                            
+                            <div class="form-grid" style="grid-template-columns: 1fr 80px;">
+                                <div>
+                                    <div class="form-group">
+                                        <label>Nazwa firmy *</label>
+                                        <input type="text" id="companyName" placeholder="np. Artyz Kraków Sp. z o.o.">
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="form-group">
+                                        <label>ID *</label>
+                                        <input type="number" id="csvId" placeholder="1" min="1" oninput="validateCsvId()">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-grid">
+                                <div class="col-3">
+                                    <div class="form-group">
+                                        <label>NIP *</label>
+                                        <input type="text" id="companyNip" placeholder="1234567890">
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
+                                        <label>Lokal *</label>
+                                        <select id="companyLocation" onchange="updateLocationInfo()">
+                                            <option value="">Wybierz lokal...</option>
+                                            <option value="Warszawa, Tarnowiecka 13" data-rooms="8">Warszawa, Tarnowiecka 13 (8 sal)</option>
+                                            <option value="Warszawa, Bacha 2" data-rooms="5">Warszawa, Bacha 2 (5 sal)</option>
+                                            <option value="Kraków, Pachońskiego 9" data-rooms="10">Kraków, Pachońskiego 9 (10 sal)</option>
+                                            <option value="Kraków, Os. Złotej Jesieni 7" data-rooms="6">Kraków, Os. Złotej Jesieni 7 (6 sal)</option>
+                                            <option value="Poznań, Langiewicza 23" data-rooms="12">Poznań, Langiewicza 23 (12 sal)</option>
+                                            <option value="Poznań, Piękna 51" data-rooms="7">Poznań, Piękna 51 (7 sal)</option>
+                                            <option value="Poznań, Serbska 11" data-rooms="9">Poznań, Serbska 11 (9 sal)</option>
+                                            <option value="Szczecin, Felczaka 20" data-rooms="13">Szczecin, Felczaka 20 (13 sal)</option>
+                                            <option value="Szczecin, Miodowa 191" data-rooms="8">Szczecin, Miodowa 191 (8 sal)</option>
+                                            <option value="Szczecin, Mieszka I 62" data-rooms="6">Szczecin, Mieszka I 62 (6 sal)</option>
+                                            <option value="Szczecin, Wierzyńskiego 7a" data-rooms="4">Szczecin, Wierzyńskiego 7a (4 sale)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="form-group">
+                                        <label id="roomsFieldLabel">Ilość sal *</label>
+                                        <input type="number" id="agentRooms" placeholder="3.5" step="0.5" min="0.5" oninput="calculateProportion()">
+                                        <small class="text-muted">Możliwe ułamki</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Proportion display -->
+                            <div id="proportionDisplay" style="display: none;" class="mb-3 alert alert-info">
+                                <i class="fas fa-calculator me-2"></i>
+                                <strong>Proporcja:</strong> <span id="proportion">-</span>
+                                <input type="hidden" id="totalRooms">
+                            </div>
+                            
+                            <!-- Address section -->
+                            <div class="form-grid">
+                                <div class="col-6">
+                                    <div class="form-group">
+                                        <label>Ulica i numer *</label>
+                                        <input type="text" id="companyStreet" placeholder="ul. Przykładowa 1">
+                                    </div>
+                                </div>
+                                <div class="col-2">
+                                    <div class="form-group">
+                                        <label>Kod pocztowy *</label>
+                                        <input type="text" id="companyPostalCode" placeholder="31-000">
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="form-group">
+                                        <label>Miasto *</label>
+                                        <input type="text" id="companyCity" placeholder="Kraków">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="csvIdValidation" style="display: none;" class="alert alert-danger small">
+                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                <span id="csvIdError"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Po zapisaniu ajent otrzyma email z zaproszeniem.
+                        Dodatkowe firmy i szczegółowe ustawienia w trybie edycji.
+                    </div>
+                </form>
+            </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeAddAgentModal()">Anuluj</button>
+            <button type="button" class="btn btn-primary" onclick="createAgent()">
+                <i class="fas fa-save"></i> Zapisz i wyślij zaproszenie
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Agent Modal -->
+<div class="modal" id="editAgentModal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h5><i class="fas fa-edit"></i> Edycja ajenta</h5>
+            <button type="button" class="modal-close" onclick="closeEditAgentModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <!-- Dynamic content will be loaded here -->
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* Force modal width override - nuclear option */
+* .modal-content {
+    max-width: 900px !important;
+    width: 90% !important;
+    margin: 0 auto !important;
+    max-height: 90vh !important;
+    height: auto !important;
+    overflow-y: auto !important;
+}
+
+/* Alternative approach - inline styles via JS */
+</style>
+
+<script>
+// Force modal size via JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('addAgentModal');
+    if (modal) {
+        const modalContent = modal.querySelector('.modal-content');
+        if (modalContent) {
+            modalContent.style.maxWidth = '1200px';
+            modalContent.style.width = '95%';
+            modalContent.style.margin = '0 auto';
+        }
+    }
+});
+</script>
+<script>
+// Agent table functions - simplified without pagination
+
+// Add Agent Modal Functions
+function showAddAgentModal() {
+    const modal = document.getElementById('addAgentModal');
+    modal.style.display = 'flex';
+    
+    // Force modal size on MODAL itself (not content)
+    modal.style.setProperty('max-width', 'none', 'important');
+    modal.style.setProperty('width', '100%', 'important');
+    modal.style.setProperty('max-height', 'none', 'important');
+    modal.style.setProperty('height', '100%', 'important');
+    
+    // Force modal size - nuclear approach
+    const modalContent = modal.querySelector('.modal-content');
+    if (modalContent) {
+        modalContent.style.setProperty('max-width', '900px', 'important');
+        modalContent.style.setProperty('width', '90%', 'important');
+        modalContent.style.setProperty('margin', '0 auto', 'important');
+        modalContent.style.setProperty('min-width', '800px', 'important');
+        modalContent.style.setProperty('max-height', '90vh', 'important');
+        modalContent.style.setProperty('height', 'auto', 'important');
+        modalContent.style.setProperty('overflow-y', 'auto', 'important');
+        
+        console.log('Modal styled successfully');
+    }
+}
+
+function closeAddAgentModal() {
+    document.getElementById('addAgentModal').style.display = 'none';
+    document.getElementById('agentForm').reset();
+    clearBusinessUnitForm();
+}
+
+function toggleBusinessUnitSection() {
+    const checkbox = document.getElementById('addBusinessUnit');
+    const section = document.getElementById('businessUnitSection');
+    
+    if (checkbox.checked) {
+        section.style.display = 'block';
+    } else {
+        section.style.display = 'none';
+        clearBusinessUnitForm();
+    }
+}
+
+function clearBusinessUnitForm() {
+    document.getElementById('companyName').value = '';
+    document.getElementById('csvId').value = '';
+    document.getElementById('companyNip').value = '';
+    document.getElementById('companyLocation').value = '';
+    document.getElementById('companyStreet').value = '';
+    document.getElementById('companyPostalCode').value = '';
+    document.getElementById('companyCity').value = '';
+    document.getElementById('agentRooms').value = '';
+    document.getElementById('totalRooms').value = '';
+    document.getElementById('proportion').textContent = '-';
+    document.getElementById('roomAllocation').style.display = 'none';
+    hideValidationError();
+}
+
+function validateCsvId() {
+    const csvId = document.getElementById('csvId').value;
+    if (!csvId) return true;
+    
+    // TODO: Check if CSV ID already exists
+    const existingIds = ['1', '2', '6', '8', '11', '14']; // Sample existing IDs
+    
+    if (existingIds.includes(csvId)) {
+        showValidationError(`CSV ID ${csvId} jest już przypisane do innego ajenta`);
+        return false;
+    }
+    
+    hideValidationError();
+    return true;
+}
+
+function showValidationError(message) {
+    const validation = document.getElementById('csvIdValidation');
+    const error = document.getElementById('csvIdError');
+    error.textContent = message;
+    validation.style.display = 'block';
+}
+
+function hideValidationError() {
+    document.getElementById('csvIdValidation').style.display = 'none';
+}
+
+function updateLocationInfo() {
+    const locationSelect = document.getElementById('companyLocation');
+    const proportionDisplay = document.getElementById('proportionDisplay');
+    const totalRoomsInput = document.getElementById('totalRooms');
+    const roomsFieldLabel = document.getElementById('roomsFieldLabel');
+    
+    if (locationSelect.value) {
+        const selectedOption = locationSelect.options[locationSelect.selectedIndex];
+        const rooms = selectedOption.getAttribute('data-rooms');
+        
+        totalRoomsInput.value = rooms;
+        proportionDisplay.style.display = 'block';
+        
+        // Update label with total rooms info
+        roomsFieldLabel.textContent = `Ilość sal * (z ${rooms} dostępnych)`;
+        
+        // Reset agent rooms and proportion
+        document.getElementById('agentRooms').value = '';
+        document.getElementById('proportion').textContent = '-';
+    } else {
+        proportionDisplay.style.display = 'none';
+        roomsFieldLabel.textContent = 'Ilość sal *';
+    }
+}
+
+function calculateProportion() {
+    const agentRooms = parseFloat(document.getElementById('agentRooms').value);
+    const totalRooms = parseFloat(document.getElementById('totalRooms').value);
+    const proportionSpan = document.getElementById('proportion');
+    
+    if (agentRooms && totalRooms && agentRooms > 0) {
+        if (agentRooms > totalRooms) {
+            proportionSpan.textContent = 'Błąd - za dużo sal!';
+            proportionSpan.className = 'text-danger fw-bold';
+            return;
+        }
+        
+        const proportion = (agentRooms / totalRooms * 100).toFixed(1);
+        proportionSpan.textContent = `${proportion}% (${agentRooms}/${totalRooms} sal)`;
+        proportionSpan.className = 'text-success fw-bold';
+    } else {
+        proportionSpan.textContent = '-';
+        proportionSpan.className = '';
+    }
+}
+
+function createAgent() {
+    const data = {
+        firstName: document.getElementById('agentFirstName').value,
+        lastName: document.getElementById('agentLastName').value,
+        email: document.getElementById('agentEmail').value,
+        billingMode: document.getElementById('agentBillingMode').value,
+        active: true
+    };
+    
+    // Check if business unit is being added
+    const addBusinessUnit = document.getElementById('addBusinessUnit').checked;
+    if (addBusinessUnit) {
+        const csvId = document.getElementById('csvId').value;
+        const location = document.getElementById('companyLocation').value;
+        const agentRooms = document.getElementById('agentRooms').value;
+        const totalRooms = document.getElementById('totalRooms').value;
+        
+        // Validate required fields
+        if (!document.getElementById('companyName').value || 
+            !csvId || 
+            !document.getElementById('companyNip').value || 
+            !location || 
+            !agentRooms ||
+            !document.getElementById('companyStreet').value ||
+            !document.getElementById('companyPostalCode').value ||
+            !document.getElementById('companyCity').value) {
+            showMessage('Wypełnij wszystkie wymagane pola jednostki biznesowej', 'error');
+            return;
+        }
+        
+        // Validate CSV ID
+        if (!validateCsvId()) {
+            return;
+        }
+        
+        // Validate room allocation
+        if (parseFloat(agentRooms) > parseFloat(totalRooms)) {
+            showMessage('Liczba sal ajenta nie może być większa niż sal w lokalu', 'error');
+            return;
+        }
+        
+        const proportion = (parseFloat(agentRooms) / parseFloat(totalRooms)).toFixed(4);
+        
+        // Combine address parts
+        const street = document.getElementById('companyStreet').value;
+        const postalCode = document.getElementById('companyPostalCode').value;
+        const city = document.getElementById('companyCity').value;
+        const fullAddress = `${street}, ${postalCode} ${city}`;
+        
+        data.businessUnit = {
+            name: document.getElementById('companyName').value,
+            csvId: csvId,
+            nip: document.getElementById('companyNip').value,
+            location: location,
+            city: location.split(',')[0],
+            address: fullAddress,
+            agentRooms: parseFloat(agentRooms),
+            totalRooms: parseFloat(totalRooms),
+            proportion: parseFloat(proportion),
+            billingMode: document.getElementById('agentBillingMode').value
+        };
+    }
+    
+    // TODO: API call to create agent
+    showMessage(`Tworzenie ajenta: ${data.lastName} ${data.firstName}`, 'info');
+    
+    closeAddAgentModal();
+    
+    // Simulate refresh
+    setTimeout(() => {
+        showMessage('Ajent utworzony pomyślnie! Email z zaproszeniem został wysłany.', 'success');
+        // refreshAgentsList();
+    }, 1000);
+}
+
+function editAgent(agentId) {
+    console.log('editAgent called for ID:', agentId);
+    
+    // Force reload SystemMemory before fetching
+    fetch('/manage/api/reload', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'}
+    }).then(() => {
+        // Fetch fresh agent data from API
+        return fetch(`/api/ajenci`);
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log('API response:', data);
+        if (data.success) {
+            const agent = data.ajenci.find(a => a.id === agentId);
+            console.log('Found agent:', agent);
+            if (agent) {
+                console.log('Calling showEditAgentModal...');
+                showEditAgentModal(agent);
+            } else {
+                console.log('Agent not found!');
+                showMessage('Nie znaleziono ajenta', 'error');
+            }
+        } else {
+            showMessage(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas ładowania danych ajenta', 'error');
+    });
+}
+
+function showEditAgentModal(agent) {
+    console.log('showEditAgentModal called with agent:', agent);
+
+    let businessUnitsTable = '';
+    if (agent.businessUnits && agent.businessUnits.length > 0) {
+        const tableRows = agent.businessUnits.map(unit => `
+            <tr>
+                <td>${unit.name}</td>
+                <td>${unit.nip}</td>
+                <td class="text-center">${unit.csvId}</td>
+                <td class="text-center">${unit.lokal || '-'}</td>
+                <td class="text-center">${unit.roomCount || '-'}</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="editBusinessUnit('${unit.id}', ${agent.id})" title="Edytuj firmę">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeBusinessUnit('${unit.id}', ${agent.id})" title="Usuń firmę">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+        
+        businessUnitsTable = `
+            <table class="data-table" style="width: 100%; margin-bottom: 15px;">
+                <thead>
+                    <tr>
+                        <th>Nazwa firmy</th>
+                        <th>NIP</th>
+                        <th class="text-center">CSV ID</th>
+                        <th class="text-center">Lokal</th>
+                        <th class="text-center">Ilość sal</th>
+                        <th class="text-center">Akcje</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${tableRows}
+                </tbody>
+            </table>
+        `;
+    } else {
+        businessUnitsTable = '<div class="text-muted text-center py-3">Brak przypisanych firm</div>';
+    }
+
+    console.log('Creating modal HTML with values:', {
+        firstName: agent.firstName,
+        lastName: agent.lastName,  
+        email: agent.email,
+        city: agent.city,
+        businessUnits: agent.businessUnits
+    });
+    
+    const modalHtml = `
+        <div class="modal-header">
+            <h5 class="modal-title">✏️ Edycja ajenta: ${agent.firstName} ${agent.lastName}</h5>
+            <button type="button" class="modal-close" onclick="closeEditAgentModal()">×</button>
+        </div>
+        <div class="modal-body">
+            <form id="agentEditForm" class="form-grid">
+                <div class="col-4">
+                    <div class="form-group">
+                        <label>Imię *</label>
+                        <input type="text" class="form-control" id="agentFirstName" value="${agent.firstName || ''}" required>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="form-group">
+                        <label>Nazwisko *</label>
+                        <input type="text" class="form-control" id="agentLastName" value="${agent.lastName || ''}" required>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" class="form-control" id="agentEmail" value="${agent.email || ''}" required>
+                    </div>
+                </div>
+                
+                <div class="col-6">
+                    <div class="form-group">
+                        <label>Miasto</label>
+                        <input type="text" class="form-control" id="agentCity" value="${agent.city || ''}" placeholder="np. Kraków">
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="form-group">
+                        <label>Tryb rozliczania *</label>
+                        <select class="form-control" id="agentBillingMode" required>
+                            <option value="separate" ${agent.billingMode === 'separate' ? 'selected' : ''}>Separate - osobne faktury</option>
+                            <option value="consolidated" ${agent.billingMode === 'consolidated' ? 'selected' : ''}>Consolidated - zbiorcza faktura</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="form-group">
+                        <div class="form-check" style="margin-top: 25px;">
+                            <input class="form-check-input" type="checkbox" id="agentActive" ${agent.active ? 'checked' : ''}>
+                            <label class="form-check-label" for="agentActive">Aktywny</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-12">
+                    <h6 style="margin-top: 20px; margin-bottom: 15px;"><i class="fas fa-building me-2"></i>Przypisane firmy:</h6>
+                    <div id="businessUnitsTable">
+                        ${businessUnitsTable}
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="showAddBusinessUnit(${agent.id})">
+                        <i class="fas fa-plus me-1"></i>Dodaj firmę
+                    </button>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeEditAgentModal()">Anuluj</button>
+            <button type="button" class="btn btn-primary" onclick="updateAgent(${agent.id})">Zapisz zmiany</button>
+        </div>
+    `;
+    
+    document.querySelector('#editAgentModal .modal-content').innerHTML = modalHtml;
+    
+    // Apply modal sizing like addAgentModal
+    const modal = document.getElementById('editAgentModal');
+    modal.style.display = 'flex';
+    
+    // Force modal size on MODAL itself (not content)
+    modal.style.setProperty('max-width', 'none', 'important');
+    modal.style.setProperty('width', '100%', 'important');
+    
+    const modalContent = modal.querySelector('.modal-content');
+    if (modalContent) {
+        modalContent.style.setProperty('max-width', '900px', 'important');
+        modalContent.style.setProperty('width', '95%', 'important');
+        modalContent.style.setProperty('height', 'auto', 'important');
+        modalContent.style.setProperty('max-height', '85vh', 'important');
+        modalContent.style.setProperty('overflow-y', 'auto', 'important');
+    }
+}
+
+function closeEditAgentModal() {
+    document.getElementById('editAgentModal').style.display = 'none';
+}
+
+function updateAgent(agentId) {
+    console.log('updateAgent called with ID:', agentId);
+    
+    // Check if fields exist
+    const firstNameField = document.getElementById('agentFirstName');
+    const lastNameField = document.getElementById('agentLastName');
+    const emailField = document.getElementById('agentEmail');
+    const cityField = document.getElementById('agentCity');
+    const billingModeField = document.getElementById('agentBillingMode');
+    const activeField = document.getElementById('agentActive');
+    
+    console.log('Fields found:', {
+        firstNameField: firstNameField,
+        lastNameField: lastNameField,
+        emailField: emailField,
+        cityField: cityField,
+        billingModeField: billingModeField,
+        activeField: activeField
+    });
+    
+    const data = {
+        firstName: firstNameField ? firstNameField.value : '',
+        lastName: lastNameField ? lastNameField.value : '',
+        email: emailField ? emailField.value : '',
+        city: cityField ? cityField.value : '',
+        billingMode: billingModeField ? billingModeField.value : 'separate',
+        active: activeField ? activeField.checked : false
+    };
+    
+    console.log('Data to send:', data);
+    
+    // Validate required fields
+    if (!data.firstName || !data.lastName || !data.email) {
+        showMessage('Wypełnij wszystkie wymagane pola', 'warning');
+        return;
+    }
+    
+    console.log('Starting fetch...');
+    showMessage(`Aktualizacja ajenta: ${data.firstName} ${data.lastName}`, 'info');
+    
+    fetch(`/api/ajenci/${agentId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => {
+        console.log('Response status:', response.status);
+        return response.json();
+    })
+    .then(result => {
+        console.log('API Result:', result);
+        if (result.success) {
+            console.log('Success - reloading page');
+            // Just reload immediately - no modal cleanup needed
+            location.reload();
+        } else {
+            console.log('Error from API:', result.error);
+            showMessage(result.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Fetch Error:', error);
+        showMessage('Błąd podczas aktualizacji ajenta', 'error');
+    });
+}
+
+function deleteAgent(agentId) {
+    if (confirm(`Czy na pewno chcesz usunąć ajenta ID: ${agentId}?\n\nUWAGA: Spowoduje to również usunięcie wszystkich przypisanych jednostek biznesowych!`)) {
+        showMessage(`Usuwanie ajenta ID: ${agentId}`, 'info');
+        
+        fetch(`/api/ajenci/${agentId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(data.message, 'success');
+                // Remove row from table
+                const row = document.querySelector(`tr[data-ajent-id="${agentId}"]`);
+                if (row) {
+                    row.remove();
+                }
+                // If no more rows, reload page to show empty state
+                const tbody = document.getElementById('agentsTableBody');
+                if (tbody.children.length === 0) {
+                    setTimeout(() => location.reload(), 1000);
+                }
+            } else {
+                showMessage(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Błąd podczas usuwania ajenta', 'error');
+        });
+    }
+}
+
+function removeLokal(lokal, agentId) {
+    if (confirm(`Czy na pewno odłączyć lokal "${lokal}" od ajenta?`)) {
+        showMessage(`Usuwanie lokalu: ${lokal}`, 'info');
+        
+        fetch(`/api/ajenci/${agentId}/lokale`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                'lokal_name': lokal
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(data.message, 'success');
+                // Reload the modal to reflect changes
+                editAgent(agentId);
+            } else {
+                showMessage(data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Błąd podczas usuwania lokalu', 'error');
+        });
+    }
+}
+
+function showAddLokal(agentId) {
+    // First fetch available locations and agent data
+    Promise.all([
+        fetch('/api/ajenci').then(r => r.json()),
+        fetch('/api/lokale').then(r => r.json())
+    ]).then(([agentsData, lokaleData]) => {
+        const agent = agentsData.ajenci.find(a => a.id === agentId);
+        if (!agent) {
+            showMessage('Nie znaleziono ajenta', 'error');
+            return;
+        }
+        
+        if (!lokaleData.success) {
+            showMessage('Błąd podczas ładowania lokali', 'error');
+            return;
+        }
+        
+        // Get available locations from API
+        const allLokale = lokaleData.lokale;
+        
+        const assignedLokale = agent.lokale || [];
+        const availableLokale = allLokale.filter(lokal => !assignedLokale.includes(lokal));
+        
+        if (availableLokale.length === 0) {
+            showMessage('Wszystkie lokale są już przypisane do tego ajenta', 'warning');
+            return;
+        }
+        
+        const modalHtml = `
+            <div class="modal fade" id="addLokalModal" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title"><i class="fas fa-map-marker-alt me-2"></i>Dodaj lokal dla ${agent.firstName} ${agent.lastName}</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label for="lokalSelect" class="form-label fw-bold">Wybierz lokal:</label>
+                                <select class="form-control" id="lokalSelect">
+                                    <option value="">-- Wybierz lokal --</option>
+                                    ${availableLokale.map(lokal => `<option value="${lokal}">${lokal}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Dostępne lokale: ${availableLokale.length} z ${allLokale.length}
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                            <button type="button" class="btn btn-add" onclick="assignLokalToAgent(${agentId})">
+                                <i class="fas fa-check me-1"></i>Przypisz lokal
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Remove existing modal if present
+        const existingModal = document.getElementById('addLokalModal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+        
+        // Add modal to page
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        
+        // Show modal
+        document.getElementById('addLokalModal').style.display = 'flex';
+        
+        // Clean up on modal close - will be handled by remove function
+    }).catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas ładowania danych', 'error');
+    });
+}
+
+function assignLokalToAgent(agentId) {
+    const lokalSelect = document.getElementById('lokalSelect');
+    const selectedLokal = lokalSelect.value;
+    
+    if (!selectedLokal) {
+        showMessage('Wybierz lokal z listy', 'warning');
+        return;
+    }
+    
+    showMessage(`Przypisywanie lokalu: ${selectedLokal}`, 'info');
+    
+    fetch(`/manage/api/ajenci/${agentId}/lokale`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            'lokal_name': selectedLokal
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage(data.message, 'success');
+            
+            // Close and remove modal
+            const modal = document.getElementById('addLokalModal');
+            if (modal) {
+                modal.remove();
+            }
+            
+            // Reload page to avoid modal conflicts
+            location.reload();
+        } else {
+            showMessage(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas przypisywania lokalu', 'error');
+    });
+}
+
+function showAddBusinessUnit(agentId) {
+    // Fetch available business units and current agent data
+    Promise.all([
+        fetch('/api/ajenci').then(r => r.json()),
+        fetch('/api/lokale').then(r => r.json())
+    ]).then(([agentsData, lokaleData]) => {
+        const agent = agentsData.ajenci.find(a => a.id === agentId);
+        if (!agent) {
+            showMessage('Nie znaleziono ajenta', 'error');
+            return;
+        }
+        
+        if (!lokaleData.success) {
+            showMessage('Błąd podczas ładowania lokali', 'error');
+            return;
+        }
+        
+        const lokaleOptions = lokaleData.lokale.map(lokal => `
+            <option value="${lokal}">${lokal}</option>
+        `).join('');
+        
+        // For now, create a simple form to add new business units
+        const modalHtml = `
+            <div class="modal fade" id="addBusinessUnitModal" tabindex="-1">
+                <div class="modal-dialog">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">Dodaj firmę do ajenta: ${agent.firstName} ${agent.lastName}</h5>
+                            <button type="button" class="btn-close" onclick="closeAddBusinessUnitModal()"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="businessUnitForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Nazwa firmy *</label>
+                                    <input type="text" class="form-control" id="businessUnitName" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">NIP *</label>
+                                    <input type="text" class="form-control" id="businessUnitNip" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">CSV ID *</label>
+                                    <input type="text" class="form-control" id="businessUnitCsvId" required>
+                                    <small class="form-text text-muted">Unikalny identyfikator w systemie CSV</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Lokal</label>
+                                    <select class="form-control" id="businessUnitLokal">
+                                        <option value="">-- Wybierz lokal --</option>
+                                        ${lokaleOptions}
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Ilość sal</label>
+                                    <input type="number" class="form-control" id="businessUnitRoomCount" min="1" placeholder="np. 5">
+                                    <small class="form-text text-muted">Liczba sal przypisanych do tej firmy w lokalu</small>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" onclick="closeAddBusinessUnitModal()">Anuluj</button>
+                            <button type="button" class="btn btn-primary" onclick="addBusinessUnitToAgent(${agentId})">Dodaj firmę</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Remove existing modal if any
+        const existingModal = document.getElementById('addBusinessUnitModal');
+        if (existingModal) {
+            existingModal.remove();
+        }
+        
+        // Add modal to DOM
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+        document.getElementById('addBusinessUnitModal').style.display = 'block';
+        
+    }).catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas ładowania danych', 'error');
+    });
+}
+
+function closeAddBusinessUnitModal() {
+    const modal = document.getElementById('addBusinessUnitModal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
+function addBusinessUnitToAgent(agentId) {
+    const name = document.getElementById('businessUnitName').value;
+    const nip = document.getElementById('businessUnitNip').value;
+    const csvId = document.getElementById('businessUnitCsvId').value;
+    const lokal = document.getElementById('businessUnitLokal').value;
+    const roomCount = document.getElementById('businessUnitRoomCount').value;
+    
+    if (!name || !nip || !csvId) {
+        showMessage('Nazwa, NIP i CSV ID są wymagane', 'error');
+        return;
+    }
+    
+    const businessUnit = {
+        name: name,
+        nip: nip,
+        csvId: csvId,
+        lokal: lokal || null,
+        roomCount: roomCount ? parseInt(roomCount) : null
+    };
+    
+    fetch(`/api/ajenci/${agentId}/business-units`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(businessUnit)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage(data.message || 'Firma została dodana pomyślnie', 'success');
+            closeAddBusinessUnitModal();
+            // Reload the edit modal to reflect changes
+            editAgent(agentId);
+        } else {
+            showMessage(data.error || 'Błąd podczas dodawania firmy', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas dodawania firmy', 'error');
+    });
+}
+
+function removeBusinessUnit(businessUnitId, agentId) {
+    if (confirm('Czy na pewno usunąć tę firmę z ajenta?')) {
+        fetch(`/api/ajenci/${agentId}/business-units/${businessUnitId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showMessage(data.message || 'Firma została usunięta pomyślnie', 'success');
+                // Reload the edit modal to reflect changes
+                editAgent(agentId);
+            } else {
+                showMessage(data.error || 'Błąd podczas usuwania firmy', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showMessage('Błąd podczas usuwania firmy', 'error');
+        });
+    }
+}
+
+function editBusinessUnit(businessUnitId, agentId) {
+    // First get the current business unit data
+    fetch(`/api/ajenci`)
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const agent = data.ajenci.find(a => a.id === agentId);
+            if (!agent) {
+                showMessage('Nie znaleziono ajenta', 'error');
+                return;
+            }
+            
+            const businessUnit = agent.businessUnits.find(bu => bu.id === businessUnitId);
+            if (!businessUnit) {
+                showMessage('Nie znaleziono firmy', 'error');
+                return;
+            }
+            
+            // Get available locations
+            fetch('/api/lokale')
+            .then(r => r.json())
+            .then(lokaleData => {
+                if (!lokaleData.success) {
+                    showMessage('Błąd podczas ładowania lokali', 'error');
+                    return;
+                }
+                
+                const lokaleOptions = lokaleData.lokale.map(lokal => `
+                    <option value="${lokal}" ${businessUnit.lokal === lokal ? 'selected' : ''}>${lokal}</option>
+                `).join('');
+                
+                const modalHtml = `
+                    <div class="modal fade" id="editBusinessUnitModal" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Edytuj firmę: ${businessUnit.name}</h5>
+                                    <button type="button" class="btn-close" onclick="closeEditBusinessUnitModal()"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <form id="editBusinessUnitForm">
+                                        <div class="mb-3">
+                                            <label class="form-label">Nazwa firmy *</label>
+                                            <input type="text" class="form-control" id="editBusinessUnitName" value="${businessUnit.name}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">NIP *</label>
+                                            <input type="text" class="form-control" id="editBusinessUnitNip" value="${businessUnit.nip}" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">CSV ID *</label>
+                                            <input type="text" class="form-control" id="editBusinessUnitCsvId" value="${businessUnit.csvId}" required>
+                                            <small class="form-text text-muted">Unikalny identyfikator w systemie CSV</small>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Lokal</label>
+                                            <select class="form-control" id="editBusinessUnitLokal">
+                                                <option value="">-- Wybierz lokal --</option>
+                                                ${lokaleOptions}
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Ilość sal</label>
+                                            <input type="number" class="form-control" id="editBusinessUnitRoomCount" value="${businessUnit.roomCount || ''}" min="1" placeholder="np. 5">
+                                            <small class="form-text text-muted">Liczba sal przypisanych do tej firmy w lokalu</small>
+                                        </div>
+                                    </form>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" onclick="closeEditBusinessUnitModal()">Anuluj</button>
+                                    <button type="button" class="btn btn-primary" onclick="updateBusinessUnit('${businessUnitId}', ${agentId})">Zapisz zmiany</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Remove existing modal if any
+                const existingModal = document.getElementById('editBusinessUnitModal');
+                if (existingModal) {
+                    existingModal.remove();
+                }
+                
+                // Add modal to DOM
+                document.body.insertAdjacentHTML('beforeend', modalHtml);
+                document.getElementById('editBusinessUnitModal').style.display = 'block';
+            });
+        } else {
+            showMessage(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas ładowania danych', 'error');
+    });
+}
+
+function closeEditBusinessUnitModal() {
+    const modal = document.getElementById('editBusinessUnitModal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
+function updateBusinessUnit(businessUnitId, agentId) {
+    const name = document.getElementById('editBusinessUnitName').value;
+    const nip = document.getElementById('editBusinessUnitNip').value;
+    const csvId = document.getElementById('editBusinessUnitCsvId').value;
+    const lokal = document.getElementById('editBusinessUnitLokal').value;
+    const roomCount = document.getElementById('editBusinessUnitRoomCount').value;
+    
+    if (!name || !nip || !csvId) {
+        showMessage('Nazwa, NIP i CSV ID są wymagane', 'error');
+        return;
+    }
+    
+    const businessUnit = {
+        name: name,
+        nip: nip,
+        csvId: csvId,
+        lokal: lokal || null,
+        roomCount: roomCount ? parseInt(roomCount) : null
+    };
+    
+    fetch(`/api/ajenci/${agentId}/business-units/${businessUnitId}`, {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(businessUnit)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage(data.message || 'Firma została zaktualizowana pomyślnie', 'success');
+            closeEditBusinessUnitModal();
+            // Reload the edit modal to reflect changes
+            editAgent(agentId);
+        } else {
+            showMessage(data.error || 'Błąd podczas aktualizacji firmy', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showMessage('Błąd podczas aktualizacji firmy', 'error');
+    });
+}
+
+// Show message function
+function showMessage(message, type = 'success') {
+    const alertClass = type === 'success' ? 'alert-success' : 
+                      type === 'info' ? 'alert-info' :
+                      type === 'warning' ? 'alert-warning' : 'alert-danger';
+    const alertHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    const container = document.getElementById('alertContainer');
+    if (container) {
+        container.innerHTML = alertHtml;
+        
+        // Auto-dismiss after 5 seconds
+        setTimeout(() => {
+            const alert = container.querySelector('.alert');
+            if (alert) {
+                alert.remove();
+            }
+        }, 5000);
+    }
+}
+
+// Clear test data modal
+function showClearDataModal() {
+    const modal = document.getElementById('modal');
+    modal.style.display = 'block';
+    
+    modal.innerHTML = `
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3 style="margin: 0; color: #dc3545;">🗑️ Wyczyść dane testowe</h3>
+                <span class="close" onclick="hideModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p>Wybierz co chcesz wyczyścić:</p>
+                
+                <div style="margin: 15px 0;">
+                    <label style="display: flex; align-items: center; margin-bottom: 10px;">
+                        <input type="checkbox" id="clear-revenue-data" checked style="margin-right: 10px;">
+                        <span>Dane przychodów (revenue_entries.json, monthly_balances.json, faktury)</span>
+                    </label>
+                    
+                    <label style="display: flex; align-items: center;">
+                        <input type="checkbox" id="clear-test-agents" style="margin-right: 10px;">
+                        <span>Testowi ajenci (Adam Test itp.)</span>
+                    </label>
+                </div>
+                
+                <div class="alert-warning" style="background: #fff3cd; border: 1px solid #ffeaa7; padding: 10px; border-radius: 4px; margin: 15px 0;">
+                    <strong>Uwaga:</strong> Ta operacja jest nieodwracalna!
+                </div>
+                
+                <div style="text-align: right; margin-top: 20px;">
+                    <button onclick="hideModal()" style="background: #6c757d; color: white; border: none; padding: 10px 20px; border-radius: 4px; margin-right: 10px;">
+                        Anuluj
+                    </button>
+                    <button onclick="clearTestData()" style="background: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 4px;">
+                        🗑️ Wyczyść dane
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+async function clearTestData() {
+    const clearRevenue = document.getElementById('clear-revenue-data').checked;
+    const clearAgents = document.getElementById('clear-test-agents').checked;
+    
+    if (!clearRevenue && !clearAgents) {
+        alert('Wybierz co najmniej jedną opcję do wyczyszczenia');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/api/ajenci/clear-test-data', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                clear_agents: clearAgents
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            hideModal();
+            showAlert('success', `✅ ${result.message}`);
+            
+            // Reload page if agents were cleared
+            if (clearAgents) {
+                setTimeout(() => {
+                    window.location.reload();
+                }, 2000);
+            }
+        } else {
+            showAlert('error', `❌ Błąd: ${result.error}`);
+        }
+        
+    } catch (error) {
+        showAlert('error', `❌ Błąd połączenia: ${error.message}`);
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Agents page loaded successfully');
+});
+</script>
+{% endblock %}

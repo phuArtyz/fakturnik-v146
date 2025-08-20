@@ -481,7 +481,7 @@ def get_categories():
         if not g.get('user'):
             return jsonify({'error': 'Brak autoryzacji'}), 401
             
-        from services.system_memory_wrapper import get_system_memory
+        from services.system_memory import get_system_memory
         memory = get_system_memory()
         categories = memory.get_kategorie()
         
@@ -505,7 +505,7 @@ def get_locations():
         if not g.get('user'):
             return jsonify({'error': 'Brak autoryzacji'}), 401
             
-        from services.system_memory_wrapper import get_system_memory
+        from services.system_memory import get_system_memory
         memory = get_system_memory()
         locations = memory.get_lokale()
         
@@ -1096,4 +1096,94 @@ def sync_to_sheets():
         return jsonify({
             'success': False,
             'error': f'Błąd synchronizacji: {str(e)}'
+        }), 500
+
+# === USER VIEWS ENDPOINTS ===
+
+@api_v2_bp.route('/user/views', methods=['GET'])
+def get_user_views():
+    """Get all views for the current user"""
+    try:
+        user = get_current_user()
+        user_id = user['username']
+        
+        db_service = get_database_service()
+        views = db_service.get_user_views(user_id)
+        
+        return jsonify({
+            'success': True,
+            'views': views
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Error getting user views: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@api_v2_bp.route('/user/views', methods=['POST'])
+def save_user_view():
+    """Save a new view for the current user"""
+    try:
+        user = get_current_user()
+        user_id = user['username']
+        
+        data = request.get_json()
+        view_name = data.get('name')
+        view_config = data.get('config')
+        
+        if not view_name or not view_config:
+            return jsonify({
+                'success': False,
+                'error': 'Brak nazwy widoku lub konfiguracji'
+            }), 400
+        
+        db_service = get_database_service()
+        success = db_service.save_user_view(user_id, view_name, view_config)
+        
+        if success:
+            return jsonify({
+                'success': True,
+                'message': f'Widok "{view_name}" został zapisany'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Błąd zapisu widoku'
+            }), 500
+        
+    except Exception as e:
+        logger.error(f"❌ Error saving user view: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+@api_v2_bp.route('/user/views/<view_name>', methods=['DELETE'])
+def delete_user_view(view_name):
+    """Delete a user's view"""
+    try:
+        user = get_current_user()
+        user_id = user['username']
+        
+        db_service = get_database_service()
+        success = db_service.delete_user_view(user_id, view_name)
+        
+        if success:
+            return jsonify({
+                'success': True,
+                'message': f'Widok "{view_name}" został usunięty'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Widok nie został znaleziony'
+            }), 404
+        
+    except Exception as e:
+        logger.error(f"❌ Error deleting user view: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
         }), 500

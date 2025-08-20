@@ -1,12 +1,103 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Zarządzanie użytkownikami</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global-table-fix.css') }}?v=1.0.0">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
 
-<!-- Force cache refresh with timestamp -->
-<!-- Cache-Buster: {{ timestamp() }} -->
+        /* ✅ PERFECT PATTERN: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
 
-{% block title %}Zarządzanie użytkownikami{% endblock %}
+        .page-content {
+            padding: 20px;
+            margin-top: 20px; /* Bezpieczny margin */
+        }
 
-{% block extra_css %}
-<style>
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.secondary {
+            background: #6563E3;
+        }
+
+        .google-btn.secondary:hover {
+            background: #5859A3;
+        }
+
+        /* ✅ PERFECT PATTERN: Szare nagłówki z zieloną linią */
+        .table thead th {
+            background-color: #f8f9fa !important;
+            color: #495057 !important;
+            font-weight: 600 !important;
+            border-bottom: 3px solid #AFD117 !important;
+            font-size: 12px !important;
+            padding: 8px 12px !important;
+        }
+
+        .table td {
+            font-size: 12px !important;
+            padding: 8px 12px !important;
+        }
 .table-container {
     background: #ffffff;
     border-radius: 10px;
@@ -98,22 +189,30 @@
 .text-muted {
     color: #6c757d;
 }
-</style>
-{% endblock %}
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
 
-{% block content %}
-<div class="container">
-    <div class="manage-header">
-        <h1>👥 Zarządzanie użytkownikami</h1>
+    <!-- ✅ PERFECT PATTERN: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-users"></i> Zarządzanie użytkownikami
+        </div>
         <div class="header-actions">
-            <a href="{{ url_for('manage.add_user') }}" class="btn btn-success">
-                <span>➕</span> Dodaj użytkownika
+            <a href="{{ url_for('manage.add_user') }}" class="google-btn">
+                <i class="fas fa-plus"></i> Dodaj użytkownika
             </a>
-            <a href="{{ url_for('manage.manage_index') }}" class="btn btn-secondary">
-                <span>🔙</span> Powrót
+            <a href="{{ url_for('manage.manage_index') }}" class="google-btn secondary">
+                <i class="fas fa-arrow-left"></i> Powrót
             </a>
         </div>
-    </div>
+    </header>
+
+    <!-- ✅ PERFECT PATTERN: Page Content -->
+    <main class="page-content">
+        <div class="container-fluid">
 
     <!-- Flash Messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
@@ -127,8 +226,10 @@
     {% endwith %}
 
     <!-- Users Table -->
-    <div class="table-container">
-        <table class="data-table">
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
             <thead>
                 <tr>
                     <th>Username</th>
@@ -196,9 +297,12 @@
                 </tr>
                 {% endfor %}
             </tbody>
-        </table>
+                </table>
+            </div>
+        </div>
     </div>
-</div>
+        </div>
+    </main>
 
 <style>
 .manage-header {
@@ -457,5 +561,11 @@ window.onclick = function(event) {
         closeModal();
     }
 }
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
 </script>
-{% endblock %}
+</body>
+</html>

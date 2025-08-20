@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fakturnik - Edytor Faktur</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=1.0.3">
+    <style>
+        @font-face {
+            font-family: 'TransformaSans';
+            src: url('{{ url_for("static", filename="fonts/TransformaSans-Variable.ttf") }}') format('truetype');
+            font-weight: 100 900;
+            font-style: normal;
+        }
+        
+        body, p, h1, h2, h3, h4, h5, h6, span, div, input, button, select, textarea, label {
+            font-family: 'TransformaSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+        }
+        
+        i {
+            font-family: "Font Awesome 6 Free" !important;
+            font-weight: 900 !important;
+        }
+
+        /* ✅ NEW UI: Header jako element strony */
+        .page-header {
+            background: #143134; /* Ciemny kolor jak sidebar */
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .page-content {
+            padding: 0;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+            transition: margin-right 0.3s ease;
+        }
+
+        .page-content.preview-active {
+            margin-right: 450px; /* Space for preview panel */
+        }
+        
+        /* Better responsive layout when preview is active */
+        .page-content.preview-active .editor-form {
+            max-width: calc(100vw - 490px); /* Account for preview width + margin + safety */
+            width: 100%;
+            box-sizing: border-box;
+            margin-right: 15px; /* Extra safety margin */
+        }
+
+        .header-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-badge {
+            background: rgba(175, 209, 23, 0.2);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid rgba(175, 209, 23, 0.3);
+        }
+
+        /* Enhanced Buttons */
+        .google-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .google-btn:hover {
+            background: #9BC015;
+            color: white;
+            transform: translateY(-1px);
+            text-decoration: none;
+        }
+
+        .google-btn.secondary {
+            background: #6c757d;
+        }
+
+        .google-btn.preview {
+            background: #374151;
+            border: 1px solid #4b5563;
+        }
+
+        .google-btn.preview:hover {
+            background: #4b5563;
+            border-color: #AFD117;
+        }
+
+        /* ✅ SIDE-BY-SIDE PREVIEW PANEL - Fixed position on right */
+        .preview-panel {
+            position: fixed;
+            height: calc(100vh - 80px);
+            width: 450px;
+            top: 80px;
+            right: -450px; /* Hidden by default */
+            z-index: 1000;
+            background: white;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-panel.active {
+            right: 0; /* Show panel */
+        }
+
+        .preview-header {
+            flex-shrink: 0;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+            background: #143134;
+            color: white;
+            border-bottom: 1px solid #374151;
+        }
+
+        .preview-title {
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .preview-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zoom-btn, .close-btn {
+            background: transparent;
+            border: 1px solid #4b5563;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 12px;
+        }
+
+        .zoom-btn:hover {
+            background: #374151;
+            border-color: #AFD117;
+        }
+
+        .close-btn:hover {
+            background: #ef4444;
+            border-color: #ef4444;
+        }
+
+        .zoom-level {
+            color: #AFD117;
+            font-weight: 600;
+            min-width: 50px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .preview-container {
+            flex: 1;
+            overflow: hidden;
+            background: #374151;
+            position: relative;
+            cursor: grab;
+        }
+
+        .preview-container.dragging {
+            cursor: grabbing;
+        }
+
+        .preview-viewport {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .preview-content {
+            transform-origin: center center;
+            transition: transform 0.2s ease;
+        }
+
+        .preview-content iframe,
+        .preview-content img {
+            display: block;
+            max-width: none;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            user-select: none;
+        }
+
+        /* Enhanced Form Layout */
+        .editor-form {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            overflow-x: hidden; /* Prevent horizontal overflow */
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        /* Original grid layouts from working editor - IMPROVED RESPONSIVE */
+        .grid-3-uneven {
+            grid-template-columns: 2fr 1.5fr 1.5fr;
+        }
+
+        .grid-3-custom {
+            grid-template-columns: 2fr 1.5fr 1fr;
+        }
+
+        .grid-2-uneven {
+            grid-template-columns: 2.5fr 2.5fr; /* More balanced kontrahent vs przedmiot */
+        }
+
+        .grid-4-amounts {
+            grid-template-columns: 1fr 1fr 1fr 1fr; /* Fixed: Equal columns for better responsive */
+        }
+
+        .grid-2 {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .grid-2-equal {
+            grid-template-columns: 40% 60%;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #AFD117;
+            box-shadow: 0 0 0 3px rgba(175, 209, 23, 0.1);
+        }
+
+        /* Ensure waluta field has proper width */
+        #waluta {
+            min-width: 100px !important;
+            width: 100% !important;
+        }
+
+        /* Checkboxes styling */
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            margin: 0;
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Form actions */
+        .form-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .save-btn {
+            background: #AFD117;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 15px;
+        }
+
+        .save-btn:hover {
+            background: #9BC015;
+            transform: translateY(-1px);
+        }
+
+        .save-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        /* Success/Error messages */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        /* Hidden state */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive adjustments for preview active */
+        @media (max-width: 1400px) {
+            .page-content.preview-active .grid-2-uneven {
+                grid-template-columns: 45% 55% !important; /* Przedmiot gets priority */
+            }
+            
+            .page-content.preview-active .grid-4-amounts {
+                grid-template-columns: 28% 28% 28% 16% !important; /* Better balanced */
+            }
+            
+            .page-content.preview-active .grid-2-equal {
+                grid-template-columns: 32% 68% !important; /* More space for numer konta */
+            }
+        }
+        
+        @media (max-width: 1200px) {
+            .grid-3-uneven,
+            .grid-3-custom {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .grid-4-amounts {
+                grid-template-columns: 1fr 1fr !important; /* 2x2 grid */
+            }
+            
+            .grid-2-equal {
+                grid-template-columns: 1fr !important; /* Stack vertically */
+            }
+
+            .preview-panel {
+                width: 350px;
+            }
+
+            .page-content.preview-active {
+                margin-right: 350px;
+            }
+            
+            .page-content.preview-active .editor-form {
+                max-width: calc(100vw - 370px);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .grid-3-uneven,
+            .grid-3-custom,
+            .grid-2-uneven,
+            .grid-4-amounts,
+            .grid-2,
+            .grid-2-equal {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-actions {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .preview-panel {
+                width: 100%;
+                right: -100%;
+            }
+
+            .page-content.preview-active {
+                margin-right: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Unified Sidebar -->
+    {% include 'includes/sidebar.html' %}
+
+    <!-- ✅ NEW: Page Header -->
+    <header class="page-header">
+        <div class="header-title">
+            <i class="fas fa-edit"></i> 
+            <span>Edytor Faktur</span>
+            <div class="header-status" id="headerStatus" style="display: none;">
+                <span class="status-badge" id="lpStatus">LP: AUTO</span>
+                <span class="status-badge" id="batchStatus" style="display: none;">📄 1 z 2</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="google-btn preview" id="previewToggle">
+                <i class="fas fa-eye"></i> Podgląd
+            </button>
+            <a href="https://docs.google.com/spreadsheets/d/1DWhiwdK9DpfHvTMohf6FpazLCy7RYhJagxzqAFt0CxE" target="_blank" class="google-btn secondary">
+                <i class="fas fa-table"></i> Sheets
+            </a>
+            <a href="https://drive.google.com/drive/folders/1Q8AFqUy2KL4P-w9bAn-d7kUtZ-LuQsIM" target="_blank" class="google-btn secondary">
+                <i class="fas fa-folder"></i> Drive
+            </a>
+        </div>
+    </header>
+
+    <!-- ✅ NEW: Page Content with side-by-side layout -->
+    <main class="page-content" id="pageContent">
+        <!-- Success/Error Messages -->
+        <div id="alertContainer" style="margin: 20px;"></div>
+
+        <!-- Editor Form -->
+        <div class="editor-form">
+            <form id="invoiceForm">
+                <!-- Hidden fields for system data -->
+                <input type="hidden" id="temp_file_path" name="temp_file_path">
+                <input type="hidden" id="original_filename" name="original_filename">
+                <input type="hidden" id="currency" name="currency" value="PLN">
+                <input type="hidden" id="exchange_rate" name="exchange_rate" value="1.0">
+                <input type="hidden" id="lp" name="lp">
+                <!-- 🔧 SERENA: Source for dropzone workflow -->
+                <input type="hidden" id="source" name="source">
+                <!-- 🔧 SERENA: File ID for dropzone workflow -->
+                <input type="hidden" id="file_id" name="file_id">
+
+                <!-- WIERSZ 1: Typ, Status płatności, Termin (3 kolumny nierówne) -->
+                <div class="form-grid grid-3-uneven">
+                    <div class="form-group">
+                        <label for="typ">🏷️ Typ dokumentu</label>
+                        <select id="typ" name="typ" required>
+                            {% for typ in typy_dokumentow %}
+                                {% if typ == 'Faktura' %}
+                                    <option value="{{ typ }}" selected>📄 {{ typ }}</option>
+                                {% elif typ == 'Faktura uproszczona' %}
+                                    <option value="{{ typ }}">🆕 {{ typ }}</option>
+                                {% elif typ == 'Proforma' %}
+                                    <option value="{{ typ }}">📋 {{ typ }}</option>
+                                {% else %}
+                                    <option value="{{ typ }}">{{ typ }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status_platnosci">💸 Status płatności</label>
+                        <select id="status_platnosci" name="status_platnosci" required>
+                            <option value="Nieopłacona" selected>🔴 Nieopłacona</option>
+                            <option value="Częściowo opłacona">🟡 Częściowo opłacona</option>
+                            <option value="Opłacona">🟢 Opłacona</option>
+                            <option value="Anulowana">🔴 Anulowana</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="termin_platnosci">⏰ Termin płatności</label>
+                        <input type="date" id="termin_platnosci" name="termin_platnosci">
+                    </div>
+                </div>
+
+                <!-- WIERSZ 2: Numer faktury, Data wystawienia, NIP -->
+                <div class="form-grid grid-3-custom">
+                    <div class="form-group">
+                        <label for="numer_faktury">🔢 Numer faktury</label>
+                        <input type="text" id="numer_faktury" name="numer_faktury" required placeholder="FAK/001/2024">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="data_wystawienia">📅 Data wystawienia</label>
+                        <input type="date" id="data_wystawienia" name="data_wystawienia" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nip">🏢 NIP</label>
+                        <input type="text" id="nip" name="nip" pattern="[0-9]{10}" maxlength="15" placeholder="1234567890">
+                    </div>
+                </div>
+
+                <!-- WIERSZ 3: Kontrahent i Przedmiot -->
+                <div class="form-grid grid-2-uneven">
+                    <div class="form-group">
+                        <label for="kontrahent">🏪 Kontrahent</label>
+                        <input type="text" id="kontrahent" name="kontrahent" required placeholder="Nazwa firmy lub osoby">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="przedmiot">📝 Przedmiot faktury</label>
+                        <input type="text" id="przedmiot" name="przedmiot" placeholder="Opis usług lub towarów...">
+                    </div>
+                </div>
+
+                <!-- WIERSZ 4: Kwoty i Waluta -->
+                <div class="form-grid grid-4-amounts" style="display: grid !important; grid-template-columns: 26% 26% 26% 18% !important; gap: 15px !important;">
+                    <div class="form-group">
+                        <label for="kwota_netto">💰 Netto (PLN)</label>
+                        <input type="number" id="kwota_netto" name="kwota_netto" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="vat">🧾 VAT (PLN)</label>
+                        <input type="number" id="vat" name="vat" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="brutto">💳 Brutto (PLN)</label>
+                        <input type="number" id="brutto" name="brutto" step="0.01" min="0" placeholder="0.00">
+                    </div>
+
+                    <div class="form-group" style="flex: 1 !important; min-width: 0 !important;">
+                        <label for="waluta">💱 Waluta</label>
+                        <select id="waluta" name="waluta" required style="width: 100% !important; min-width: 120px !important;">
+                            <option value="PLN" selected>PLN</option>
+                            <option value="USD">USD</option>
+                            <option value="EUR">EUR</option>
+                            {% for currency in supported_currencies %}
+                                {% if currency not in ['PLN', 'USD', 'EUR'] %}
+                                    <option value="{{ currency }}">{{ currency }}</option>
+                                {% endif %}  
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- WIERSZ 5: Typ kosztu i Kategoria -->
+                <div class="form-grid grid-2">
+                    <div class="form-group">
+                        <label for="typ_kosztu">⚡ Typ kosztu</label>
+                        <select id="typ_kosztu" name="typ_kosztu" required>
+                            <option value="Zmienny">⚡ Zmienny</option>
+                            <option value="Stały">🔒 Stały</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="kategoria">📂 Kategoria</label>
+                        <select id="kategoria" name="kategoria" required>
+                            <option value="">Wybierz kategorię</option>
+                            {% for kategoria in kategorie %}
+                                {% if kategoria.name %}
+                                    <option value="{{ kategoria.name }}">{{ kategoria.name }}</option>
+                                {% else %}
+                                    <option value="{{ kategoria }}">{{ kategoria }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- WIERSZ 6: Lokalizacja i Numer konta -->
+                <div class="form-grid grid-2-equal">
+                    <div class="form-group">
+                        <label for="lokal">📍 Lokalizacja</label>
+                        <select id="lokal" name="lokal" required>
+                            <option value="">Wybierz lokalizację</option>
+                            {% for lokal in lokale %}
+                                {% if lokal.nazwa %}
+                                    <option value="{{ lokal.nazwa }}">{{ lokal.nazwa }}</option>
+                                {% else %}
+                                    <option value="{{ lokal }}">{{ lokal }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="numer_konta">🏦 Numer konta</label>
+                        <input type="text" id="numer_konta" name="numer_konta" maxlength="28" placeholder="PL12345678901234567890123456">
+                    </div>
+                </div>
+
+                <!-- CHECKBOXES I PRZYCISKI -->
+                <div class="form-actions">
+                    <div>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="sendToSaldeo" name="send_to_saldeo" checked>
+                            <span>📧 Wyślij do Saldeo po zapisie</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="potwierdzenieCheckbox" onchange="handlePotwierdzenieChange()">
+                            <span>📧 Wyślij potwierdzenie płatności</span>
+                        </label>
+                        <div id="potwierdzenieEmailContainer" style="display: none; margin-left: 22px; margin-top: 8px;">
+                            <input type="email" id="potwierdzenieEmail"
+                                   placeholder="Email do potwierdzenia (np. kontrahent@firma.pl)"
+                                   onblur="document.getElementById('potwierdzenie').value = this.value"
+                                   style="font-size: 12px; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px; width: 280px;">
+                        </div>
+                        <input type="hidden" id="potwierdzenie" name="potwierdzenie" value="">
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px;">
+                        <button type="button" class="btn-secondary" id="resetBtn">🔄 Reset</button>
+                        <button type="submit" class="save-btn" id="saveBtn">💾 Zapisz fakturę</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- ✅ SIDE PREVIEW PANEL (fixed right) -->
+    <div class="preview-panel" id="previewPanel">
+        <div class="preview-header">
+            <span class="preview-title">
+                <i class="fas fa-file-alt"></i> Podgląd dokumentu
+            </span>
+            <div class="preview-controls">
+                <button class="zoom-btn" id="zoomOutBtn" title="Oddal">−</button>
+                <span class="zoom-level" id="zoomLevel">100%</span>
+                <button class="zoom-btn" id="zoomInBtn" title="Przybliż">+</button>
+                <button class="zoom-btn" id="fitBtn" title="Dopasuj">📐</button>
+                <button class="close-btn" id="closePreviewBtn" title="Zamknij">×</button>
+            </div>
+        </div>
+        <div class="preview-container" id="previewContainer">
+            <div class="preview-viewport" id="previewViewport">
+                <div class="preview-content" id="previewContent">
+                    <div id="previewPlaceholder" style="text-align: center; color: #6c757d; padding: 40px;">
+                        <i class="fas fa-file-alt fa-3x mb-3"></i><br>
+                        Podgląd dokumentu pojawi się tutaj
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=1.0.0"></script>
+    
+    <!-- 🎭 SERENA: Elegant Save Modal Scripts -->
+    <script src="{{ url_for('static', filename='js/elegant-save-modal.js') }}?v=1.0.0"></script>
+    
+    <!-- 🔍 SERENA: Debug modal loading -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                if (window.elegantSaveModal) {
+                }
+                
+                if (window.enhancedSaveIntegration) {
+                }
+            }, 500);
+        });
+    </script>
+    
+    <script>
+        // Global variables
+        let currentZoom = 1;
+        let currentRotation = 0;
+        let isDragging = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let translateX = 0;
+        let translateY = 0;
+        let previewElement = null;
+        let currentPreviewFile = null;
+
+        // Enhanced preview with drag & zoom
+        function togglePreview() {
+            const pageContent = document.getElementById('pageContent');
+            const previewPanel = document.getElementById('previewPanel');
+            
+            if (previewPanel.classList.contains('active')) {
+                // Hide preview
+                previewPanel.classList.remove('active');
+                pageContent.classList.remove('preview-active');
+            } else {
+                // Show preview
+                previewPanel.classList.add('active');
+                pageContent.classList.add('preview-active');
+                loadPreview();
+            }
+        }
+
+        function closePreview() {
+            const pageContent = document.getElementById('pageContent');
+            const previewPanel = document.getElementById('previewPanel');
+            previewPanel.classList.remove('active');
+            pageContent.classList.remove('preview-active');
+        }
+
+        function adjustZoom(delta) {
+            currentZoom += delta;
+            currentZoom = Math.max(0.25, Math.min(5, currentZoom));
+            updatePreviewTransform();
+            updateZoomDisplay();
+        }
+
+        function fitToWidth() {
+            currentZoom = 1;
+            translateX = 0;
+            translateY = 0;
+            updatePreviewTransform();
+            updateZoomDisplay();
+        }
+
+        function updatePreviewTransform() {
+            if (previewElement) {
+                const transform = `translate(${translateX}px, ${translateY}px) scale(${currentZoom}) rotate(${currentRotation}deg)`;
+                previewElement.style.transform = transform;
+            }
+        }
+
+        function updateZoomDisplay() {
+            const zoomPercentage = Math.round(currentZoom * 100) + '%';
+            const zoomLevel = document.getElementById('zoomLevel');
+            if (zoomLevel) zoomLevel.textContent = zoomPercentage;
+        }
+
+        // Enhanced drag functionality
+        function initializeDragHandlers() {
+            const previewContainer = document.getElementById('previewContainer');
+            
+            if (!previewContainer) return;
+
+            previewContainer.addEventListener('mousedown', startDrag);
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('mouseup', endDrag);
+            previewContainer.addEventListener('wheel', handleWheel);
+        }
+
+        function startDrag(e) {
+            isDragging = true;
+            dragStartX = e.clientX - translateX;
+            dragStartY = e.clientY - translateY;
+            document.getElementById('previewContainer').classList.add('dragging');
+            e.preventDefault();
+        }
+
+        function drag(e) {
+            if (!isDragging) return;
+            translateX = e.clientX - dragStartX;
+            translateY = e.clientY - dragStartY;
+            updatePreviewTransform();
+            e.preventDefault();
+        }
+
+        function endDrag(e) {
+            if (isDragging) {
+                isDragging = false;
+                document.getElementById('previewContainer').classList.remove('dragging');
+            }
+        }
+
+        function handleWheel(e) {
+            e.preventDefault();
+            const delta = e.deltaY > 0 ? -0.1 : 0.1;
+            adjustZoom(delta);
+        }
+
+        function loadPreview() {
+            const previewContent = document.getElementById('previewContent');
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+            const source = new URLSearchParams(window.location.search).get('source') || 'upload';
+            const itemId = new URLSearchParams(window.location.search).get('id') || '';
+            
+            // Reset preview state
+            currentZoom = 1;
+            translateX = 0;
+            translateY = 0;
+            updateZoomDisplay();
+            
+            if (!itemId) {
+                previewPlaceholder.innerHTML = '<i class="fas fa-file-alt fa-3x mb-3"></i><br>Brak dokumentu do podglądu';
+                return;
+            }
+            
+            previewPlaceholder.innerHTML = '<i class="fas fa-spinner fa-spin fa-2x"></i><br>Ładowanie podglądu...';
+            
+            // Load preview based on source
+            const apiUrl = `/api/editor-data?source=${source}&id=${itemId}`;
+            const startTime = performance.now();
+            
+            fetch(apiUrl)
+                .then(response => {
+                    const apiTime = performance.now() - startTime;
+                    
+                    if (!response.ok) {
+                        throw new Error(`API failed: ${response.status} ${response.statusText}`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success && data.preview_file) {
+                        currentPreviewFile = data.preview_file;
+                        const filename = currentPreviewFile.includes('/') ? 
+                            currentPreviewFile.split('/').pop() : currentPreviewFile;
+                        const fileUrl = `/preview/${filename}`;
+                        const isImage = filename.match(/\.(jpg|jpeg|png|gif)$/i);
+                        
+                        
+                        // Test if preview URL is accessible
+                        fetch(fileUrl, { method: 'HEAD' })
+                            .then(testResponse => {
+                            })
+                            .catch(testError => {
+                            });
+                        
+                        if (isImage) {
+                            const img = document.createElement('img');
+                            img.src = fileUrl;
+                            img.alt = 'Preview';
+                            img.style.maxWidth = '100%';
+                            img.style.height = 'auto';
+                            
+                            let imageLoadEventFired = false;
+                            let imageErrorEventFired = false;
+                            
+                            img.onload = () => {
+                                imageLoadEventFired = true;
+                                
+                                previewPlaceholder.style.display = 'none';
+                                previewContent.innerHTML = '';
+                                previewContent.appendChild(img);
+                                previewElement = img;
+                                initializeDragHandlers();
+                                
+                            };
+                            
+                            img.onerror = (event) => {
+                                imageErrorEventFired = true;
+                                previewPlaceholder.innerHTML = '<i class="fas fa-exclamation-triangle fa-2x text-danger"></i><br>Błąd ładowania obrazu';
+                            };
+                            
+                            // Monitor image loading
+                            setTimeout(() => {
+                                if (!imageLoadEventFired && !imageErrorEventFired) {
+                                }
+                            }, 3000);
+                            
+                        } else {
+                            // Simple iframe - jak działało w starej wersji
+                            const iframe = document.createElement('iframe');
+                            iframe.src = fileUrl;
+                            iframe.style.width = '100%';
+                            iframe.style.height = 'calc(100vh - 200px)';
+                            iframe.style.border = 'none';
+                            iframe.style.background = 'white';
+                            
+                            iframe.onload = function() {
+                                previewPlaceholder.style.display = 'none';
+                                previewContent.innerHTML = '';
+                                previewContent.appendChild(iframe);
+                                previewElement = iframe;
+                                initializeDragHandlers();
+                            };
+                            
+                            iframe.onerror = function() {
+                                previewPlaceholder.innerHTML = '<i class="fas fa-exclamation-triangle fa-2x text-danger"></i><br>Błąd ładowania dokumentu';
+                            };
+                            
+                            // Monitor iframe loading with detailed checks
+                            let checkCount = 0;
+                            const maxChecks = 10;
+                            const checkInterval = 500;
+                            
+                            const iframeChecker = setInterval(() => {
+                                checkCount++;
+                                
+                                if (iframeLoadEventFired || iframeErrorEventFired || checkCount >= maxChecks) {
+                                    clearInterval(iframeChecker);
+                                    
+                                    if (checkCount >= maxChecks && !iframeLoadEventFired && !iframeErrorEventFired) {
+                                        previewPlaceholder.style.display = 'none';
+                                        previewContent.innerHTML = '';
+                                        previewContent.appendChild(iframe);
+                                        previewElement = iframe;
+                                        initializeDragHandlers();
+                                    }
+                                }
+                            }, checkInterval);
+                        }
+                    } else {
+                        previewPlaceholder.innerHTML = '<i class="fas fa-file-alt fa-3x mb-3"></i><br>Brak podglądu dostępnego';
+                    }
+                })
+                .catch(error => {
+                    previewPlaceholder.innerHTML = '<i class="fas fa-exclamation-triangle fa-2x text-danger"></i><br>Błąd ładowania podglądu';
+                });
+            
+        }
+
+        // Form functionality
+        function loadEditorData() {
+            const source = new URLSearchParams(window.location.search).get('source') || 'upload';
+            const itemId = new URLSearchParams(window.location.search).get('id') || '';
+            
+            if (!itemId) {
+                return;
+            }
+            
+            fetch(`/api/editor-data?source=${source}&id=${itemId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        populateForm(data.data);
+                        updateHeaderStatus(data);
+                        
+                        // Auto-detect paragon with the full data object
+                        setTimeout(() => {
+                            autoDetectParagon(data.data);
+                        }, 100);
+                        
+                        if (data.temp_file_path) {
+                            const tempFileField = document.getElementById('temp_file_path');
+                            if (tempFileField) {
+                                tempFileField.value = data.temp_file_path;
+                            }
+                        }
+                    } else {
+                        showAlert('Błąd ładowania danych faktury', 'error');
+                    }
+                })
+                .catch(error => {
+                    showAlert('Błąd połączenia z serwerem', 'error');
+                });
+        }
+
+        function populateForm(data) {
+            Object.keys(data).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.value = data[key] || '';
+                }
+            });
+            
+            // 🔧 SERENA: Always set source and file_id from URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const source = urlParams.get('source');
+            const id = urlParams.get('id');
+            
+            if (source) {
+                const sourceField = document.getElementById('source');
+                if (sourceField) {
+                    sourceField.value = source;
+                }
+            }
+            
+            if (id && id.startsWith('dropzone_')) {
+                // Extract file_id from dropzone_1AIBjF2-gIjIgyx86kIeWXqkU60JfCCSN
+                const file_id = id.replace('dropzone_', '');
+                const fileIdField = document.getElementById('file_id');
+                if (fileIdField) {
+                    fileIdField.value = file_id;
+                }
+            }
+        }
+
+        function updateHeaderStatus(data) {
+            const headerStatus = document.getElementById('headerStatus');
+            const lpStatus = document.getElementById('lpStatus');
+            
+            if (data.data && data.data.lp) {
+                lpStatus.textContent = `LP: ${data.data.lp}`;
+                headerStatus.style.display = 'block';
+            }
+        }
+
+        function handlePotwierdzenieChange() {
+            const checkbox = document.getElementById('potwierdzenieCheckbox');
+            const emailContainer = document.getElementById('potwierdzenieEmailContainer');
+            const emailInput = document.getElementById('potwierdzenieEmail');
+            
+            if (checkbox.checked) {
+                emailContainer.style.display = 'block';
+                setTimeout(() => emailInput.focus(), 100);
+            } else {
+                emailContainer.style.display = 'none';
+                emailInput.value = '';
+                document.getElementById('potwierdzenie').value = '';
+            }
+        }
+
+        // 🎯 USER SPEC: Function to save ignoring duplicates
+        function saveInvoiceIgnoringDuplicates() {
+            const form = document.getElementById('invoiceForm');
+            const formData = new FormData(form);
+            
+            // Add ignore_duplicates flag
+            formData.append('ignore_duplicates', 'true');
+            
+            
+            // Continue with normal save process
+            saveInvoiceInternal(formData);
+        }
+
+        // Make it globally available for modal
+        window.saveInvoiceIgnoringDuplicates = saveInvoiceIgnoringDuplicates;
+
+        function saveInvoice() {
+            const form = document.getElementById('invoiceForm');
+            const formData = new FormData(form);
+            
+            saveInvoiceInternal(formData);
+        }
+
+        function saveInvoiceInternal(formData) {
+            const saveButton = document.getElementById('saveBtn');
+            
+            saveButton.disabled = true;
+            saveButton.textContent = '💾 Zapisywanie...';
+            
+            // 🎭 SERENA: Show elegant modal at the beginning if available
+            if (window.elegantSaveModal && typeof window.elegantSaveModal.show === 'function') {
+                window.elegantSaveModal.show();
+                
+                // Start progress simulation
+                setTimeout(() => {
+                    if (window.elegantSaveModal.updateProgress) {
+                        window.elegantSaveModal.updateProgress('local_db', 'active', 'Zapisywanie do bazy lokalnej...');
+                    }
+                }, 200);
+                
+                setTimeout(() => {
+                    if (window.elegantSaveModal.updateProgress) {
+                        window.elegantSaveModal.updateProgress('local_db', 'completed');
+                        window.elegantSaveModal.updateProgress('google_sheets', 'active', 'Zapisywanie do Google Sheets...');
+                    }
+                }, 800);
+                
+                setTimeout(() => {
+                    if (window.elegantSaveModal.updateProgress) {
+                        window.elegantSaveModal.updateProgress('google_sheets', 'completed');
+                        window.elegantSaveModal.updateProgress('google_drive', 'active', 'Przesyłanie do Google Drive...');
+                    }
+                }, 1500);
+            }
+            
+            fetch('/save_v105', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // 🎭 SERENA: Complete progress and show success
+                    if (window.elegantSaveModal && typeof window.elegantSaveModal.showSuccess === 'function') {
+                        // Complete remaining steps
+                        setTimeout(() => {
+                            if (window.elegantSaveModal.updateProgress) {
+                                window.elegantSaveModal.updateProgress('google_drive', 'completed');
+                                window.elegantSaveModal.updateProgress('saldeo', 'active', 'Finalizowanie...');
+                            }
+                        }, 100);
+                        
+                        setTimeout(() => {
+                            if (window.elegantSaveModal.updateProgress) {
+                                window.elegantSaveModal.updateProgress('saldeo', 'completed');
+                            }
+                            
+                            // Show final success
+                            setTimeout(() => {
+                                window.elegantSaveModal.showSuccess({
+                                    message: 'Faktura zapisana pomyślnie!',
+                                    lp: data.lp || data.lp_number || 'N/A',
+                                    invoice_number: data.invoice_number || data.numer_faktury || 'N/A', 
+                                    processing_time: data.processing_time || 'N/A'
+                                });
+                            }, 300);
+                        }, 500);
+                    } else {
+                        showAlert('Faktura została zapisana pomyślnie', 'success');
+                    }
+                    
+                    // Handle dropzone finalization - no need for confirm() since modal has action buttons
+                    const source = new URLSearchParams(window.location.search).get('source');
+                    if (source === 'dropzone') {
+                        // The elegant modal's action buttons will handle navigation to table/dropzone
+                    }
+                } else {
+                    // 🎯 USER SPEC: Check if this is a duplicate error
+                    if (data.show_duplicates_modal && data.duplicates) {
+                        
+                        if (window.elegantSaveModal && typeof window.elegantSaveModal.showDuplicate === 'function') {
+                            // Get current form data for comparison
+                            const currentInvoice = {
+                                kontrahent: document.getElementById('kontrahent')?.value || '',
+                                numer_faktury: document.getElementById('numer_faktury')?.value || '',
+                                kwota_brutto: document.getElementById('brutto')?.value || '0',
+                                typ: document.getElementById('typ')?.value || 'Faktura'
+                            };
+                            
+                            window.elegantSaveModal.showDuplicate({
+                                duplicates: data.duplicates,
+                                error: data.error,
+                                duplicate_type: data.duplicate_type,
+                                recommended_action: data.recommended_action,
+                                currentInvoice: currentInvoice
+                            });
+                        } else {
+                            // Fallback for old system
+                            showAlert(data.error || 'Znaleziono duplikaty', 'warning');
+                        }
+                    } else {
+                        // Regular error handling
+                        if (window.elegantSaveModal && typeof window.elegantSaveModal.showError === 'function') {
+                            window.elegantSaveModal.showError({
+                                message: data.error || 'Błąd zapisu faktury',
+                                details: data.details || ''
+                            });
+                        } else {
+                            showAlert(data.error || 'Błąd zapisu faktury', 'error');
+                            }
+                    }
+                }
+            })
+            .catch(error => {
+                showAlert('Błąd połączenia z serwerem', 'error');
+            })
+            .finally(() => {
+                saveButton.disabled = false;
+                saveButton.textContent = '💾 Zapisz fakturę';
+            });
+        }
+
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `<i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i> ${message}`;
+            
+            alertContainer.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+
+        // Handle document type change for paragon functionality
+        function handleTypChange() {
+            const typSelect = document.getElementById('typ');
+            const statusSelect = document.getElementById('status_platnosci');
+            const terminInput = document.getElementById('termin_platnosci');
+            const terminGroup = terminInput?.closest('.form-group');
+            const numerKontaInput = document.getElementById('numer_konta');
+            const numerKontaGroup = numerKontaInput?.closest('.form-group');
+            
+            if (typSelect && typSelect.value) {
+                const isParagon = typSelect.value === 'Paragon' || 
+                                 typSelect.value === 'Faktura uproszczona' ||
+                                 typSelect.value.toLowerCase().includes('paragon');
+                
+                if (isParagon) {
+                    // Auto-configure paragon settings
+                    if (statusSelect) {
+                        statusSelect.value = 'Opłacona';
+                    }
+                    
+                    // Hide payment term field
+                    if (terminGroup) {
+                        terminGroup.style.display = 'none';
+                    }
+                    
+                    // Hide bank account field
+                    if (numerKontaGroup) {
+                        numerKontaGroup.style.display = 'none';
+                    }
+                    if (numerKontaInput) {
+                        numerKontaInput.value = ''; // Clear bank account
+                    }
+                    
+                } else {
+                    // Show fields for regular invoices
+                    if (terminGroup) {
+                        terminGroup.style.display = 'block';
+                    }
+                    if (numerKontaGroup) {
+                        numerKontaGroup.style.display = 'block';
+                    }
+                    
+                    // Reset status to default for non-paragon
+                    if (statusSelect && statusSelect.value === 'Opłacona') {
+                        statusSelect.value = 'Nieopłacona';
+                    }
+                    
+                }
+            }
+        }
+        
+        // Auto-detect paragon and apply settings
+        function autoDetectParagon(data) {
+            
+            if (data && (data.is_paragon || data.typ === 'Paragon' || data.typ === 'Faktura uproszczona')) {
+                const typSelect = document.getElementById('typ');
+                
+                if (typSelect) {
+                    
+                    // Set document type to paragon
+                    if (data.typ === 'Paragon' || data.is_paragon) {
+                        typSelect.value = 'Paragon';
+                    } else if (data.typ === 'Faktura uproszczona') {
+                        typSelect.value = 'Faktura uproszczona';
+                    }
+                    
+                    
+                    // Apply paragon configuration
+                    handleTypChange();
+                    
+                }
+            } else {
+            }
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Document type change handler
+            const typSelect = document.getElementById('typ');
+            if (typSelect) {
+                typSelect.addEventListener('change', handleTypChange);
+            }
+            
+            // Preview toggle
+            document.getElementById('previewToggle').addEventListener('click', togglePreview);
+            document.getElementById('closePreviewBtn').addEventListener('click', closePreview);
+            
+            // Zoom controls
+            document.getElementById('zoomInBtn').addEventListener('click', () => adjustZoom(0.25));
+            document.getElementById('zoomOutBtn').addEventListener('click', () => adjustZoom(-0.25));
+            document.getElementById('fitBtn').addEventListener('click', fitToWidth);
+            
+            // Form events
+            document.getElementById('invoiceForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveInvoice();
+            });
+            
+            document.getElementById('resetBtn').addEventListener('click', function() {
+                document.getElementById('invoiceForm').reset();
+            });
+            
+            // Load initial data
+            loadEditorData();
+            
+            // 🧮 SERENA: Smart calculator setup
+            setTimeout(() => {
+                const nettoField = document.getElementById('kwota_netto');
+                const vatField = document.getElementById('vat');
+                const bruttoField = document.getElementById('brutto');
+                
+                if (nettoField && vatField && bruttoField) {
+                    
+                    // Smart calculator function
+                    function smartCalculator(event) {
+                        const editedField = event?.target?.id || '';
+                        const netto = parseFloat(nettoField.value) || 0;
+                        const vat = parseFloat(vatField.value) || 0;
+                        const brutto = parseFloat(bruttoField.value) || 0;
+                        
+                        
+                        // Smart calculation based on which field was edited
+                        if (editedField === 'kwota_netto' && netto > 0 && vat > 0) {
+                            // User edited netto, calculate brutto
+                            bruttoField.value = (netto + vat).toFixed(2);
+                        } else if (editedField === 'vat' && netto > 0 && vat > 0) {
+                            // User edited vat, calculate brutto
+                            bruttoField.value = (netto + vat).toFixed(2);
+                        } else if (editedField === 'brutto' && brutto > 0 && vat > 0) {
+                            // User edited brutto, calculate netto
+                            nettoField.value = (brutto - vat).toFixed(2);
+                        } else if (editedField === 'brutto' && brutto > 0 && netto > 0) {
+                            // User edited brutto, calculate vat
+                            vatField.value = (brutto - netto).toFixed(2);
+                        }
+                    }
+                    
+                    // Attach calculator to all three fields
+                    nettoField.addEventListener('input', smartCalculator);
+                    nettoField.addEventListener('change', smartCalculator);
+                    vatField.addEventListener('input', smartCalculator);
+                    vatField.addEventListener('change', smartCalculator);
+                    bruttoField.addEventListener('input', smartCalculator);
+                    bruttoField.addEventListener('change', smartCalculator);
+                    
+                }
+            }, 1000);
+            
+        });
+    </script>
+</body>
+</html>

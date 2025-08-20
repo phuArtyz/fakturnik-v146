@@ -11,7 +11,7 @@ import os
 import logging
 from datetime import datetime
 from typing import Dict, List, Optional, Any
-from .system_memory import system_memory
+from .system_memory import get_system_memory
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +19,7 @@ class UnifiedLearningSystem:
     """Zunifikowany system uczenia - Parser + Business Logic"""
     
     def __init__(self):
-        self.system_memory = system_memory
+        self.system_memory = get_system_memory()
     
     @property
     def data(self):
