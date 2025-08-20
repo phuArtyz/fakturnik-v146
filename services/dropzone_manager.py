@@ -789,7 +789,6 @@ class SimpleDropzoneManager:
                 clean_kontrahent = clean_kontrahent.replace(char, '')
             
             # 🔧 v1.46.10: Zachowaj oryginalne rozszerzenie zamiast wymuszania .pdf
-            import os
             original_extension = os.path.splitext(original_name)[1].lower()
             if not original_extension:
                 original_extension = '.pdf'  # Fallback tylko jeśli brak rozszerzenia

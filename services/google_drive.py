@@ -110,7 +110,6 @@ def upload_to_google_drive(file_path, lp_number, kontrahent, kwota_brutto):
         logger.info(f"📋 Metadata: {file_metadata}")
         
         # 🔧 v1.46.10: Prawidłowy mimetype na podstawie rozszerzenia
-        import os
         original_extension = os.path.splitext(file_path)[1].lower()
         
         mimetype_mapping = {
