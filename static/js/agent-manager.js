@@ -419,7 +419,7 @@ class AgentManager {
                 lokal: row.querySelector('.location').value.trim(),
                 roomCount: parseFloat(row.querySelector('.room-count').value) || 0
             };
-        }).filter(bu => bu.name && bu.csvId && bu.lokal);
+        }).filter(bu => bu.name && bu.csvId); // Location is optional for business units
     }
     
     viewAgent(agentId) {

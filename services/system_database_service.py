@@ -242,12 +242,20 @@ class SystemDatabaseService:
                 
             # Update business units if provided
             if 'businessUnits' in agent_data:
-                # Remove existing business units
-                cursor.execute("DELETE FROM business_units WHERE agent_id = ?", (agent_id,))
+                business_units = agent_data['businessUnits']
                 
-                # Add new business units
-                for bu in agent_data['businessUnits']:
-                    cursor.execute("""
+                if len(business_units) > 0:
+                    # Validate business units first
+                    for bu in business_units:
+                        if not bu.get('name') or not bu.get('csvId'):
+                            raise ValueError(f"Missing required fields in business unit: {bu}")
+                    
+                    # Only DELETE if we have valid replacements
+                    cursor.execute("DELETE FROM business_units WHERE agent_id = ?", (agent_id,))
+                    
+                    # Add new business units
+                    for bu in business_units:
+                        cursor.execute("""
                         INSERT INTO business_units 
                         (id, agent_id, name, nip, csv_id, location_name, room_count)
                         VALUES (?, ?, ?, ?, ?, ?, ?)
