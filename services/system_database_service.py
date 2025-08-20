@@ -226,7 +226,7 @@ class SystemDatabaseService:
                 UPDATE agents 
                 SET first_name = ?, last_name = ?, email = ?, city = ?, 
                     active = ?, billing_mode = ?, updated_at = CURRENT_TIMESTAMP
-                WHERE id = ? AND (deleted_at IS NULL OR deleted_at = '')
+                WHERE id = ?
             """, (
                 agent_data.get('firstName', ''),
                 agent_data.get('lastName', ''),
