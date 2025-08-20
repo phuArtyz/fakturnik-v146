@@ -1825,25 +1825,51 @@ def save_v105():
 
 @main_bp.route('/save_v105_progress', methods=['POST'])
 def save_v105_progress():
-    """📊 Context7: Zapisuje fakturę z progress streaming dla lepszego UX"""
+    """📊 Asynchroniczne zapisywanie faktury z progress streaming"""
+    try:
+        # Store form data in session for progress endpoint
+        if request.is_json:
+            form_data = request.json
+        elif request.form:
+            form_data = request.form.to_dict()
+            # Convert string to float for amounts
+            for field in ['kwota_netto', 'vat', 'brutto']:
+                if field in form_data and form_data[field]:
+                    try:
+                        form_data[field] = float(str(form_data[field]).replace(',', '.'))
+                    except (ValueError, TypeError):
+                        pass
+        else:
+            return jsonify({'error': 'Brak danych w żądaniu'}), 400
+        
+        # Generate unique session key
+        import uuid
+        session_key = f"progress_save_{uuid.uuid4().hex[:8]}"
+        session[session_key] = form_data
+        
+        return jsonify({
+            'success': True,
+            'session_key': session_key,
+            'message': 'Dane zapisane, rozpoczynanie procesu...'
+        })
+        
+    except Exception as e:
+        logger.error(f"❌ Błąd inicjalizacji progress save: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+@main_bp.route('/save_v105_progress_stream/<session_key>')
+def save_v105_progress_stream(session_key):
+    """📊 Stream progress events dla asynchronicznego zapisywania"""
     
     def generate_progress():
         try:
-            # Parse request data
-            if request.is_json:
-                data = request.json
-            elif request.form:
-                data = request.form.to_dict()
-                # Convert string to float for amounts
-                for field in ['kwota_netto', 'vat', 'brutto']:
-                    if field in data and data[field]:
-                        try:
-                            data[field] = float(str(data[field]).replace(',', '.'))
-                        except (ValueError, TypeError):
-                            pass
-            else:
-                yield f'data: {json.dumps({"error": "Brak danych w żądaniu", "progress": 0})}\n\n'
+            # Get form data from session
+            form_data = session.get(session_key)
+            if not form_data:
+                yield f'data: {json.dumps({"error": "Sesja wygasła lub nieprawidłowy klucz", "progress": 0})}\n\n'
                 return
+            
+            data = form_data.copy()
 
             # 📊 Context7: KROK 1 - Walidacja i przygotowanie (0-10%)
             yield f'data: {json.dumps({"progress": 5, "stage": "📝 Przygotowywanie danych...", "step": "validation"})}\n\n'
@@ -2014,9 +2040,17 @@ def save_v105_progress():
             
             yield f'data: {json.dumps(final_result)}\n\n'
             
+            # Clean up session data
+            if session_key in session:
+                del session[session_key]
+            
         except Exception as e:
             logger.error(f"❌ Błąd progress save: {str(e)}")
             yield f'data: {json.dumps({"error": str(e), "progress": 0, "stage": "❌ Błąd", "step": "error"})}\n\n'
+            
+            # Clean up session data on error
+            if session_key in session:
+                del session[session_key]
     
     response = Response(generate_progress(), mimetype='text/event-stream')
     response.headers['Cache-Control'] = 'no-cache'

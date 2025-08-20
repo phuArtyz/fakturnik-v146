@@ -77483,3 +77483,281 @@ Vie...
 2025-08-20 18:09:45,093 - __main__ - WARNING - ⚠️ Google Drive not available
 2025-08-20 18:09:45,117 - werkzeug - WARNING -  * Debugger is active!
 2025-08-20 18:09:45,123 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 18:14:03,364 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/ajenci.py', reloading
+2025-08-20 18:14:03,479 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 18:14:04,257 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 18:14:04,257 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 18:14:04,258 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 18:14:04,562 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 18:14:04,590 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 18:14:04,608 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 18:14:04,608 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 18:14:04,634 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 18:14:04,641 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 18:14:18,214 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/ajenci.py', reloading
+2025-08-20 18:14:18,306 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 18:14:19,054 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 18:14:19,054 - auth.auth_manager - INFO - 🔑 Creating default admin user
+2025-08-20 18:14:19,054 - auth.auth_manager - ERROR - ❌ Error loading users from database: unable to open database file
+2025-08-20 18:14:19,362 - auth.auth_manager - ERROR - ❌ Error saving user: unable to open database file
+2025-08-20 18:14:19,389 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 18:14:19,407 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 18:14:19,407 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 18:14:19,429 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 18:14:19,436 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 18:21:32,026 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 18:21:32,046 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 18:21:32,046 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 18:23:42,747 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/services/system_database_service.py', reloading
+2025-08-20 18:23:42,854 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 18:23:43,671 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 18:23:43,689 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 18:23:43,689 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 18:23:43,713 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 18:23:43,722 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 18:23:48,619 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/services/system_database_service.py', reloading
+2025-08-20 18:23:48,721 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 18:23:49,441 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 18:23:49,458 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 18:23:49,458 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 18:23:49,480 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 18:23:49,485 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 18:30:08,242 - __main__ - INFO - 🧹 Cleanup cycle 1/168 completed
+2025-08-20 18:37:01,152 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/services/google_drive.py', reloading
+2025-08-20 18:37:01,271 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 18:37:02,087 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 18:37:02,105 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 18:37:02,106 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 18:37:02,130 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 18:37:02,136 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 18:38:36,513 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/services/dropzone_manager.py', reloading
+2025-08-20 18:38:36,654 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 18:38:37,482 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 18:38:37,501 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 18:38:37,501 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 18:38:37,528 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 18:38:37,535 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 19:02:06,690 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 19:02:06,710 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 19:02:06,710 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 19:04:05,481 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:05] "GET / HTTP/1.1" 200 -
+2025-08-20 19:04:05,523 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:05] "GET /static/css/sidebar.css?v=1.0.3 HTTP/1.1" 200 -
+2025-08-20 19:04:05,524 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:05] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:04:05,524 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:05] "GET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:04:05,524 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:05] "GET /static/js/sidebar.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:04:05,552 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:05] "GET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1" 200 -
+2025-08-20 19:04:07,472 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "[32mGET /tabela HTTP/1.1[0m" 308 -
+2025-08-20 19:04:07,478 - blueprints.tabela_zaawansowana - INFO - 📊 Zaawansowana tabela - user: admin, role: admin
+2025-08-20 19:04:07,507 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /tabela/ HTTP/1.1" 200 -
+2025-08-20 19:04:07,550 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/css/table-elegant.css?v=1.46.3 HTTP/1.1" 200 -
+2025-08-20 19:04:07,553 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:04:07,554 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.1[0m" 304 -
+2025-08-20 19:04:07,554 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:04:07,556 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:04:07,561 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/timezone-fix.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,563 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/table-utils.js?v=1.3.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,564 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/elegant-save-modal.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,565 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/enhanced-save-integration.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,569 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/table-summary.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,569 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/table-pagination.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,571 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:04:07,574 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/table-filters.js?v=1.1.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,575 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/table-edit.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,582 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /static/js/tabela_zaawansowana.js?v=2.8.0 HTTP/1.1" 200 -
+2025-08-20 19:04:07,588 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /api/field-options-all HTTP/1.1" 200 -
+2025-08-20 19:04:07,608 - services.database_service - INFO - ✅ Soft delete and advance payment columns added/verified
+2025-08-20 19:04:07,609 - services.database_service - INFO - ✅ Database tables created/verified
+2025-08-20 19:04:07,610 - services.database_service - INFO - 🗄️ DatabaseService initialized with: data/fakturnik.db
+2025-08-20 19:04:07,623 - services.database_service - INFO - 📊 Retrieved 318 invoices for user admin
+2025-08-20 19:04:07,624 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/1, 318 faktur z 318 dla admin
+2025-08-20 19:04:07,637 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:04:07] "GET /api/v2/invoices?per_page=1000&page=1&include_user_context=true HTTP/1.1" 200 -
+2025-08-20 19:30:08,285 - __main__ - INFO - 🧹 Cleanup cycle 2/168 completed
+2025-08-20 19:36:04,099 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/api_v2.py', reloading
+2025-08-20 19:36:04,265 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 19:36:05,285 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 19:36:05,302 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 19:36:05,302 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 19:36:05,329 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 19:36:05,338 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 19:40:40,662 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:40] "GET / HTTP/1.1" 200 -
+2025-08-20 19:40:40,734 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:40] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:40:40,734 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:40] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:40,735 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:40] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:40,735 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:40] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:40,762 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:40] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,122 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[32mGET /tabela HTTP/1.1[0m" 308 -
+2025-08-20 19:40:43,126 - blueprints.tabela_zaawansowana - INFO - 📊 Zaawansowana tabela - user: admin, role: admin
+2025-08-20 19:40:43,151 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "GET /tabela/ HTTP/1.1" 200 -
+2025-08-20 19:40:43,188 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,196 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/css/table-elegant.css?v=1.46.3 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,196 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,197 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,199 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/timezone-fix.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,202 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,203 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/elegant-save-modal.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,204 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/table-utils.js?v=1.3.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,205 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/table-summary.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,206 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/enhanced-save-integration.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,211 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,212 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/table-filters.js?v=1.1.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,214 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/table-pagination.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,215 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/table-edit.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,216 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "[36mGET /static/js/tabela_zaawansowana.js?v=2.8.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:43,220 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "GET /api/field-options-all HTTP/1.1" 200 -
+2025-08-20 19:40:43,227 - services.database_service - INFO - ✅ Soft delete and advance payment columns added/verified
+2025-08-20 19:40:43,227 - services.database_service - INFO - ✅ Database tables created/verified
+2025-08-20 19:40:43,227 - services.database_service - INFO - 🗄️ DatabaseService initialized with: data/fakturnik.db
+2025-08-20 19:40:43,244 - services.database_service - INFO - 📊 Retrieved 318 invoices for user admin
+2025-08-20 19:40:43,245 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/1, 318 faktur z 318 dla admin
+2025-08-20 19:40:43,252 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:43] "GET /api/v2/invoices?per_page=1000&page=1&include_user_context=true HTTP/1.1" 200 -
+2025-08-20 19:40:49,023 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "GET /ajenci HTTP/1.1" 200 -
+2025-08-20 19:40:49,046 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "GET /static/css/sidebar.css?v=1.0.4 HTTP/1.1" 200 -
+2025-08-20 19:40:49,055 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:49,056 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "GET /static/css/agent-manager.css?v=2.0 HTTP/1.1" 200 -
+2025-08-20 19:40:49,057 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:40:49,058 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:40:49,058 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "GET /static/js/agent-manager.js?v=2.1 HTTP/1.1" 200 -
+2025-08-20 19:40:49,062 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:40:49,063 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:40:49,065 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:49] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:40:50,073 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:40:50,076 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:40:50] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:41:19,067 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:41:19,071 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:41:19] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:41:49,073 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:41:49,108 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:41:49] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:42:19,071 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:42:19,076 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:42:19] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:42:49,073 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:42:49,079 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:42:49] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:47:40,591 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/main.py', reloading
+2025-08-20 19:47:40,726 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 19:47:41,542 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 19:47:41,560 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 19:47:41,560 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 19:47:41,583 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 19:47:41,589 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 19:48:04,395 - werkzeug - INFO -  * Detected change in '/Users/mafinus/Documents/Fakturnik/Fakturnik-v1.46-sync-20250820/blueprints/main.py', reloading
+2025-08-20 19:48:04,484 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 19:48:05,250 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 19:48:05,267 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 19:48:05,267 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 19:48:05,290 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 19:48:05,296 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 19:48:47,755 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 19:48:47,775 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 19:48:47,775 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 19:48:47,815 - werkzeug - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5080
+ * Running on http://192.168.1.4:5080
+2025-08-20 19:48:47,815 - werkzeug - INFO - [33mPress CTRL+C to quit[0m
+2025-08-20 19:48:47,816 - werkzeug - INFO -  * Restarting with stat
+2025-08-20 19:48:48,473 - blueprints.advance_payments_api - INFO - 💰 Advance Payments API Blueprint initialized
+2025-08-20 19:48:48,489 - services.google_drive - WARNING - ❌ Brak Google credentials
+2025-08-20 19:48:48,490 - __main__ - WARNING - ⚠️ Google Drive not available
+2025-08-20 19:48:48,516 - werkzeug - WARNING -  * Debugger is active!
+2025-08-20 19:48:48,715 - werkzeug - INFO -  * Debugger PIN: 253-246-854
+2025-08-20 19:48:57,402 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /save-modal-test HTTP/1.1" 200 -
+2025-08-20 19:48:57,489 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/js/sidebar.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:48:57,490 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/logo_artyz_white.svg HTTP/1.1" 200 -
+2025-08-20 19:48:57,495 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:48:57,496 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/js/timezone-fix.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:48:57,496 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/js/elegant-save-modal.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:48:57,501 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/js/enhanced-save-integration.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:48:57,502 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/css/sidebar.css?v=1.0.3 HTTP/1.1" 200 -
+2025-08-20 19:48:57,541 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1" 200 -
+2025-08-20 19:48:57,568 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:48:57] "GET /static/favicon.svg HTTP/1.1" 200 -
+2025-08-20 19:50:55,923 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:55] "[32mGET /tabela HTTP/1.1[0m" 308 -
+2025-08-20 19:50:55,927 - blueprints.tabela_zaawansowana - INFO - 📊 Zaawansowana tabela - user: admin, role: admin
+2025-08-20 19:50:55,953 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:55] "GET /tabela/ HTTP/1.1" 200 -
+2025-08-20 19:50:55,986 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:55] "[36mGET /static/css/sidebar.css?v=1.0.3 HTTP/1.1[0m" 304 -
+2025-08-20 19:50:55,994 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:55] "GET /static/css/table-elegant.css?v=1.46.3 HTTP/1.1" 200 -
+2025-08-20 19:50:55,995 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:55] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:50:55,998 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:55] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:50:56,004 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "[36mGET /static/js/timezone-fix.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:50:56,008 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:50:56,009 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "[36mGET /static/js/elegant-save-modal.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:50:56,009 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "GET /static/js/table-utils.js?v=1.3.0 HTTP/1.1" 200 -
+2025-08-20 19:50:56,010 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "[36mGET /static/js/enhanced-save-integration.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:50:56,011 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:50:56,011 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "GET /static/js/table-summary.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:50:56,021 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "GET /static/js/table-pagination.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:50:56,028 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "GET /static/js/table-edit.js?v=1.0.0 HTTP/1.1" 200 -
+2025-08-20 19:50:56,029 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "GET /static/js/table-filters.js?v=1.1.0 HTTP/1.1" 200 -
+2025-08-20 19:50:56,033 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "GET /static/js/tabela_zaawansowana.js?v=2.8.0 HTTP/1.1" 200 -
+2025-08-20 19:50:56,052 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "GET /api/field-options-all HTTP/1.1" 200 -
+2025-08-20 19:50:56,076 - services.database_service - INFO - ✅ Soft delete and advance payment columns added/verified
+2025-08-20 19:50:56,077 - services.database_service - INFO - ✅ Database tables created/verified
+2025-08-20 19:50:56,077 - services.database_service - INFO - 🗄️ DatabaseService initialized with: data/fakturnik.db
+2025-08-20 19:50:56,084 - services.database_service - INFO - 📊 Retrieved 338 invoices for user admin
+2025-08-20 19:50:56,084 - blueprints.api_v2 - INFO - 📊 API v2: Strona 1/1, 338 faktur z 338 dla admin
+2025-08-20 19:50:56,092 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:50:56] "GET /api/v2/invoices?per_page=1000&page=1&include_user_context=true HTTP/1.1" 200 -
+2025-08-20 19:55:14,070 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "GET /ajenci HTTP/1.1" 200 -
+2025-08-20 19:55:14,127 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "GET /static/css/sidebar.css?v=1.0.4 HTTP/1.1" 200 -
+2025-08-20 19:55:14,130 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "GET /static/css/agent-manager.css?v=2.0 HTTP/1.1" 200 -
+2025-08-20 19:55:14,138 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:14,138 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "GET /static/js/agent-manager.js?v=2.1 HTTP/1.1" 200 -
+2025-08-20 19:55:14,138 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:14,140 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:55:14,167 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:55:14,179 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:55:14,179 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:14] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:55:15,206 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:55:15,207 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:15] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:55:24,550 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "[32mGET /ajenci/Maja_Bury HTTP/1.1[0m" 302 -
+2025-08-20 19:55:24,557 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "GET /ajenci HTTP/1.1" 200 -
+2025-08-20 19:55:24,580 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "[36mGET /static/css/sidebar.css?v=1.0.4 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:24,602 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "[36mGET /static/css/global-table-fix.css?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:24,605 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "[36mGET /static/css/agent-manager.css?v=2.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:24,608 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "[36mGET /static/js/sidebar.js?v=1.0.0 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:24,609 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:55:24,611 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "[36mGET /static/js/agent-manager.js?v=2.1 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:24,629 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:55:24,633 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:55:24,634 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:24] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:55:25,639 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:55:25,651 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:25] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:55:44,585 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:55:44,587 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:44] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:55:44,788 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:44] "GET /ajenci/Julia_Anuszewska HTTP/1.1" 200 -
+2025-08-20 19:55:44,809 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:44] "[36mGET /static/css/sidebar.css?v=1.0.4 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:44,810 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:44] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:55:44,825 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:44] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:55:44,839 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:44] "GET /api/filter-options/lokale HTTP/1.1" 200 -
+2025-08-20 19:55:44,845 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:44] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2025-08-20 19:55:44,846 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:44] "GET /api/filter-options/lokale HTTP/1.1" 200 -
+2025-08-20 19:55:54,640 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:55:54,644 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:54] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:55:59,449 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:59] "GET /ajenci/Weronika_Bury HTTP/1.1" 200 -
+2025-08-20 19:55:59,471 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:59] "[36mGET /static/css/sidebar.css?v=1.0.4 HTTP/1.1[0m" 304 -
+2025-08-20 19:55:59,475 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:59] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:55:59,511 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:59] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:55:59,517 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:59] "GET /api/filter-options/lokale HTTP/1.1" 200 -
+2025-08-20 19:55:59,521 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:55:59] "GET /api/filter-options/lokale HTTP/1.1" 200 -
+2025-08-20 19:56:14,587 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:56:14,589 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:14] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:56:25,590 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:56:25,591 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:25] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:56:44,586 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:56:44,587 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:44] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:56:53,922 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:53] "GET /ajenci/Weronika_Bury HTTP/1.1" 200 -
+2025-08-20 19:56:53,955 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:53] "[36mGET /static/css/sidebar.css?v=1.0.4 HTTP/1.1[0m" 304 -
+2025-08-20 19:56:53,964 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:53] "[36mGET /static/logo_artyz_white.svg HTTP/1.1[0m" 304 -
+2025-08-20 19:56:53,975 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:53] "[36mGET /static/fonts/TransformaSans-Variable.ttf HTTP/1.1[0m" 304 -
+2025-08-20 19:56:53,983 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:53] "GET /api/filter-options/lokale HTTP/1.1" 200 -
+2025-08-20 19:56:53,995 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:53] "GET /api/filter-options/lokale HTTP/1.1" 200 -
+2025-08-20 19:56:55,587 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:56:55,588 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:56:55] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:57:07,592 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:57:07] "GET /api/ajenci/112/business-units/22c7519c-8a33-4442-a46f-d48894bc1a42 HTTP/1.1" 200 -
+2025-08-20 19:57:07,599 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:57:07] "GET /api/filter-options/lokale HTTP/1.1" 200 -
+2025-08-20 19:57:14,594 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:57:14,598 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:57:14] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:57:25,587 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:57:25,588 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:57:25] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:57:44,585 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:57:44,586 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:57:44] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:57:55,589 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:57:55,592 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:57:55] "GET /api/ajenci HTTP/1.1" 200 -
+2025-08-20 19:58:14,586 - blueprints.ajenci - INFO - 🔐 GET agents: g.user={'id': 'admin', 'username': 'admin', 'email': 'admin@fakturnik.local', 'password_hash': 'pbkdf2:sha256:1000000$UaCnck0IVBlIKZ5L$e3fbbda6c271c398a1ea8037f5045f31fbfa4bebc33cbca77dfab5d70b0a0286', 'first_name': 'Administrator', 'last_name': 'Systemu', 'full_name': 'Administrator Systemu', 'role': 'admin', 'permissions': ['view_all_invoices', 'view_own_invoices', 'add_invoices', 'edit_invoices', 'delete_invoices', 'verify_invoices', 'manage_users', 'manage_categories', 'manage_locations', 'view_settings', 'manage_settings', 'export_data', 'view_sidebar_manage', 'view_sidebar_stats', 'view_sidebar_bilanse', 'view_advanced_table', 'use_bulk_actions', 'view_dropzone', 'access_admin_panel', 'manage_billing', 'view_all_reports'], 'active': True, 'created_at': '2025-07-24T21:36:42.802321', 'last_login': '2025-08-19T07:06:50.900355', 'agent_id': None, 'city': None, 'user_type': 'centrala'}, session_user_id=admin
+2025-08-20 19:58:14,588 - werkzeug - INFO - 127.0.0.1 - - [20/Aug/2025 19:58:14] "GET /api/ajenci HTTP/1.1" 200 -

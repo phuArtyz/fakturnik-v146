@@ -1807,38 +1807,178 @@
             saveButton.disabled = true;
             saveButton.textContent = '💾 Zapisywanie...';
             
-            // 🎭 SERENA: Show elegant modal at the beginning if available
+            // 🚀 ASYNCHRONOUS SAVE WITH PROGRESS MODAL
             if (window.elegantSaveModal && typeof window.elegantSaveModal.show === 'function') {
                 window.elegantSaveModal.show();
                 
-                // Start progress simulation
-                setTimeout(() => {
-                    if (window.elegantSaveModal.updateProgress) {
-                        window.elegantSaveModal.updateProgress('local_db', 'active', 'Zapisywanie do bazy lokalnej...');
-                    }
-                }, 200);
-                
-                setTimeout(() => {
-                    if (window.elegantSaveModal.updateProgress) {
-                        window.elegantSaveModal.updateProgress('local_db', 'completed');
-                        window.elegantSaveModal.updateProgress('google_sheets', 'active', 'Zapisywanie do Google Sheets...');
-                    }
-                }, 800);
-                
-                setTimeout(() => {
-                    if (window.elegantSaveModal.updateProgress) {
-                        window.elegantSaveModal.updateProgress('google_sheets', 'completed');
-                        window.elegantSaveModal.updateProgress('google_drive', 'active', 'Przesyłanie do Google Drive...');
-                    }
-                }, 1500);
+                // Use real-time progress streaming instead of simulation
+                saveInvoiceWithProgress(formData);
+            } else {
+                // Fallback to synchronous save if modal not available
+                fetch('/save_v105', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    handleSaveResponse(data);
+                })
+                .catch(error => {
+                    console.error('❌ Błąd zapisywania:', error);
+                    showAlert('Błąd podczas zapisywania faktury', 'error');
+                    resetSaveButton();
+                });
             }
+        }
+        
+        function saveInvoiceWithProgress(formData) {
+            let eventSource;
+            let hasErrors = false;
             
-            fetch('/save_v105', {
+            // Step 1: Initiate save process and get session key
+            fetch('/save_v105_progress', {
                 method: 'POST',
                 body: formData
             })
             .then(response => response.json())
             .then(data => {
+                if (data.success && data.session_key) {
+                    // Step 2: Connect to progress stream
+                    eventSource = new EventSource(`/save_v105_progress_stream/${data.session_key}`);
+                    
+                    // Listen for progress updates
+                    eventSource.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.error) {
+                        hasErrors = true;
+                        eventSource.close();
+                        
+                        if (data.show_duplicates_modal && data.duplicates) {
+                            // Show duplicate modal
+                            if (window.elegantSaveModal && window.elegantSaveModal.showDuplicate) {
+                                const currentInvoice = {
+                                    kontrahent: document.getElementById('kontrahent')?.value || '',
+                                    numer_faktury: document.getElementById('numer_faktury')?.value || '',
+                                    kwota_brutto: document.getElementById('brutto')?.value || '0',
+                                    typ: document.getElementById('typ')?.value || 'Faktura'
+                                };
+                                
+                                window.elegantSaveModal.showDuplicate(data.duplicates, currentInvoice);
+                            }
+                        } else {
+                            // Show general error
+                            if (window.elegantSaveModal && window.elegantSaveModal.showError) {
+                                window.elegantSaveModal.showError({
+                                    message: 'Błąd podczas zapisywania',
+                                    details: data.error
+                                });
+                            }
+                        }
+                        resetSaveButton();
+                        return;
+                    }
+                    
+                    // Update progress based on step
+                    if (data.step && window.elegantSaveModal.updateProgress) {
+                        const stepMapping = {
+                            'validation': 'local_db',
+                            'duplicates': 'local_db', 
+                            'lp_generation': 'local_db',
+                            'google_sheets': 'google_sheets',
+                            'google_drive': 'google_drive',
+                            'drive_link_update': 'google_drive',
+                            'learning': 'saldeo',
+                            'saldeo_email': 'saldeo',
+                            'cleanup': 'saldeo'
+                        };
+                        
+                        const modalStep = stepMapping[data.step] || 'local_db';
+                        const status = data.progress === 100 ? 'completed' : 'active';
+                        
+                        window.elegantSaveModal.updateProgress(modalStep, status, data.stage);
+                    }
+                    
+                    // Handle completion
+                    if (data.success && data.progress === 100) {
+                        eventSource.close();
+                        
+                        setTimeout(() => {
+                            if (window.elegantSaveModal && window.elegantSaveModal.showSuccess) {
+                                window.elegantSaveModal.showSuccess({
+                                    message: 'Faktura zapisana pomyślnie!',
+                                    lp: data.lp || 'N/A',
+                                    invoice_number: document.getElementById('numer_faktury')?.value || 'N/A',
+                                    processing_time: 'Rzeczywisty czas'
+                                });
+                            } else {
+                                showAlert('Faktura została zapisana pomyślnie', 'success');
+                            }
+                            
+                            // Handle dropzone finalization
+                            const source = new URLSearchParams(window.location.search).get('source');
+                            if (source === 'dropzone') {
+                                // The elegant modal's action buttons will handle navigation
+                            }
+                        }, 500);
+                        
+                        resetSaveButton();
+                    }
+                    
+                } catch (parseError) {
+                    console.error('❌ Błąd parsowania progress data:', parseError);
+                }
+            };
+            
+            eventSource.onerror = function(error) {
+                console.error('❌ EventSource error:', error);
+                eventSource.close();
+                
+                if (!hasErrors) {
+                    if (window.elegantSaveModal && window.elegantSaveModal.showError) {
+                        window.elegantSaveModal.showError({
+                            message: 'Błąd połączenia z serwerem',
+                            details: 'Sprawdź połączenie internetowe i spróbuj ponownie'
+                        });
+                    }
+                    resetSaveButton();
+                }
+            };
+                } else {
+                    // Error during initialization
+                    hasErrors = true;
+                    if (window.elegantSaveModal && window.elegantSaveModal.showError) {
+                        window.elegantSaveModal.showError({
+                            message: 'Błąd podczas inicjalizacji zapisu',
+                            details: data.error || 'Nieznany błąd'
+                        });
+                    }
+                    resetSaveButton();
+                }
+            })
+            .catch(error => {
+                console.error('❌ Błąd podczas inicjalizacji progress save:', error);
+                hasErrors = true;
+                if (window.elegantSaveModal && window.elegantSaveModal.showError) {
+                    window.elegantSaveModal.showError({
+                        message: 'Błąd podczas inicjalizacji zapisu',
+                        details: error.message
+                    });
+                }
+                resetSaveButton();
+            });
+        }
+        
+        function resetSaveButton() {
+            const saveButton = document.getElementById('saveBtn');
+            if (saveButton) {
+                saveButton.disabled = false;
+                saveButton.textContent = '💾 Zapisz fakturę';
+            }
+        }
+        
+        function handleSaveResponse(data) {
                 if (data.success) {
                     // 🎭 SERENA: Complete progress and show success
                     if (window.elegantSaveModal && typeof window.elegantSaveModal.showSuccess === 'function') {
