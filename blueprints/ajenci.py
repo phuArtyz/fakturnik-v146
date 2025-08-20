@@ -238,12 +238,14 @@ def add_ajent():
         if '@' not in email or '.' not in email:
             return jsonify({'error': 'Niepoprawny format email'}), 400
             
-        # Check if email already exists
+        # v1.46.14: Check if email already exists among ACTIVE users only
+        # This allows reusing emails from soft-deleted agents
         auth_manager = AuthManager()
         existing_users = auth_manager._load_users()
         
         for existing_user in existing_users.values():
-            if existing_user.get('email', '').lower() == email.lower():
+            if (existing_user.get('email', '').lower() == email.lower() and 
+                existing_user.get('active', True)):  # Only check active users
                 return jsonify({'error': f'Użytkownik z email {email} już istnieje'}), 400
         
         # First, try to add the agent
@@ -526,6 +528,35 @@ def delete_ajent(ajent_id):
             
             conn.commit()
             conn.close()
+            
+            # v1.46.14: CRITICAL FIX - Also deactivate user account to allow email reuse
+            try:
+                from auth.auth_manager import AuthManager
+                auth_manager = AuthManager()
+                
+                # Find user by agent_id
+                users = auth_manager._load_users()
+                user_to_deactivate = None
+                
+                for user_id, user_data in users.items():
+                    if str(user_data.get('agent_id', '')) == str(ajent_id):
+                        user_to_deactivate = user_id
+                        break
+                
+                if user_to_deactivate:
+                    users[user_to_deactivate]['active'] = False
+                    
+                    # Save back to file
+                    import json
+                    with open(auth_manager.db_path, 'w') as f:
+                        json.dump(users, f, indent=2)
+                    
+                    logger.info(f"🔐 Deactivated user account for agent {ajent_id}: {user_to_deactivate}")
+                else:
+                    logger.warning(f"⚠️ No user account found for agent {ajent_id}")
+                    
+            except Exception as user_error:
+                logger.warning(f"⚠️ Could not deactivate user account for agent {ajent_id}: {user_error}")
             
             # Clear cache to force reload
             db_service.refs['cached_agents'] = None
