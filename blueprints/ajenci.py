@@ -313,13 +313,16 @@ def add_ajent():
         
         if business_units:
             db_service = get_database_service()
-            for unit_data in business_units:
+            logger.info(f"🏢 Processing {len(business_units)} business units for agent {agent_id}")
+            
+            for i, unit_data in enumerate(business_units):
                 try:
                     import uuid
                     # Ensure the unit has an ID
                     if not unit_data.get('id'):
                         unit_data['id'] = str(uuid.uuid4())
                     
+                    logger.info(f"🏢 Unit {i+1}: {unit_data}")
                     success, message = db_service.create_business_unit(agent_id, unit_data)
                     
                     if success:
