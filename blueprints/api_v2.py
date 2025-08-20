@@ -865,7 +865,7 @@ def update_invoice_field():
         # Validate field name and user permissions
         user_allowed_fields = [
             'status_platnosci', 'typ', 'typ_kosztu', 'kategoria', 'lokal', 
-            'kontrahent', 'numer_faktury', 'nip',
+            'kontrahent', 'numer_faktury', 'nip', 'drive_link',
             'kwota_netto', 'vat', 'kwota_brutto', 'data_wystawienia', 'termin_platnosci'
         ]
         
