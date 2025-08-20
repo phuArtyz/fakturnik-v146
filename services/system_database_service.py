@@ -64,7 +64,7 @@ class SystemDatabaseService:
                             bu.csv_id, bu.location_name, bu.room_count
                         FROM agents a
                         LEFT JOIN business_units bu ON a.id = bu.agent_id
-                        WHERE a.active = 1 AND a.deleted_at IS NULL
+                        WHERE a.active = 1
                         ORDER BY a.first_name, a.last_name, bu.name
                     """)
                 except Exception as e:
@@ -326,11 +326,12 @@ class SystemDatabaseService:
             
             # v1.46.12: CRITICAL FIX - Check if CSV ID exists globally for ACTIVE agents only
             # This prevents orphaned records from deleted agents causing conflicts
+            # v1.46.14: Removed deleted_at check as column doesn't exist in this schema
             cursor.execute("""
                 SELECT bu.id, bu.agent_id, a.first_name, a.last_name 
                 FROM business_units bu
                 JOIN agents a ON bu.agent_id = a.id 
-                WHERE bu.csv_id = ? AND a.active = 1 AND a.deleted_at IS NULL
+                WHERE bu.csv_id = ? AND a.active = 1
             """, (unit_data.get('csvId', ''),))
             
             existing_unit = cursor.fetchone()
